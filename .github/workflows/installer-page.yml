@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths: ["installer/**", "switch/icons/**", "switch/README-switch.txt", "switch/tbrb.toml",
-            "docs/images/screenshots/stage.jpg", "tools/art/fonts/**", "tools/make_installer_site.py", "tools/lock_nro.py"]
+            "docs/images/screenshots/studio.jpg", "tools/art/fonts/**", "tools/make_installer_site.py", "tools/lock_nro.py"]
   workflow_dispatch:
 
 permissions:

@@ -22,6 +22,16 @@ English below, español más abajo.
   Sphaira. The installer page can also use your game's own dashboard icon or art, read from your copy's
   `nxeart` file, or a picture of your own.
 - **The installer page** makes the SD card folder from your own game in your browser.
+- **Updates from inside the game.** About 20 seconds after the start the game asks GitHub for the newest
+  release (SETTINGS > SYSTEM > Automatic Updates turns that off); when a newer one is out, the main menu
+  asks whether to install it, and SETTINGS > SYSTEM > Updates shows and does the same. Yes downloads the
+  release's locked .nro, unlocks it with your game's default.xex on the console, keeps your icon, puts it
+  in place of `tbrb.nro` (the old one stays as `tbrb.nro.old`) and restarts the game with it. Player Name
+  is now under SYSTEM too.
+  - Checked on the PC build against a local copy of GitHub's answers: the check at start, the main menu's
+    question, the download's progress, the install (the new .nro byte for byte, with the icon kept and
+    the old one kept) and the restart. **Not tested on a console yet:** the Switch's own network and TLS
+    to GitHub, and the restart into the new version from the Homebrew Menu.
 
 ## What changed in 0.0.27
 
@@ -467,6 +477,17 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
   juego, leídos del archivo `nxeart` de tu copia, o una imagen tuya.
 - **La página del instalador** crea la carpeta de la tarjeta SD a partir de tu propio juego en tu
   navegador.
+- **Actualizaciones desde el propio juego.** Unos 20 segundos después de arrancar, el juego pregunta a
+  GitHub por la versión más reciente (AJUSTES > SISTEMA > Buscar al iniciar lo apaga); cuando hay una más
+  nueva, el menú principal pregunta si instalarla, y AJUSTES > SISTEMA > Actualizaciones muestra y hace lo
+  mismo. Sí descarga el .nro bloqueado de esa versión, lo desbloquea con el default.xex de tu juego en la
+  consola, conserva tu icono, lo pone en lugar de `tbrb.nro` (el anterior queda como `tbrb.nro.old`) y
+  reinicia el juego con él. Nombre del jugador está ahora también en SISTEMA.
+  - Comprobado en la versión de PC contra una copia local de las respuestas de GitHub: la búsqueda al
+    arrancar, la pregunta del menú principal, el progreso de la descarga, la instalación (el nuevo .nro
+    byte a byte, con el icono y el anterior conservados) y el reinicio. **Sin probar en una consola
+    todavía:** la red y el TLS propios de la Switch hacia GitHub, y el reinicio en la nueva versión desde
+    el Homebrew Menu.
 
 ## Cambios en la 0.0.27
 

@@ -103,6 +103,10 @@ For the maintainer. On a clean checkout of the commit to be released:
 5. The **Installer page** workflow then publishes the page with every release's locked port. Once,
    before the first release: Settings > Pages > Source: **GitHub Actions**.
 
+The in-game update looks for assets named exactly `Pepperland-NX-<version>.nro.locked` in the
+repository's releases, newest version first, so keep that name. Its own parts are tested on a computer
+with `bash tools/test_update.sh /path/to/default.xex build/switch/tbrb.nro` (OpenSSL needed).
+
 Never attach the unlocked `tbrb.nro`. To try the page before a release:
 `python3 tools/make_installer_site.py --local <version>=out/release/Pepperland-NX-<version>.nro.locked`
 makes it in `out/site/`; serve that folder (`python3 -m http.server -d out/site`) and open it.

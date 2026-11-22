@@ -29,6 +29,11 @@ HD RUMBLE
   only: a Switch Lite's own controls have no rumble motors. Turn it off or change its strength in
   SETTINGS > CONTROLS.
 
+UPDATES
+  When a newer version is out, the main menu asks whether to install it (or look in SETTINGS > SYSTEM >
+  Updates). Yes downloads it from GitHub, unlocks it with your game and installs it; the game then
+  restarts with it. Your icon, saves and settings stay. The Switch needs to be online.
+
 CLOCKS
   The port never changes the console's clocks. If songs slow down, a clock tool (sys-clk, hoc-clk)
   at CPU 1428 MHz and GPU 614.4 MHz is the setting to try first; CPU 1785 MHz if that is not enough.
@@ -70,6 +75,11 @@ HD RUMBLE
   Un toque suave al acertar una nota y una vibración doble más sorda al fallar. Solo Joy-Con y Pro
   Controller: los controles propios de una Switch Lite no tienen motores de vibración. Apágala o
   cambia su intensidad en AJUSTES > CONTROLES.
+
+ACTUALIZACIONES
+  Cuando hay una versión nueva, el menú principal pregunta si instalarla (o mira en AJUSTES > SISTEMA >
+  Actualizaciones). Sí la descarga de GitHub, la desbloquea con tu juego y la instala; después el juego se
+  reinicia con ella. Se conservan tu icono, tus partidas y tus ajustes. La Switch tiene que estar conectada.
 
 RELOJES
   El port nunca cambia los relojes de la consola. Si las canciones van lentas, prueba primero con una

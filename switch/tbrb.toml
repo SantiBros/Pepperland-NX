@@ -36,6 +36,12 @@ tbrb_map_overdrive = "X"
 # in SETTINGS > CONTROLS too.
 tbrb_rumble = true
 tbrb_rumble_strength = 40
+
+# Updates from inside the game: SETTINGS > SYSTEM > Updates looks for a newer version on GitHub, and
+# downloads and installs it when you say yes (unlocked with your own game, as on the installer page).
+# true also looks once a little after the game starts, and the main menu says when one is out.
+# Nothing is downloaded without asking. The old version is kept as tbrb.nro.old.
+tbrb_update_check = true
 # Pressing a fret button (ZL, L, R, ZR, B) also strums, so the note counts without the D-pad, as
 # Guitar Hero on the PS2 with a pad. In menus that strum moves the cursor down: use A, Y and the
 # D-pad there. false: hold the frets and strum with D-pad up/down, as on the guitar.

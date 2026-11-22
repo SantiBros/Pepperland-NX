@@ -54,6 +54,7 @@
 #include <rex/system/xmemory.h>
 
 #include "tbrb_menu_patch.h"
+#include "tbrb_update.h"
 
 #ifdef __SWITCH__
 #include <switch.h>
@@ -91,6 +92,7 @@ REXCVAR_DECLARE(bool, tbrb_auto_strum);
 REXCVAR_DECLARE(double, tbrb_display_gamma);
 REXCVAR_DECLARE(bool, tbrb_rumble);
 REXCVAR_DECLARE(uint32_t, tbrb_rumble_strength);
+REXCVAR_DECLARE(bool, tbrb_update_check);
 REXCVAR_DECLARE(std::string, tbrb_map_green);
 REXCVAR_DECLARE(std::string, tbrb_map_red);
 REXCVAR_DECLARE(std::string, tbrb_map_yellow);
@@ -334,6 +336,14 @@ int VolumeSelect(size_t choice) {
   return kNow;
 }
 
+int UpdateCheckCurrent() { return REXCVAR_GET(tbrb_update_check) ? 0 : 1; }
+
+int UpdateCheckSelect(size_t choice) {
+  REXCVAR_SET(tbrb_update_check, choice == 0);
+  SaveSettings({{"tbrb_update_check", choice == 0 ? "true" : "false"}});
+  return 0;
+}
+
 int RumbleCurrent() { return REXCVAR_GET(tbrb_rumble) ? 0 : 1; }
 
 int RumbleSelect(size_t choice) {
@@ -457,6 +467,7 @@ const Actions kActions[] = {
     {"tbrb_strum", StrumCurrent, StrumSelect, true},
     {"tbrb_rumble", RumbleCurrent, RumbleSelect, true},
     {"tbrb_rumble_strength", StrengthCurrent, StrengthSelect, true},
+    {"tbrb_update_check", UpdateCheckCurrent, UpdateCheckSelect, true},
 };
 
 // The menu table's setting and the port's actions for it, by token.
@@ -532,6 +543,17 @@ int EvaluatedInt(PPCContext& ctx, uint8_t* base, uint32_t node, int fallback) {
 int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
   const std::string command = size > 2 ? LiteralSymbol(base, nodes + 16) : std::string();
   if (command == "capture_poll") return CapturePoll();
+  // Updates (tbrb_update.cpp): {printf tbrb update_state}, update_open, update_act, update_notify,
+  // update_percent, {printf tbrb update_version N}
+  if (command == "update_state") return TbrbUpdateState();
+  if (command == "update_open") {
+    TbrbUpdateOpen();
+    return 0;
+  }
+  if (command == "update_act") return TbrbUpdateAct();
+  if (command == "update_notify") return TbrbUpdateNotify();
+  if (command == "update_percent") return TbrbUpdatePercent();
+  if (command == "update_version") return TbrbUpdateVersionPart(size > 3 ? EvaluatedInt(ctx, base, nodes + 24, 0) : 0);
   if (command == "rumble") {
     // {printf tbrb rumble hit} or {printf tbrb rumble miss PAD}
     const std::string kind = size > 3 ? LiteralSymbol(base, nodes + 24) : std::string();
@@ -545,6 +567,7 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
   const std::string setting = size > 3 ? EvaluatedSymbol(ctx, base, nodes + 24) : std::string();
   const tbrb::menu::Setting* entry = tbrb::menu::FindSetting(setting);
   if (entry && !entry->items.empty()) return -1;  // a group shows no value
+  if (entry && entry->action) return command == "label" ? TbrbUpdateState() : -1;
   if (entry && entry->button) {
     const int row = ButtonRow(setting);
     if (row < 0) return -1;

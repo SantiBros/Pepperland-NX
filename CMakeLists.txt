@@ -49,6 +49,8 @@ add_executable(tbrb
     src/tbrb_menu_patch.cpp
     src/tbrb_settings_menu.cpp
     src/tbrb_rumble.cpp
+    src/tbrb_update.cpp
+    src/tbrb_update_core.cpp
     src/tbrb_spin.cpp
     src/tbrb_audio_threads.cpp
     src/tbrb_world_rate.cpp
@@ -92,12 +94,15 @@ target_link_options(tbrb PRIVATE
 file(READ "${CMAKE_SOURCE_DIR}/VERSION" TBRB_VERSION)
 string(STRIP "${TBRB_VERSION}" TBRB_VERSION)
 # Only main.cpp logs it, so a new version doesn't rebuild the translated code.
-set_property(SOURCE src/main.cpp APPEND PROPERTY COMPILE_DEFINITIONS TBRB_VERSION_STRING="${TBRB_VERSION}")
+set_property(SOURCE src/main.cpp src/tbrb_update.cpp APPEND PROPERTY COMPILE_DEFINITIONS TBRB_VERSION_STRING="${TBRB_VERSION}")
 if(NOT REXGLUE_PLATFORM_SWITCH)
     # PC test build (Linux): the same port with the same native renderer, run on the developer's
     # machine with a software Vulkan driver, scripted input and frame captures. Not a release.
     rexglue_configure_target(tbrb GPU_PLUGINS xenos)
     target_compile_definitions(tbrb PRIVATE TBRB_PC_TEST=1)
+    # src/tbrb_update.cpp on a computer: AES and SHA for its tests (the Switch uses libnx's).
+    find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+    target_link_libraries(tbrb PRIVATE OpenSSL::Crypto)
     # src/tbrb_net.cpp, PC test only: a trace of the network thread's waits.
     target_link_options(tbrb PRIVATE "LINKER:--wrap=__imp__NetDll_WSAWaitForMultipleEvents"
         "LINKER:--wrap=__imp__NetDll_WSASetEvent" "LINKER:--wrap=__imp__NetDll_WSAResetEvent")

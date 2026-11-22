@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-f57c1f?style=for-the-badge)](README.md)
 [![Español](https://img.shields.io/badge/idioma-Espa%C3%B1ol-26163f?style=for-the-badge)](README.es.md)
 
-<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band on Nintendo Switch, over a real screenshot of the port playing a song on a Switch Lite" width="100%">
+<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band for Nintendo Switch, beside a real screenshot of the port: the band on a TV studio stage, on a Switch Lite" width="100%">
 
 # Pepperland NX
 
@@ -46,30 +46,30 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 ## See it running
 
 <p align="center">
-  <img src="docs/images/clips/stage.webp" alt="Eight seconds of a song on guitar: the band plays on a small club stage while notes come down the highway and are hit" width="720">
+  <img src="docs/images/clips/studio.webp" alt="Eight seconds of a song on guitar: the band plays on a TV studio stage while notes come down the highway and are hit" width="720">
 </p>
-<p align="center"><sub>Eight seconds of a song on guitar, captured on a Switch Lite (silent; <a href="docs/images/clips/stage.mp4">MP4</a>)</sub></p>
+<p align="center"><sub>Eight seconds of a song on guitar in the TV studio, captured on a Switch Lite (silent; <a href="docs/images/clips/studio.mp4">MP4</a>)</sub></p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/stage.jpg" alt="The band on a small club stage with a brick wall, behind the guitar's note highway"></td>
-    <td width="50%"><img src="docs/images/screenshots/closeup.jpg" alt="A close camera on three band members while chords come down the highway"></td>
+    <td width="50%"><img src="docs/images/screenshots/studio.jpg" alt="The whole band playing on a TV studio stage, behind the guitar's note highway"></td>
+    <td width="50%"><img src="docs/images/screenshots/drums.jpg" alt="The drummer at his kit in the TV studio, notes hit with sparks"></td>
   </tr>
   <tr>
-    <td align="center"><sub>On a club stage, at 30 frames a second</sub></td>
-    <td align="center"><sub>Close cameras and chords</sub></td>
+    <td align="center"><sub>The band on a TV studio stage</sub></td>
+    <td align="center"><sub>Behind the drums</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/microphone.jpg" alt="A singer with a guitar at the microphone in a dim brick venue"></td>
-    <td width="50%"><img src="docs/images/screenshots/lights.jpg" alt="The band in front of a wall of stage lights, a note hit with sparks"></td>
+    <td width="50%"><img src="docs/images/screenshots/guitar.jpg" alt="A guitarist in a suit, close up, in the studio's warm light"></td>
+    <td width="50%"><img src="docs/images/screenshots/club.jpg" alt="The band on a small club stage lit by spotlights"></td>
   </tr>
   <tr>
-    <td align="center"><sub>The venues' lighting and shadows</sub></td>
-    <td align="center"><sub>A wall of stage lights</sub></td>
+    <td align="center"><sub>Close cameras in the studio's warm light</sub></td>
+    <td align="center"><sub>A small club stage under the spotlights</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>All captured on a Switch Lite while the port was tested. The small box at the top left is the port's frame-rate counter.</sub></p>
+<p align="center"><sub>All captured on a Switch Lite while the port was tested; in the club shot, the small box at the top left is the port's frame-rate counter.</sub></p>
 
 ## Features
 
@@ -90,6 +90,10 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 - **Shaders kept between sessions**, prepared before the game starts, so venues don't stutter after the first time.
 - **Your copy in the form you have it:** the disc's files, a disc image (whole, trimmed or split into parts for a FAT32
   card) or a Games on Demand package.
+- **Updates from inside the game.** A little after the game starts it asks GitHub whether a newer version is out,
+  and the main menu tells you. Say yes and it downloads the new version from its GitHub release, unlocks it with your
+  own game and installs it, keeping your icon, saves and settings; then the game restarts with it. Or look yourself in
+  **SETTINGS > SYSTEM > Updates**.
 - **Installed from your phone.** The [installer page](https://santibros.github.io/Pepperland-NX/) unlocks the port
   with your own game in your browser and gives you the SD card folder, for the newest version or an earlier one, with
   the icon you like: the port's Sunburst or Flower, your game's own dashboard icon or art (read from your copy, like
@@ -140,8 +144,13 @@ then on prepared before the game's first frame.
 
 ### Updating
 
-Make the new version's zip on the installer page with **"I am updating: keep my settings"** ticked, and extract it over
-the old folder. Your game, settings (`tbrb.toml`), saves and saved shaders stay.
+**From inside the game** (from 1.0.0): when a newer version is out, the main menu asks whether to install it; or open
+**SETTINGS > SYSTEM > Updates**. Yes downloads it from its GitHub release, unlocks it with your game on the console and
+installs it, then the game restarts with it. Your icon, game, settings (`tbrb.toml`), saves and saved shaders stay, and
+the old version is kept as `tbrb.nro.old`. The Switch needs to be online.
+
+**Or from the installer page:** make the new version's zip with **"I am updating: keep my settings"** ticked, and
+extract it over the old folder.
 
 ## Controls
 
@@ -166,9 +175,9 @@ Band is played on a guitar controller.
 ## Settings
 
 **In the game:** **SETTINGS** in the main menu, after OPTIONS. Frame rate, 3D resolution, brightness, volume, language,
-player name and **CONTROLS**: layout, button mapping, Auto Strum, **Vibration** (on or off) and **Vibration Strength**
-(20 % to 100 %, 40 % by default; changing it gives a short buzz at the new strength). A choice is saved in `tbrb.toml`
-at once.
+**CONTROLS** (layout, button mapping, Auto Strum, **Vibration** on or off and **Vibration Strength**, 20 % to 100 %, 40 %
+by default; changing it gives a short buzz at the new strength) and **SYSTEM** (player name, **Updates** and **Automatic
+Updates**: whether the game looks for a newer version when it starts). A choice is saved in `tbrb.toml` at once.
 
 **Vibration** works on Joy-Con (attached or detached) and the Pro Controller. A Switch Lite's own controls have no
 rumble motors, so on a Lite it needs a paired Pro Controller or Joy-Con.
@@ -271,7 +280,7 @@ and exactly which files come from where.
 
 | Project | What it is used for |
 |---|---|
-| [Spider-Man 2 (Xbox) for Nintendo Switch](https://github.com/SantiBros/SpiderMan2-2004-NX) | SantiBros's earlier port: the model for the installer page, the locked releases and this page |
+| [Spider-Man 2 (Xbox) for Nintendo Switch](https://github.com/SantiBros/SpiderMan2-2004-NX) | SantiBros's earlier port: the model for the installer page, the locked releases and this page, and the in-game updater, adapted from its own |
 | [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) | The sharpening filter, written here from its published algorithm (MIT) |
 | [Shrikhand](https://fonts.google.com/specimen/Shrikhand) and [Monoton](https://fonts.google.com/specimen/Monoton) | The fonts of the port's icons and the installer page (SIL Open Font License) |
 

@@ -25,6 +25,7 @@
 #include <rex/ui/overlay/achievement_notification.h>
 
 #include "dump_gate.h"
+#include "tbrb_update.h"
 #include "frame_stats.h"
 #include "native/tbrb_native_system.h"
 #include "switch_apm.h"
@@ -96,6 +97,18 @@ class TbrbApp : public rex::ReXApp {
     TbrbDiagStart();
     SetGuestFrameStats([this] { return SampleFrames(); });
     tbrb::apm::Apply();  // handheld GPU clock mode; no-op off the Switch
+    // Updates from inside the game: a check at start, and the restart after an install.
+    // It closes the window as the HOME menu's "close" does, so the game's, audio's and GPU's
+    // threads stop before the process ends (quitting the loop alone leaves them running).
+    TbrbUpdateStart([this] {
+      app_context().CallInUIThread([this] {
+        if (rex::ui::Window* w = window()) {
+          w->RequestClose();
+        } else {
+          app_context().QuitFromUIThread();
+        }
+      });
+    });
   }
 
   // The executable is loaded and its main thread not started yet: the Settings menu's changes to
@@ -131,6 +144,7 @@ class TbrbApp : public rex::ReXApp {
     }
 #endif
     dump_gate::Enforce(paths.game_data_root);
+    TbrbUpdateConfigure(paths.game_data_root);
 #ifdef __SWITCH__
     // Before the runtime creates the guest memory. "physical" is the default and the fix for the
     // kernel running out of memory blocks; the other two exist to compare on a console.

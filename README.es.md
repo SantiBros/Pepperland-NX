@@ -3,7 +3,7 @@
 [![English](https://img.shields.io/badge/lang-English-26163f?style=for-the-badge)](README.md)
 [![Español](https://img.shields.io/badge/idioma-Espa%C3%B1ol-f57c1f?style=for-the-badge)](README.es.md)
 
-<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band en Nintendo Switch, sobre una captura real del port tocando una canción en una Switch Lite" width="100%">
+<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band para Nintendo Switch, junto a una captura real del port: la banda en un plató de televisión, en una Switch Lite" width="100%">
 
 # Pepperland NX
 
@@ -47,30 +47,30 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 ## Míralo funcionando
 
 <p align="center">
-  <img src="docs/images/clips/stage.webp" alt="Ocho segundos de una canción en guitarra: la banda toca en el escenario de un club pequeño mientras las notas bajan por la autopista y se aciertan" width="720">
+  <img src="docs/images/clips/studio.webp" alt="Ocho segundos de una canción en guitarra: la banda toca en un plató de televisión mientras las notas bajan por la autopista y se aciertan" width="720">
 </p>
-<p align="center"><sub>Ocho segundos de una canción en guitarra, capturados en una Switch Lite (sin sonido; <a href="docs/images/clips/stage.mp4">MP4</a>)</sub></p>
+<p align="center"><sub>Ocho segundos de una canción en guitarra en el plató de televisión, capturados en una Switch Lite (sin sonido; <a href="docs/images/clips/studio.mp4">MP4</a>)</sub></p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/stage.jpg" alt="La banda en el escenario de un club pequeño con una pared de ladrillo, detrás de la autopista de notas de la guitarra"></td>
-    <td width="50%"><img src="docs/images/screenshots/closeup.jpg" alt="Una cámara cercana a tres miembros de la banda mientras bajan acordes por la autopista"></td>
+    <td width="50%"><img src="docs/images/screenshots/studio.jpg" alt="Toda la banda tocando en un plató de televisión, detrás de la autopista de notas de la guitarra"></td>
+    <td width="50%"><img src="docs/images/screenshots/drums.jpg" alt="El batería en su batería en el plató de televisión, notas acertadas con chispas"></td>
   </tr>
   <tr>
-    <td align="center"><sub>En el escenario de un club, a 30 fotogramas por segundo</sub></td>
-    <td align="center"><sub>Cámaras cercanas y acordes</sub></td>
+    <td align="center"><sub>La banda en un plató de televisión</sub></td>
+    <td align="center"><sub>Detrás de la batería</sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/microphone.jpg" alt="Un cantante con guitarra ante el micrófono en un local de ladrillo con poca luz"></td>
-    <td width="50%"><img src="docs/images/screenshots/lights.jpg" alt="La banda delante de una pared de luces de escenario, una nota acertada con chispas"></td>
+    <td width="50%"><img src="docs/images/screenshots/guitar.jpg" alt="Un guitarrista de traje, de cerca, con la luz cálida del plató"></td>
+    <td width="50%"><img src="docs/images/screenshots/club.jpg" alt="La banda en el escenario de un club pequeño iluminado por focos"></td>
   </tr>
   <tr>
-    <td align="center"><sub>La iluminación y las sombras de los escenarios</sub></td>
-    <td align="center"><sub>Una pared de luces de escenario</sub></td>
+    <td align="center"><sub>Cámaras cercanas con la luz cálida del plató</sub></td>
+    <td align="center"><sub>El escenario de un club pequeño bajo los focos</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port. El recuadro pequeño de arriba a la izquierda es el contador de fotogramas del port.</sub></p>
+<p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port; en la captura del club, el recuadro pequeño de arriba a la izquierda es el contador de fotogramas del port.</sub></p>
 
 ## Características
 
@@ -92,6 +92,10 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   tirones después de la primera vez.
 - **Tu copia tal como la tengas:** los archivos del disco, una imagen de disco (completa, recortada o dividida en
   partes para una tarjeta FAT32) o un paquete Games on Demand.
+- **Actualizaciones desde el propio juego.** Poco después de arrancar, el juego pregunta a GitHub si hay una versión
+  nueva, y el menú principal te avisa. Di que sí y la descarga de su versión en GitHub, la desbloquea con tu propio
+  juego y la instala, conservando tu icono, tus partidas y tus ajustes; después el juego se reinicia con ella. O mira tú
+  mismo en **AJUSTES > SISTEMA > Actualizaciones**.
 - **Se instala desde el teléfono.** La [página del instalador](https://santibros.github.io/Pepperland-NX/) desbloquea el
   port con tu propio juego en tu navegador y te da la carpeta de la tarjeta SD, de la versión más reciente o de una
   anterior, con el icono que prefieras: Sunburst o Flower, los del port, el icono o el arte del panel de tu juego
@@ -142,9 +146,14 @@ guardan, y desde entonces se preparan antes del primer fotograma del juego.
 
 ### Actualizar
 
-Crea el zip de la nueva versión en la página del instalador marcando **"Estoy actualizando: conservar mis ajustes"** y
-descomprímelo sobre la carpeta anterior. Tu juego, tus ajustes (`tbrb.toml`), tus partidas y los shaders guardados se
-conservan.
+**Desde el propio juego** (desde la 1.0.0): cuando hay una versión nueva, el menú principal pregunta si instalarla; o
+abre **AJUSTES > SISTEMA > Actualizaciones**. Sí la descarga de su versión en GitHub, la desbloquea con tu juego en la
+consola y la instala, y después el juego se reinicia con ella. Se conservan tu icono, tu juego, tus ajustes
+(`tbrb.toml`), tus partidas y los shaders guardados, y la versión anterior queda como `tbrb.nro.old`. La Switch tiene
+que estar conectada a internet.
+
+**O desde la página del instalador:** crea el zip de la nueva versión marcando **"Estoy actualizando: conservar mis
+ajustes"** y descomprímelo sobre la carpeta anterior.
 
 ## Controles
 
@@ -169,9 +178,10 @@ y rasguea con la cruceta, como se toca Rock Band con un mando de guitarra.
 ## Ajustes
 
 **En el juego:** **AJUSTES** en el menú principal, después de OPCIONES. Fotogramas, resolución 3D, brillo, volumen,
-idioma, nombre del jugador y **CONTROLES**: botones, asignar botones, Rasgueo automático, **Vibración** (activada o
-desactivada) e **Intensidad** (del 20 % al 100 %, 40 % por defecto; al cambiarla da una vibración corta con la nueva
-intensidad). Cada elección se guarda en `tbrb.toml` en el acto.
+idioma, **CONTROLES** (botones, asignar botones, Rasgueo automático, **Vibración** activada o desactivada e
+**Intensidad**, del 20 % al 100 %, 40 % por defecto; al cambiarla da una vibración corta con la nueva intensidad) y
+**SISTEMA** (nombre del jugador, **Actualizaciones** y **Buscar al iniciar**: si el juego busca una versión nueva al
+arrancar). Cada elección se guarda en `tbrb.toml` en el acto.
 
 **La vibración** funciona en los Joy-Con (puestos o separados) y en el Pro Controller. Los controles propios de una
 Switch Lite no tienen motores de vibración, así que en una Lite hace falta un Pro Controller o unos Joy-Con emparejados.
@@ -276,7 +286,7 @@ las licencias y de dónde sale exactamente cada archivo.
 
 | Proyecto | Para qué se usa |
 |---|---|
-| [Spider-Man 2 (Xbox) para Nintendo Switch](https://github.com/SantiBros/SpiderMan2-2004-NX) | El port anterior de SantiBros: el modelo de la página del instalador, de las versiones bloqueadas y de esta página |
+| [Spider-Man 2 (Xbox) para Nintendo Switch](https://github.com/SantiBros/SpiderMan2-2004-NX) | El port anterior de SantiBros: el modelo de la página del instalador, de las versiones bloqueadas y de esta página, y el actualizador del juego, adaptado del suyo |
 | [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) | El filtro de nitidez, escrito aquí a partir de su algoritmo publicado (MIT) |
 | [Shrikhand](https://fonts.google.com/specimen/Shrikhand) y [Monoton](https://fonts.google.com/specimen/Monoton) | Las fuentes de los iconos del port y de la página del instalador (SIL Open Font License) |
 

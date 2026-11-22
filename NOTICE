@@ -50,5 +50,9 @@ magical-mystery-recomp) and the PC port (mercurialw0rld/thebeatlesrockband-pcpor
 The Beatles: Rock Band and related marks belong to their owners (Harmonix, MTV Games, Apple Corps),
 who have no relation to this project.
 
+src/tbrb_update_core.cpp and src/tbrb_update.cpp, the in-game update: adapted from the in-app update of
+  Spider-Man 2 (Xbox) for Nintendo Switch (SantiBros/SpiderMan2-2004-NX, switch/update_core.cpp and
+  switch/update.cpp, MIT), for this port's locked .nro, menus and restart.
+
 Fonts used to draw the port's icons and banner (tools/art/fonts/, SIL Open Font License 1.1, the
 license texts next to them): Shrikhand by Jonny Pinhorn, Monoton by Vernon Adams.

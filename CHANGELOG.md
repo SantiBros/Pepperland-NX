@@ -19,6 +19,12 @@ switch/tbrb-nx/.
   television, and Flower, 1967 flower power
   with a vinyl record. The build takes another with -DTBRB_ICON=..., such as the game's own
   made from your nxeart by tools/game_icon.py.
+- Updates from inside the game: a little after the start the game asks GitHub for the newest release,
+  and the main menu says when a newer one is out; SETTINGS > SYSTEM > Updates looks too. Yes
+  downloads its locked .nro from the GitHub release (a download GitHub counts), unlocks it with the
+  game's own default.xex on the console, keeps the icon the player chose, installs it (the old one
+  kept as tbrb.nro.old) and restarts the game with it. SYSTEM > Automatic Updates turns the check
+  at start off (tbrb_update_check). Player Name moved into the new SYSTEM group.
 - The installer page (GitHub Pages): choose your game (default.xex or a disc image, whole or split),
   the icon (Sunburst, Flower, the game's own dashboard icon or art read from your copy's nxeart, or a
   picture of your own) and the version, and it makes the SD card folder in your browser. The releases carry the port locked: it opens only with the game's own

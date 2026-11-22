@@ -104,7 +104,7 @@ def main():
             shutil.copy(os.path.join(R, "switch", "icons", f), os.path.join(args.out, "icons"))
     os.makedirs(os.path.join(args.out, "assets"))
     # the header picture: a real screenshot of the port on a Switch Lite
-    shutil.copy(os.path.join(R, "docs", "images", "screenshots", "stage.jpg"), os.path.join(args.out, "assets", "hero.jpg"))
+    shutil.copy(os.path.join(R, "docs", "images", "screenshots", "studio.jpg"), os.path.join(args.out, "assets", "hero.jpg"))
     shutil.copy(os.path.join(R, "tools", "art", "fonts", "Shrikhand-Regular.woff2"),
                 os.path.join(args.out, "assets", "shrikhand.woff2"))
     open(os.path.join(args.out, ".nojekyll"), "w").close()

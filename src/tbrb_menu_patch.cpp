@@ -24,7 +24,6 @@ const std::vector<Setting>& Settings() {
       {"tbrb_language",
        {"tbrb_lang_auto", "tbrb_lang_english", "tbrb_lang_french", "tbrb_lang_german",
         "tbrb_lang_spanish", "tbrb_lang_italian"}},
-      {"tbrb_player_name", {"tbrb_name_profile", "tbrb_name_enter"}},
       {"tbrb_controls_menu",
        {},
        {
@@ -44,6 +43,13 @@ const std::vector<Setting>& Settings() {
            {"tbrb_rumble_strength",
             {"tbrb_rumble_20", "tbrb_rumble_40", "tbrb_rumble_60", "tbrb_rumble_80",
              "tbrb_rumble_100"}},
+       }},
+      {"tbrb_system_menu",
+       {},
+       {
+           {"tbrb_player_name", {"tbrb_name_profile", "tbrb_name_enter"}},
+           {"tbrb_update", {}, {}, false, true},
+           {"tbrb_update_check", {"tbrb_on", "tbrb_off"}},
        }},
   };
   return settings;
@@ -131,7 +137,10 @@ constexpr std::string_view kPanelHandlers = R"DTA(
                   {{$this find_button $node}
                      set_token_fmt
                      $node
-                     {localize {elem [tbrb_button_names] $index}}}}}}}})
+                     {localize
+                        {elem
+                           {if_else {'==' $node tbrb_update} [tbrb_update_words] [tbrb_button_names]}
+                           $index}}}}}}}})
 (tbrb_focus_current
    ($setting)
    {do
@@ -149,6 +158,28 @@ constexpr std::string_view kPanelHandlers = R"DTA(
             set_token_fmt
             $setting
             {localize {elem {{ui current_screen} get current} {'+' $shown 1}}}}}})
+(tbrb_update_words
+   (tbrb_upd_w_off
+      tbrb_upd_w_idle
+      tbrb_upd_w_checking
+      tbrb_upd_w_latest
+      tbrb_upd_w_available
+      tbrb_upd_w_downloading
+      tbrb_upd_w_installed
+      tbrb_upd_w_failed
+      tbrb_upd_w_failed
+      tbrb_upd_w_failed
+      tbrb_upd_w_failed
+      tbrb_upd_w_failed))
+(tbrb_update_open
+   {do
+      {printf tbrb update_open}
+      {tbrb_update_screen set list_screen {ui current_screen}}
+      {ui push_screen tbrb_update_screen}})
+(tbrb_update_notice
+   {if
+      {'==' {printf tbrb update_notify} 1}
+      {do {tbrb_update_screen set list_screen ''} {ui push_screen tbrb_update_screen}}})
 (tbrb_capture
    ($name)
    {do
@@ -161,6 +192,75 @@ constexpr std::string_view kPanelHandlers = R"DTA(
 // A screen for "applies at the next start", with the game's own OK dialog; it goes back to the
 // list the choice was made from.
 constexpr std::string_view kNoticeScreen = R"DTA(
+{new
+   BandScreen
+   tbrb_update_screen
+   (panels dialog_panel)
+   (focus dialog_panel)
+   (list_screen '')
+   (shown -1)
+   (active FALSE)
+   (enter {set [active] TRUE} {set [shown] -1} {$this tbrb_show} {$this tbrb_later})
+   (exit
+      {set [active] FALSE}
+      {if {'!=' [list_screen] ''} {main_panel tbrb_label_settings {[list_screen] get current}}})
+   (tbrb_later
+      {script_task kTaskUISeconds (delay 0.25) (script {tbrb_update_screen tbrb_poll})})
+   (tbrb_poll {if [active] {$this tbrb_show} {$this tbrb_later}})
+   (tbrb_show
+      {do
+         ($s {printf tbrb update_state})
+         {if
+            {'||' {'!=' $s [shown]} {'==' $s 5}}
+            {set [shown] $s}
+            {switch
+               $s
+               (2 {dialog_panel set_msg tbrb_upd_m_checking})
+               (3
+                  {dialog_panel set_ok tbrb_upd_m_latest}
+                  {{dialog_panel find msg.lbl}
+                     set_token_fmt
+                     tbrb_upd_m_latest
+                     {printf tbrb update_version 3}
+                     {printf tbrb update_version 4}
+                     {printf tbrb update_version 5}})
+               (4
+                  {dialog_panel set_yesno tbrb_upd_m_available yes.btn}
+                  {{dialog_panel find msg.lbl}
+                     set_token_fmt
+                     tbrb_upd_m_available
+                     {printf tbrb update_version 0}
+                     {printf tbrb update_version 1}
+                     {printf tbrb update_version 2}})
+               (5
+                  {dialog_panel set_msg tbrb_upd_m_downloading}
+                  {{dialog_panel find msg.lbl}
+                     set_token_fmt
+                     tbrb_upd_m_downloading
+                     {printf tbrb update_version 0}
+                     {printf tbrb update_version 1}
+                     {printf tbrb update_version 2}
+                     {printf tbrb update_percent}})
+               (6
+                  {dialog_panel set_yesno tbrb_upd_m_installed yes.btn}
+                  {{dialog_panel find msg.lbl}
+                     set_token_fmt
+                     tbrb_upd_m_installed
+                     {printf tbrb update_version 0}
+                     {printf tbrb update_version 1}
+                     {printf tbrb update_version 2}})
+               (7 {dialog_panel set_ok tbrb_upd_m_offline})
+               (8 {dialog_panel set_ok tbrb_upd_m_github})
+               (9 {dialog_panel set_ok tbrb_upd_m_download})
+               (10 {dialog_panel set_ok tbrb_upd_m_write})
+               (11 {dialog_panel set_ok tbrb_upd_m_game})
+               {dialog_panel set_ok tbrb_upd_m_off}}}})
+   (SELECT_MSG
+      {switch
+         $component
+         (yes.btn {if_else {'==' {printf tbrb update_act} 1} {$this tbrb_show} {ui pop_screen}})
+         {ui pop_screen}})
+   (BUTTON_DOWN_MSG {if_else {'==' $action kAction_Cancel} {ui pop_screen} kDataEmpty})}
 {new
    BandScreen
    tbrb_notice_screen
@@ -340,6 +440,99 @@ const Text kTexts[] = {
     {"tbrb_vol_40", "40%", "40 %", "40 %", "40 %", "40%"},
     {"tbrb_vol_25", "25%", "25 %", "25 %", "25 %", "25%"},
     {"tbrb_vol_10", "10%", "10 %", "10 %", "10 %", "10%"},
+    {"tbrb_system_menu", "System", "Système", "System", "Sistema", "Sistema"},
+    {"tbrb_update", "Updates: %s", "Mises à jour : %s", "Updates: %s", "Actualizaciones: %s",
+     "Aggiornamenti: %s"},
+    {"tbrb_update_check", "Automatic Updates: %s", "Mises à jour auto : %s",
+     "Auto-Updates: %s", "Buscar al iniciar: %s", "Controllo all'avvio: %s"},
+    {"tbrb_upd_w_off", "Not available", "Indisponibles", "Nicht verfügbar", "No disponibles",
+     "Non disponibili"},
+    {"tbrb_upd_w_idle", "Check now", "Vérifier", "Jetzt suchen", "Buscar ahora", "Controlla ora"},
+    {"tbrb_upd_w_checking", "Checking...", "Vérification...", "Suche...", "Buscando...",
+     "Controllo..."},
+    {"tbrb_upd_w_latest", "Up to date", "À jour", "Aktuell", "Al día", "Aggiornato"},
+    {"tbrb_upd_w_available", "New version!", "Nouvelle version !", "Neue Version!",
+     "¡Nueva versión!", "Nuova versione!"},
+    {"tbrb_upd_w_downloading", "Downloading...", "Téléchargement...", "Lädt...", "Descargando...",
+     "Download..."},
+    {"tbrb_upd_w_installed", "Restart to play it", "Redémarrer", "Neu starten",
+     "Reinicia para usarla", "Riavvia per usarla"},
+    {"tbrb_upd_w_failed", "Try again", "Réessayer", "Erneut versuchen", "Reintentar", "Riprova"},
+    {"tbrb_upd_m_off",
+     "Updates from inside the game need Pepperland NX started from its .nro in the Homebrew Menu.",
+     "Les mises à jour depuis le jeu demandent de lancer Pepperland NX depuis son .nro dans le "
+     "Homebrew Menu.",
+     "Updates aus dem Spiel heraus brauchen Pepperland NX, gestartet aus seiner .nro im Homebrew "
+     "Menu.",
+     "Para actualizar desde el juego, Pepperland NX debe abrirse desde su .nro en el Homebrew Menu.",
+     "Per aggiornare dal gioco, Pepperland NX va avviato dal suo .nro nell'Homebrew Menu."},
+    {"tbrb_upd_m_checking", "Looking for a new version of Pepperland NX on GitHub...",
+     "Recherche d'une nouvelle version de Pepperland NX sur GitHub...",
+     "Suche nach einer neuen Version von Pepperland NX auf GitHub...",
+     "Buscando una versión nueva de Pepperland NX en GitHub...",
+     "Ricerca di una nuova versione di Pepperland NX su GitHub..."},
+    {"tbrb_upd_m_latest", "Pepperland NX %d.%d.%d is the newest version.",
+     "Pepperland NX %d.%d.%d est la version la plus récente.",
+     "Pepperland NX %d.%d.%d ist die neueste Version.",
+     "Pepperland NX %d.%d.%d es la versión más reciente.",
+     "Pepperland NX %d.%d.%d è la versione più recente."},
+    {"tbrb_upd_m_available",
+     "Pepperland NX %d.%d.%d is out! Download it from GitHub and install it now? Your saves and "
+     "settings stay.",
+     "Pepperland NX %d.%d.%d est sortie ! La télécharger depuis GitHub et l'installer maintenant ? "
+     "Vos sauvegardes et réglages sont conservés.",
+     "Pepperland NX %d.%d.%d ist da! Jetzt von GitHub laden und installieren? Spielstände und "
+     "Einstellungen bleiben erhalten.",
+     "¡Ya salió Pepperland NX %d.%d.%d! ¿La descargas de GitHub y la instalas ahora? Tus partidas y "
+     "ajustes se conservan.",
+     "È uscito Pepperland NX %d.%d.%d! Scaricarlo da GitHub e installarlo ora? I salvataggi e le "
+     "impostazioni restano."},
+    {"tbrb_upd_m_downloading",
+     "Downloading Pepperland NX %d.%d.%d from GitHub and unlocking it with your game: %d%%",
+     "Téléchargement de Pepperland NX %d.%d.%d depuis GitHub et déverrouillage avec votre jeu : "
+     "%d %%",
+     "Pepperland NX %d.%d.%d wird von GitHub geladen und mit deinem Spiel entsperrt: %d %%",
+     "Descargando Pepperland NX %d.%d.%d de GitHub y desbloqueándolo con tu juego: %d %%",
+     "Download di Pepperland NX %d.%d.%d da GitHub e sblocco con il tuo gioco: %d%%"},
+    {"tbrb_upd_m_installed",
+     "Pepperland NX %d.%d.%d is installed. Restart now to play it? Anything you haven't saved is "
+     "lost.",
+     "Pepperland NX %d.%d.%d est installée. Redémarrer maintenant pour y jouer ? Ce qui n'est pas "
+     "sauvegardé sera perdu.",
+     "Pepperland NX %d.%d.%d ist installiert. Jetzt neu starten? Nicht Gespeichertes geht verloren.",
+     "Pepperland NX %d.%d.%d está instalada. ¿Reiniciar ahora para jugarla? Lo que no hayas guardado "
+     "se pierde.",
+     "Pepperland NX %d.%d.%d è installato. Riavviare ora per giocarci? Ciò che non hai salvato va "
+     "perso."},
+    {"tbrb_upd_m_offline", "The Switch isn't connected to the internet.",
+     "La Switch n'est pas connectée à Internet.", "Die Switch ist nicht mit dem Internet verbunden.",
+     "La Switch no está conectada a internet.", "La Switch non è connessa a Internet."},
+    {"tbrb_upd_m_github", "GitHub could not be reached. Try again in a while.",
+     "Impossible de joindre GitHub. Réessayez plus tard.",
+     "GitHub ist nicht erreichbar. Versuche es später noch einmal.",
+     "No se pudo conectar con GitHub. Inténtalo de nuevo más tarde.",
+     "Impossibile raggiungere GitHub. Riprova più tardi."},
+    {"tbrb_upd_m_download", "The download stopped before the end. Nothing was changed: try again.",
+     "Le téléchargement s'est arrêté avant la fin. Rien n'a changé : réessayez.",
+     "Der Download brach vor dem Ende ab. Nichts wurde geändert: versuche es erneut.",
+     "La descarga se cortó antes de terminar. No se cambió nada: inténtalo de nuevo.",
+     "Il download si è interrotto prima della fine. Non è cambiato nulla: riprova."},
+    {"tbrb_upd_m_write",
+     "The new version could not be written to the SD card (is it full?). Nothing was changed.",
+     "La nouvelle version n'a pas pu être écrite sur la carte SD (est-elle pleine ?). Rien n'a "
+     "changé.",
+     "Die neue Version konnte nicht auf die SD-Karte geschrieben werden (ist sie voll?). Nichts "
+     "wurde geändert.",
+     "No se pudo escribir la nueva versión en la tarjeta SD (¿está llena?). No se cambió nada.",
+     "Impossibile scrivere la nuova versione sulla scheda SD (è piena?). Non è cambiato nulla."},
+    {"tbrb_upd_m_game",
+     "Your game's default.xex could not be read, so the new version can't be unlocked.",
+     "Le default.xex de votre jeu n'a pas pu être lu : la nouvelle version ne peut pas être "
+     "déverrouillée.",
+     "Die default.xex deines Spiels konnte nicht gelesen werden, daher lässt sich die neue Version "
+     "nicht entsperren.",
+     "No se pudo leer el default.xex de tu juego, así que la nueva versión no se puede desbloquear.",
+     "Impossibile leggere il default.xex del tuo gioco: la nuova versione non può essere sbloccata."},
     {"tbrb_restart_note", "This change takes effect the next time you start the game.",
      "Ce changement prendra effet au prochain démarrage du jeu.",
      "Diese Änderung wird beim nächsten Start des Spiels wirksam.",
@@ -351,7 +544,7 @@ constexpr const char* kLocales[] = {"eng", "fre", "deu", "esl", "ita"};
 
 // The settings sub-tree for the main menu list.
 hx::Node MenuEntry(const Setting& s) {
-  if (s.button) return hx::Node::Sym(s.token);
+  if (s.button || s.action) return hx::Node::Sym(s.token);
   hx::Node node = hx::Node::Arr(hx::kArray, {hx::Node::Sym(s.token)});
   for (const char* c : s.choices) node.items.push_back(hx::Node::Sym(c));
   for (const Setting& item : s.items) node.items.push_back(MenuEntry(item));
@@ -464,12 +657,15 @@ bool PatchMainScript(hx::Node& root, std::string* error) {
   // current one.
   hx::Node choices = hx::Node::Arr(hx::kArray);
   hx::Node buttons = hx::Node::Arr(hx::kArray);
+  hx::Node actions = hx::Node::Arr(hx::kArray);
   hx::Node lists = hx::Node::Arr(hx::kArray, {hx::Node::Sym("tbrb_settings")});
   hx::Node settings = hx::Node::Arr(hx::kArray);
   std::string capture_messages;
   std::set<std::string> seen;
   Walk(Settings(), [&](const Setting& s) {
-    if (s.button) {
+    if (s.action) {
+      actions.items.push_back(hx::Node::Sym(s.token));
+    } else if (s.button) {
       buttons.items.push_back(hx::Node::Sym(s.token));
       capture_messages += std::string(" (") + s.token + " tbrb_capture_" + s.token + ")";
     } else if (!s.items.empty()) {
@@ -488,6 +684,7 @@ bool PatchMainScript(hx::Node& root, std::string* error) {
       (BUTTONS {$this tbrb_capture $name})
       (LISTS {$this tbrb_label_settings {{ui current_screen} get current}})
       (SETTINGS {$this tbrb_focus_current $name})
+      (ACTIONS {$this tbrb_update_open})
   )DTA", &cases, &cases_error)) {
     *error = "main.dta cases: " + cases_error;
     return false;
@@ -496,8 +693,10 @@ bool PatchMainScript(hx::Node& root, std::string* error) {
   cases.items[1].items[0] = buttons;
   cases.items[2].items[0] = lists;
   cases.items[3].items[0] = settings;
+  cases.items[4].items[0] = actions;
   select_switch->items.push_back(cases.items[0]);
   select_switch->items.push_back(cases.items[1]);
+  select_switch->items.push_back(cases.items[4]);
   enter_switch->items.push_back(cases.items[2]);
   enter_switch->items.push_back(cases.items[3]);
 
@@ -512,6 +711,17 @@ bool PatchMainScript(hx::Node& root, std::string* error) {
     return false;
   }
   for (hx::Node& h : handlers.items) panel->items.push_back(std::move(h));
+
+  // The main menu says once when the check at start found a newer version.
+  hx::Node* panel_enter = FindHandler(*panel, "enter");
+  hx::Node notice_call;
+  if (!panel_enter ||
+      !Parse("{script_task kTaskUISeconds (delay 1.5) (script {main_panel tbrb_update_notice})}",
+             &notice_call, &e)) {
+    *error = "main.dta: no main_panel enter";
+    return false;
+  }
+  panel_enter->items.push_back(std::move(notice_call.items[0]));
 
   // A fourth pop-up level after the third (the game's main menu stops at three).
   hx::Node* third = FindNew(root, "main_screen_3_popup");
