@@ -1,0 +1,16 @@
+name: Idea or request
+description: Something the port could do better (English or Spanish)
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What it should do, and when you'd use it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What it would make easier or better. Online features and game files can't be part of the port.

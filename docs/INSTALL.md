@@ -1,0 +1,932 @@
+# Pepperland: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.0.0
+
+English below, español más abajo.
+
+## What changed in 1.0.0
+
+- **HD Rumble.** A light, short tick when you hit a note (a chord gives one tick, not one per fret)
+  and a duller double buzz when you press wrong: the game's own "miss" for a fret that isn't in the
+  note, or a strum with no note to play, which the game doesn't count as a miss (that one is a little
+  softer). In SETTINGS > CONTROLS: **Vibration** (on or off) and **Vibration Strength** (20%, 40%,
+  60%, 80% or 100%; 40% by default, and choosing one gives a short buzz at that strength). Saved as
+  `tbrb_rumble` and `tbrb_rumble_strength` in `tbrb.toml`. Each player's controller vibrates for that
+  player. It works on Joy-Con (attached in handheld mode or detached) and the Pro Controller; **a
+  Switch Lite's own controls have no rumble motors**, so on a Lite it needs a paired controller.
+  The hits and misses come from the game's own note scripts, changed in memory as they load like the
+  Settings menu.
+  - Checked on the PC build: every hit and miss reaches the rumble with the right player, the strum
+    with no note is caught, the two settings show in each language and are saved, and the strength
+    buzz plays. **Not tested on a console yet:** the feel of the two patterns on real Joy-Con and the
+    Pro Controller (they are first guesses, easy to tune), and the controllers' vibration handles.
+- **Icons:** the port's own Sunburst (default) and Flower icons, 256x256 for the HOME Menu, hbmenu and
+  Sphaira. The installer page can also use your game's own dashboard icon or art, read from your copy's
+  `nxeart` file, or a picture of your own.
+- **The installer page** makes the SD card folder from your own game in your browser.
+
+## What changed in 0.0.27
+
+- **New name: Pepperland.** The app is now "Pepperland (The Beatles: Rock Band)" in the Homebrew
+  Menu. Its folder on the SD card stays `sdmc:/switch/tbrb-nx/`, with the same `tbrb.nro`,
+  `tbrb.toml`, `game/`, saved shaders and saves.
+- **Less work for the CPU, for lower clocks and less heat.** Two loops kept CPU cores busy while
+  waiting:
+  - The game's wait for the GPU checked a counter over and over (on the console: 32 checks, then
+    short yields and sleeps). It now sleeps until the GPU reports progress, at most 2 ms at a time.
+    Setting: `tbrb_gpu_wait_sleeps` in `tbrb.toml` (on). If songs run worse than in 0.0.26, set it to
+    `false` and say so in your report.
+  - The network thread. There is no network, and on the Xbox 360 that thread waits 10 ms at a time
+    for its sockets. Two errors in the SDK's network wait made it return at once: the 10 ms were
+    read as a moment in the past, and a timeout was reported as "one socket is ready". From the
+    moment a band was formed, the thread went round its loop about 20,000 times a second. It now
+    waits like on the console. In your 0.0.26 profile (CPU 1785 MHz), one game thread used about a
+    quarter of a CPU core during songs, which matches.
+  - Measured on the PC, the same song (Boys) at the same frame rate and song speed: the whole port
+    went from 147% of one CPU core to 63%, and the game's main thread from 92% to 16%.
+- **Clocks.** The port still changes none. Your 0.0.26 logs: at CPU 1785 MHz and GPU 614.4 MHz
+  every song ran at 30 frames a second with the venue at the full rate (98% of its frames); at the
+  system's own clocks the frame rate held, but the first 10 s of the song ran at 0.6 of real time and
+  the venue stayed at the game's rhythm for about the first minute. 0.0.27 takes work off the CPU,
+  not the GPU. So the clocks to try first are **CPU 1428 MHz, GPU 614.4 MHz**, memory left alone
+  (`PERFORMANCE.txt` has the details).
+- **The game can be a disc image or a Games on Demand package**, besides the extracted folder (see
+  Installing below). Images are read from the SD card in place, a piece at a time; nothing is
+  loaded whole into memory.
+- **Settings in the game's main menu.** A new SETTINGS entry after OPTIONS opens the game's own
+  framed pop-up, with the Options art, sounds and animations, in the five languages of the disc:
+  - Frame Rate: Auto (30 handheld, 60 docked, as until now), 30 FPS or 60 FPS;
+  - 3D Resolution: Dynamic (as until now), 100%, 85%, 75% or 60% (at the next start);
+  - Brightness: High, Normal or Low;
+  - Volume: the game's own volume, apart from the Switch's: 100% (the game's full level, as until
+    now), 85%, 70%, 55%, 40%, 25% or 10%. It changes at once. It does not go above 100%: the
+    loudest songs already reach the top of the scale there, so more would distort. The steps
+    follow a curve that sounds even (70% is about 6 dB quieter, 40% about 16 dB);
+  - Language (at the next start);
+  - Player Name: the Switch profile's name, or one typed on the Switch keyboard;
+  - Controls, a page of its own:
+    - Layout: Triggers (ZL L R ZR B), Xbox (A B Y X L) or Custom;
+    - Button Mapping: Green, Red, Yellow, Blue, Orange and Overdrive, each with its button. Choose
+      a row and press the button you want for it (the game's own message asks for it); + keeps
+      the one it had. The frets can take ZL, L, R, ZR, A, B, X, Y and the D-pad's left and right;
+      Overdrive those or Minus (Minus always is Overdrive too). A button another row had goes to
+      that row in exchange, so no two rows share one. The first change turns the layout to Custom,
+      starting from the layout you were on. With Custom, A still selects and B still goes back in
+      the menus and the pause menu, whatever frets they are; during a song they are those frets;
+    - Auto Strum: On or Off (it was on the first page before).
+
+  Each line shows its current value, and its list opens on it. Changes are saved in `tbrb.toml`
+  straight away; only the lines of that setting change, so the file keeps its comments. A change
+  that waits for the next start says so with the game's own message. Everything stays in the
+  L + R + right settings too.
+
+  How: the game's menus are its own scripts. The port adds the entry to the copies it reads, in
+  memory, as the game loads them; the game's files on the SD card are never written. The game checks
+  its script files against checksums kept in its executable, so the port updates those entries for
+  the files it changes; every other file is still checked. `tbrb_settings_menu = false` in
+  `tbrb.toml` leaves the menu out.
+- **No online features in the menus.** The Xbox 360 game was built around Xbox LIVE, which the
+  port has no network for. Its online entries are gone and what is left is closed up, in the game's
+  own menus and style, with no gaps:
+  - Main menu: Quickplay, Story, Training, Options, Settings, Extras. The Music Store entry is gone.
+  - Quickplay opens the game's pop-up with Solo/Band Quickplay, Tug of War and Score Duel, each
+    going straight to the band setup (their sub-menus only held the local game and the Xbox LIVE
+    ones). Story goes straight to the story select.
+  - Extras: Achievements and Credits (Leaderboards, party options and invites are gone).
+  - The song list shows no leaderboard, and the results no online rank. A category's details show
+    its name and song count, without the "Disc Songs" / "Download Songs" lines.
+  - Game Settings has no Default Leaderboard row (it was the last one).
+  - The loading tips about the Music Store, leaderboards and Xbox LIVE chat are gone. "Loading
+    Downloadable Content" reads "Loading...", and the Music Store's wait message the game's own
+    "Loading Song List...".
+  - The vocals intro (shown the first time someone sings) no longer points the triggers to "Pull to
+    chat (in Xbox LIVE games only)": that text and its arrow are gone from the controller picture,
+    which keeps Back, Forward, Up and Down.
+
+  Done like the Settings menu: the scripts are changed in memory as they load, with their checksum
+  entries updated, and the vocals intro's picture is changed in memory the same way.
+  `tbrb_offline_menus = false` in `tbrb.toml` brings back the menus as on the disc (their online
+  entries do not work).
+- **Language.** In Settings, or TBRB > Gameplay > Language: auto (the Switch's language when the game
+  has it, otherwise English), English, French, German, Spanish or Italian, the five languages on the
+  disc. It applies at the next start.
+- **Your name in the game.** The game shows the Switch profile's nickname instead of "User": the
+  user chosen when the host game was started, otherwise the last user who opened a game. Xbox 360
+  names allow letters, digits and spaces up to 15 characters, so accents are simplified (é becomes
+  e) and other characters are left out; if nothing is left, "Player". Settings > Player Name (or
+  TBRB > Gameplay > Player name) sets another name. The band shows a new name from the next start.
+  Saves stay in the same folder, so your progress is kept.
+- Checked on the PC (the console's drawing code on a software PC GPU, far slower than the console,
+  so it says nothing about the console's frame rate):
+  - every file of the game read back byte for byte the same as the extracted folder (16 files,
+    4424 MB) from an XGD2 disc image, a trimmed XISO, a split image and a Games on Demand package;
+  - the game started and played a song from the Games on Demand package, the XGD2 image and the
+    split XISO, with about the same CPU use and the same song speed as from the folder;
+  - the menus in Spanish, French, German and Italian, and a name set in the settings, shown on the
+    band screen;
+  - the Settings menu: every choice of every setting, the values shown and saved in `tbrb.toml`
+    (with its comments kept), the notice for the next start, Back, and the saved values and the new
+    language after a restart, in all five languages; the same from a disc image and a Games on
+    Demand package; songs play as before with it, at the same CPU use as with the menu turned off;
+  - the menus without online features: every main menu entry and Back; Solo/Band Quickplay, Tug of
+    War and Score Duel to their band setup and back; Story from the story select through a chapter's
+    song list and back; a song played to its results; the song list's category details; Extras;
+    Game Settings; the vocals intro (the PC has no microphone, so a test switch opened it), from the
+    folder and from a disc image; and `tbrb_offline_menus` / `tbrb_settings_menu` off, each and
+    both, giving the menus as on the disc;
+  - a host check: every one of the game's 1185 packed scene files unpacks and packs back byte for
+    byte, and the changed one differs from the original only in that picture;
+  - Volume: every choice; the sound the PC build sends out, recorded by a test switch, went from a
+    peak of 0.08 to 0.25 when 55% was changed to 100% in the menu (x3.3 expected), with no restart;
+    the value kept after a restart; and the measure behind the 100% limit (a loud song already
+    reaches the top of the scale at 100%);
+  - Controls: Layout (every choice), Auto Strum, and Button Mapping: a button pressed for each row
+    (X, Y, A, B, R for the frets, L for Overdrive), + keeping a row's button, the exchange when a
+    button was taken from another row, the rows and `tbrb.toml` after a restart; then a song played
+    with those buttons, each press reaching the game as its fret with its strum (L as Overdrive),
+    A selecting and B going back in the menus and the pause menu; the same song with Triggers,
+    unchanged from before; and these pages in all five languages;
+  - the changed code builds for the Switch.
+- **Not tested on the console:** all of the above. Volume and Button Mapping in particular: the
+  Switch's own sound output applies the volume the same way (the same setting of the SDK's output
+  stage), and the buttons come from the Switch controllers as they do for the frets today, but
+  neither was tried on a Switch. In particular, how much the CPU change saves on
+  the console (its waits already rested a little), whether CPU 1428 MHz is enough, reading images
+  from the SD card (speed, load times), the Switch language and the profile name, and the Switch
+  keyboard for Settings > Player Name (on the PC a test stands in for it). The vocals intro shows
+  only when the game sees a microphone, so it may never appear on the Switch. Tug of War and Score
+  Duel need two players, so on the PC only their setup was checked. Please play a
+  song or two at CPU 1428 / GPU 614.4 and send `logs/tbrb_*.log` and `logs/rex/rex_perfil.log`;
+  one song at the system's own clocks too, if you can, since the spare CPU may help there as well.
+  Also say which form the game was in.
+
+## What changed in 0.0.26
+
+- **No overclock, and the recommended clocks are written down.** The port still never changes the
+  clocks. `PERFORMANCE.txt` (in the repository: `docs/PERFORMANCE.md`) says what the port does by
+  itself, the clocks the tests used (CPU 1785 MHz, GPU 768 MHz, memory left alone) and how to set
+  them with sys-clk or hoc-clk if you want them.
+- **Stutter at the start of songs.** In your 0.0.24 log the first seconds of a song had frames of
+  169 ms to 1 s in which the renderer waited for neither the game nor the GPU, with no shader,
+  pipeline or texture work. What the log does show: lines of one report, written one after another
+  by the renderer thread, came out several hundred ms apart. The log was written to the SD card by
+  the thread that logs, and at the start of a song the card is busy with the song itself. Each slow
+  frame wrote a report of its own, which made the next frame slow too.
+  - The log is now written by a thread of its own. The game's threads and the renderer only queue a
+    line and never wait for the card (`log_async`, on). If the queue ever fills, the oldest lines are
+    dropped instead.
+  - The driver's pipeline cache (30 MB on your console) is saved by a thread of its own at low
+    priority. Until now the renderer read it out of the driver itself and waited for the previous
+    save, 5 s after the last new pipeline, which can be in the first seconds of a song.
+  - The per-pass GPU report of slow frames now starts at 25 ms of GPU time (it was 10 ms, which most
+    frames passed: 360 long lines in that log) and writes at most 4 lines every 10 s.
+- **Character and venue animation.** In 0.0.24 the stage and the band dropped to 15 updates a
+  second at the start of two of the three songs in that log, and once in the middle of a song for
+  about 6 s after a few slow frames
+  (3 over 50 ms, one over 100), with the game still at 30 frames a second. That matches the uneven
+  animation in your videos.
+  - The rule now leaves out the 3 longest frames of the last second. A real drop still counts: every
+    frame is late then.
+  - If the full-rate venue still does not fit 5 times in a row (possible at the system's own clocks),
+    the game's rhythm stays until the next song instead of switching every 16 s. The log says when
+    (`world rate: the full-rate venue did not fit ...`).
+  - The song clock lost 0.4 s in the first 20 s of your first song (0.959 of real time), during
+    those stalls; the rest of every song ran at 1.000. Whether it is gone is for your next log to
+    show (the `song clock:` lines).
+- Checked on the PC (the console's drawing code on a software PC GPU, far slower than the console,
+  so it says nothing about frame rate or stutter): the game starts, the log begins with
+  `log: written by a thread of its own`, and a song plays with the stage, the band and the notes
+  drawn. The cache files written by the new writer thread were read back at the next start (the
+  prewarm list: 187 pipelines prepared before the first frame). Host checks
+  (`tools/checks/log_async_check.cpp`, `pacing_check.cpp`): behind a log that takes 200 ms per line,
+  the thread that logs now waits 0.005 ms instead of 200 ms; the venue rule keeps the full rate
+  through single hitches of 55-180 ms and a burst of 3 long frames, still drops at 20 frames a
+  second, and after 5 failed tries keeps the game's rhythm until the next song.
+- **Not measured on the console:** all of the above, and the game at the system's own clocks.
+  Please play a song or two at the default clocks and send `logs/tbrb_*.log` and
+  `logs/rex/rex_perfil.log`. A run with your overclock is welcome too, to compare.
+
+## What changed in 0.0.25
+
+- **The automatic overclock is gone.** The port no longer changes the CPU or GPU clocks (0.0.12-0.0.24
+  kept them at 1785 and 768 MHz while the game was on screen); its three settings are gone from TBRB >
+  Performance. If you want higher clocks, set them with a clock tool (sys-clk, hoc-clk).
+- What stays: in handheld the port asks the system for its own 460.8 MHz GPU mode, one Nintendo lets
+  games use (not an overclock), and gives it back on exit; it is left alone when a clock tool already
+  runs the GPU at 460.8 MHz or more. Off: TBRB > Performance > GPU 460 MHz mode.
+- The log now says the clocks at start ("clocks: CPU ... MHz, GPU ... MHz at start").
+- Not measured yet: the frame rate in songs at the system's own clocks (CPU 1020 MHz, GPU 460.8 MHz).
+  In 0.0.21's songs the GPU was busy 11-14 ms per frame at 768 MHz, about 18-23 ms at 460.8.
+
+## What changed in 0.0.24
+
+- **0.0.23 still stayed on the shader window at start.** What is known:
+  - 0.0.22's freeze had a clear cause (below, under 0.0.23), and 0.0.23 fixed it. The PC build,
+    running the console's exact drawing code with the console's limits, starts normally: the
+    shader window closes and the intro plays.
+  - The console still froze with 0.0.23, so something on the console that the PC cannot reproduce
+    is involved, and it is not found yet. The last log ends before the freeze: until now the log
+    was written to the card only on warnings, and a game closed while frozen lost its last lines.
+- **What 0.0.24 does:**
+  - The screen is drawn with 0.0.21's timing again. Drawing once per game frame (the 0.0.22 change
+    for the small stutter with an overlay open) is now a setting, `switch_ui_paint_per_game_frame`,
+    off. Note: 0.0.21 took 94 s on the shaders on your console and 0.0.22 3.6 s, so 0.0.21's start
+    never ran with this timing there; if 0.0.24 still freezes, the log will show why.
+  - A watchdog on its own thread: when nothing reaches the screen for 2 s while something should,
+    it writes a warning with the whole drawing state (it works even if the screen thread is the one
+    stuck).
+  - The log is written to the card every 3 s (`log_flush_interval = 3`), so it survives closing a
+    frozen game. It now starts with the version (`tbrb-nx 0.0.24`), and the shader window writes
+    when it is drawn as ready and when it closes.
+- Please send the newest `logs/tbrb_*.log` and `logs/rex/rex_perfil.log`, whether it starts or not.
+
+## What changed in 0.0.23
+
+- **0.0.22 froze on the shader window at every start.** The screen stayed on "Shaders ready" and
+  was never drawn again, while the log shows the game still running behind it. The cause was the 0.0.22 change
+  for the stutter with an overlay open: an overlay's paint request was dropped while game frames
+  were coming, but the presenter keeps its own "paint requested" mark that only a paint clears, so
+  every later game frame was ignored and nothing was painted again. Now the request waits, at most
+  50 ms, for the next game frame and is always painted. A model of the paint loop
+  (`tools/checks/paint_loop_check.cpp`) freezes with the 0.0.22 rule and not with this one: the
+  shader window closes, with the game paused for a second too, and with the debug window open the
+  screen is painted about 30 times a second (one per game frame) instead of 62.
+- Everything else is 0.0.22 (below), still not tested on a Switch past the shader window.
+
+## What changed in 0.0.22
+
+Fixes for what the console showed with 0.0.21:
+
+- **Crash when closing the game through the HOME menu.** The crash report is from pcv, the system's
+  clock service: error 2011-0102 means it ran out of sessions (connections), and the clock
+  sysmodule (hoc-clk) crashed 3 s later, most likely because pcv was gone. It is the same error, at the same
+  place inside pcv, as the crash of 0.0.13. 0.0.21 held five pcv sessions for the whole run (three
+  for the clock readings in the profile log, two for the automatic overclock) and kept raising the
+  clocks until the very end. Now the profile log opens one session per reading and closes it, the
+  overclock gives the clocks back as soon as the game loses the focus (HOME menu, sleep, closing it)
+  and keeps them again when the game is back on screen, and a sys-clk or hoc-clk profile that keeps
+  lowering them is no longer fought (after 10 put-backs in 20 s they are left to it).
+- **Venue changing size during songs.** When the dynamic 3D resolution changed, the venue picture
+  from before the change was scaled up with the new ratio, short of the screen (0.0.21 log:
+  "1152x648 -> 1213x682" on a 1280x720 screen), so it shrank and grew back. The scale-up now uses
+  the size the picture was drawn at.
+- **Resolution going up and down.** The dynamic resolution went down when frames ran late and the
+  renderer waited for the GPU. On 0.0.21 the GPU was busy only 11-14 ms of each 33 ms frame in
+  songs, so those late frames came from something else, and lowering the resolution never helped:
+  it changed 15 times in one song, between 0.75 and 1.0. It now goes down only when the GPU is busy
+  at least 3/4 of the frame. The GPU time it reads was also too high: idle time after a finished
+  submission counted as busy (19.4 ms per frame on a menu that drew for 0.8 ms).
+- **Band and venue moving at an uneven speed.** The venue at the full rate (30 updates a second
+  instead of the game's 15) went back to the game's rhythm after 3 frames over 37 ms in 8. On the
+  console that happened every few seconds while the game held 30 frames a second (296-301 frames in
+  every 10 s), so the band switched between 30 and 15 updates a second. It now goes back only when
+  the last second really ran below about 28.6 frames a second.
+- **A small regular stutter with an overlay open.** With the debug window (or any overlay) open, the
+  screen was redrawn on a 16 ms timer, a little faster than the 60 Hz display, and the two beat:
+  the 0.0.21 recording repeats a game frame every 12-13 recorded frames (49 times in 30 s). Now the
+  screen is redrawn once per game frame while the game is producing frames, overlays included.
+
+Checked on the PC build (software GPU): eight forced resolution changes during "Boys", every
+scale-up logged fills 1280x720 and no screenshot shows a border; a check program
+(`tools/checks/pacing_check.cpp`) replays the 0.0.21 numbers through the new rules (no resolution
+change and no venue fallback at a steady 30 frames a second with the console's frame times; both
+still react to a real slowdown). Not tested on a Switch: the exit through the HOME menu, the
+overlay redraw and how smooth the venue looks. Please send the log of a song (one with the debug
+window closed, if you can) and, if the console crashes again, the crash reports.
+
+## What changed in 0.0.21
+
+The Switch's GPU spent most of each frame running translated Xbox 360 shaders that did far more
+work than the originals. Three causes, all fixed for every screen and song at once:
+
+- **Texture fetches.** Every texture read in a pixel shader also decided at run time, per pixel,
+  whether the texture was signed or gamma, unpacked the texture's size, LOD bias and exponent bias
+  from the game's texture registers, divided by the size and computed its own gradients. Shaders
+  are now built for the textures actually bound (`gpu_specialize_texture_signs`), the renderer
+  computes those values once per draw (`gpu_texture_fetch_params`), and the hardware picks the
+  mip level itself where the whole pixel quad runs the fetch (`gpu_implicit_lod_sampling`).
+- **Constant reads in vertex shaders.** Every read of a shader constant was bounds-checked by the
+  driver (a compare, a branch and a memory load each). The checks are now off for constant buffers
+  only (`VK_EXT_pipeline_robustness`); the one constant read that can be out of range (relative
+  addressing) is clamped by the shader itself, and memory reads stay checked.
+- **Song list background.** With dynamic 3D resolution, its layered background now drops in
+  resolution with the rest of the scene instead of always drawing at full resolution.
+- **Blue screen when opening the homebrew menu.** The crash report from the console shows it happened
+  in the homebrew menu (sphaira) while it was starting, before this game ran: the system's clock
+  service had no free connections (libnx error 2345-0038), and Atmosphère's own error screen then
+  failed for the same reason, which is why the console froze. The one thing this port did that
+  reaches beyond its own process is now off by default: publishing the frame rate to SaltyNX for
+  Status Monitor-style overlays raised a connection limit shared by every application, until the
+  next restart (setting `tbrb_saltynx`, "FPS for console overlays", to turn it back on).
+
+Measured with the Switch's own shader compiler (NVK/NAK for the Tegra X1, built for the PC) over
+the shaders this game uses: pixel shaders have 61% fewer instructions and 66% fewer cycles,
+vertex shaders 47% fewer instructions and 51% fewer cycles. The full-screen pass behind the
+highway in every song (6.8 ms per frame on 0.0.20) went from 2421 to 416 instructions. On the PC
+build the picture is the same as 0.0.20 at four moments of "Boys" and on the song list.
+
+The frame rate on the Switch itself is not measured for this build. Please send the log of the
+song list and of a song: it shows the GPU time of each pass.
+
+## What changed in 0.0.20
+
+Tested on a PC build of the port (same code, software GPU), not yet on a Switch:
+
+- **Songs, notes and venues at their real speed.** The slow notes and venues were not the frame
+  rate. The game streams each song as about ten tracks into a small ring buffer that its mixer
+  plays from. Two tracks of every song only refill when the mixer is exactly half the ring ahead,
+  and once they fell behind they waited a whole lap, held back every other track, and the mixer
+  played old audio again. The song's clock follows the audio that really arrives, so the notes and
+  the venue slowed down with it. Those two tracks now refill like the others. In "Boys" (The
+  Cavern) the song ran at 0.47-0.52 of real time and took about 8 minutes; now 1.00-1.01 for the
+  whole song, it ends on the results screen after its normal length, and none of the music repeats
+  old audio (it was 48%). "I Want To Hold Your Hand" (Ed Sullivan) also runs at 1.00-1.01.
+- **Music buffer refills.** The audio driver asks for several blocks of sound at once, and the
+  game's music thread missed about one refill in five. The refill now also runs right after each
+  block is mixed: 172-174 refills a second, as needed.
+- **Low frame rates.** The game feeds a song a fixed amount of audio per frame, made for 60 frames
+  a second. The port now feeds it at 60 a second when the game runs slower (up to twice a frame),
+  so songs keep their speed down to about 11 fps. Below that they still slow down (on the PC build
+  at 2 fps, as a test). The log shows the song's speed every 10 s ("song clock:").
+- **The Cavern's glow.** When dynamic 3D resolution lowers the venue's resolution, the picture was
+  scaled back up with FSR1, which wrote over something the game keeps in the picture's alpha and
+  uses for its glow: bright orange halos around the band, the amps and the lights. At 0.65 the
+  picture was 11-28% brighter than at full resolution (four moments of "Boys"); now it matches (on the Switch dynamic 3D
+  resolution is on by default, which is why the glow showed there).
+
+Performance on the Switch itself is not measured for this build. Please send the log of a song:
+it shows the frame rate, every dynamic 3D resolution change and the song's speed.
+
+## Installing
+
+1. Copy the folder `tbrb-nx` to `sdmc:/switch/` on the SD card. If you had an older build, replace
+   `tbrb.nro` and `tbrb.toml`; keep `game/` and `tbrb/` (saved shaders).
+2. Put your own Xbox 360 game in `sdmc:/switch/tbrb-nx/game/`, in any of these forms (since 0.0.27):
+   - the extracted disc: `default.xex`, `charnames.zbm` and the whole `gen` folder (the header and
+     the ten ARK files), directly in `game/` or one folder down;
+   - a disc image: one `.iso` file (a whole XGD2 disc image or a trimmed XISO);
+   - a disc image split in parts, numbered as 7-Zip splits a file: `game.iso.001`, `game.iso.002`,
+     ... (also `.0`, `.1`, ...);
+   - Games on Demand: the `454108B1` folder that iso2god makes (`454108B1/00007000/<file>` and its
+     `.data` folder of `Data0000`, `Data0001`, ...).
+   A FAT32 card cannot hold a file over 4 GB, so there use the extracted disc, Games on Demand or a
+   split image; with exFAT a whole ISO works too. If several are there, the extracted disc is used
+   first, then an ISO, then Games on Demand. The port checks `default.xex`
+   (SHA-256 a47cbafb...898b, title 454108B1, XEX 0.0.0.1), whatever the form, and refuses any
+   other.
+3. Start the Homebrew Menu in title takeover mode: hold R while starting any installed game.
+   Applet mode (the Album) does not have enough memory.
+4. Start "Pepperland (The Beatles: Rock Band)".
+
+The first time a venue, camera or Dreamscape appears, its shaders are compiled while it plays: the
+game can stutter and parts of the picture can be missing for a few seconds. They are saved to the
+SD card. From the next start on, all the saved ones are precompiled before the game's first frame:
+a window in the middle of the black screen shows "Precompiling shaders before the game starts" with
+how many are ready and a progress bar, then "Shaders ready" (about 10 to 30 seconds for 400). The
+saved list is not tied to the port's version, so it carries over to every later build. To compile
+them in the background during the logos instead: Settings > TBRB > Performance > "Precompile
+shaders before the game starts".
+
+## Controls (guitar and bass)
+
+| Switch | Game |
+| --- | --- |
+| ZL | green fret (also A) |
+| L | red fret (also Y) |
+| R | yellow fret |
+| ZR | blue fret |
+| B | orange fret |
+| D-pad up / down | strum (also automatic, see below) |
+| X or Minus | overdrive |
+| Plus | start / pause |
+| right stick | whammy |
+
+Notes: pressing a fret button on time plays the note (auto strum, as Guitar Hero on the PS2 with a
+pad). Rock Band itself wants the frets held and the strum bar moved; with auto strum off
+(`tbrb_auto_strum = false`) strum with D-pad up/down while holding the frets. For a chord, press
+its buttons together: the strum waits 40 ms for the rest of the chord (TBRB > Gameplay > Chord
+window). A fret button still held from the note before that is higher than the new note (yellow on R
+still down when you press red on L, for example) would make it a miss, so the strum waits up to one
+more window for it to be let go. If notes count but feel early or late, use the game's own
+audio/video calibration.
+
+In menus, and in a song's pause menu (opened with +), use A to accept and B or Y to go back; while
+a song is played B is the orange fret. Use the D-pad to move: the fret buttons also strum, which
+moves the menu cursor down. B in the pause menu returns to the song, as do + and RESUME; after any
+of them B is the orange fret again.
+
+Overlays, as in the other Xbox 360 ports: hold L + R (or Minus + Plus) and press the D-pad: up for
+the frame rate and debug overlay, down for the console, right for the settings, left for
+achievements.
+
+Settings menu (L + R + D-pad right): the port's own settings are under TBRB:
+Controls (layout, or your own button for each fret), Gameplay (auto strum, whammy stick,
+instrument, language, player name), Picture (gamma, colour saturation, sharpness, texture filtering) and Performance
+(GPU 460 MHz mode, anti-aliasing, 3D resolution, dynamic 3D resolution, frame cap, precompile
+shaders before the game starts, venue at the full frame rate). "Save to config" keeps them.
+
+Clocks: the port does not change them (since 0.0.25; 0.0.12-0.0.24 had an automatic overclock). In
+handheld it asks the system for its own 460.8 MHz GPU mode, one Nintendo lets games use (not an
+overclock), and gives it back when the game closes. To run faster, use a clock tool such as sys-clk
+or hoc-clk: `PERFORMANCE.txt` has the recommended clocks and how to set them.
+
+Do not use 0.0.13: it raised the memory clock, and on a Switch Lite that crashed the system's clock
+service at the MTV logo (Atmosphere fatal error in pcv) and froze the console. Do not use 0.0.15
+either: it prepared the saved shaders before the game started, and the screen stayed black with the
+console not answering (only HOME worked) for over half a minute.
+
+The debug overlay (L + R + D-pad up) costs some speed while it is open. To watch the frame rate
+during a song, Status Monitor (with SaltyNX) shows the port's frame rate without it.
+
+## If something goes wrong
+
+Send back the newest files in `sdmc:/switch/tbrb-nx/logs/`. If a file named `perfil_pilas.flag`
+is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, which slows the game.
+
+---
+
+# Pepperland: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.0.0
+
+## Cambios en la 1.0.0
+
+- **HD Rumble.** Un toque suave y corto al acertar una nota (un acorde da un solo toque, no uno por
+  traste) y una vibración doble más sorda al fallar: el propio "fallo" del juego por un traste que no
+  está en la nota, o un rasgueo sin nota que tocar, que el juego no cuenta como fallo (ese es un poco
+  más suave). En AJUSTES > CONTROLES: **Vibración** (activada o desactivada) e **Intensidad** (20 %,
+  40 %, 60 %, 80 % o 100 %; 40 % por defecto, y al elegir una da una vibración corta con esa
+  intensidad). Se guardan como `tbrb_rumble` y `tbrb_rumble_strength` en `tbrb.toml`. El mando de
+  cada jugador vibra para ese jugador. Funciona en los Joy-Con (puestos en modo portátil o separados)
+  y en el Pro Controller; **los controles propios de una Switch Lite no tienen motores de
+  vibración**, así que en una Lite hace falta un mando emparejado. Los aciertos y fallos salen de los
+  propios scripts de notas del juego, cambiados en memoria al cargarse, como el menú de Ajustes.
+  - Comprobado en la versión de PC: cada acierto y fallo llega a la vibración con el jugador
+    correcto, se detecta el rasgueo sin nota, los dos ajustes se ven en cada idioma y se guardan, y
+    suena la vibración de la intensidad. **Sin probar en una consola todavía:** cómo se sienten los dos
+    patrones en unos Joy-Con y un Pro Controller reales (son una primera aproximación, fácil de
+    ajustar), y los identificadores de vibración de los mandos.
+- **Iconos:** los iconos propios del port, Sunburst (por defecto) y Flower, de 256x256 para el menú
+  HOME, hbmenu y Sphaira. La página del instalador también puede usar el icono o el arte del panel de tu
+  juego, leídos del archivo `nxeart` de tu copia, o una imagen tuya.
+- **La página del instalador** crea la carpeta de la tarjeta SD a partir de tu propio juego en tu
+  navegador.
+
+## Cambios en la 0.0.27
+
+- **Nuevo nombre: Pepperland.** En el Homebrew Menu la aplicación se llama ahora "Pepperland (The
+  Beatles: Rock Band)". Su carpeta en la microSD sigue siendo `sdmc:/switch/tbrb-nx/`, con los mismos
+  `tbrb.nro`, `tbrb.toml`, `game/`, shaders guardados y partidas guardadas.
+- **Menos trabajo para la CPU, para usar relojes más bajos y que caliente menos.** Dos bucles
+  mantenían ocupados núcleos de la CPU mientras esperaban:
+  - La espera del juego a la GPU revisaba un contador una y otra vez (en la consola: 32 revisiones y
+    luego pausas y esperas cortas). Ahora duerme hasta que la GPU avisa de que avanzó, como mucho
+    2 ms cada vez. Ajuste: `tbrb_gpu_wait_sleeps` en `tbrb.toml` (activado). Si las canciones van peor
+    que en la 0.0.26, ponlo en `false` y dilo en tu reporte.
+  - El hilo de red. No hay red, y en la Xbox 360 ese hilo espera a sus sockets 10 ms cada vez. Dos
+    errores en la espera de red del SDK hacían que volviera al instante: los 10 ms se leían como un
+    momento ya pasado, y un tiempo agotado se informaba como "un socket está listo". Desde que se
+    formaba una banda, el hilo daba unas 20.000 vueltas por segundo. Ahora espera como en la
+    consola. En tu perfil de la 0.0.26 (CPU a 1785 MHz), un hilo del juego usaba más o menos un cuarto
+    de núcleo durante las canciones, lo que coincide.
+  - Medido en el PC, la misma canción (Boys) con los mismos fotogramas por segundo y la misma
+    velocidad de canción: el port entero pasó del 147% de un núcleo al 63%, y el hilo principal del
+    juego del 92% al 16%.
+- **Relojes.** El port sigue sin cambiar ninguno. Tus registros de la 0.0.26: con la CPU a 1785 MHz
+  y la GPU a 614,4 MHz todas las canciones iban a 30 fotogramas por segundo con el escenario a ritmo
+  completo (el 98% de sus fotogramas); con los relojes propios del sistema los fotogramas se
+  mantenían, pero los primeros 10 s de la canción iban a 0,6 del tiempo real y el escenario se quedó
+  al ritmo del juego más o menos el primer minuto. La 0.0.27 quita trabajo a la CPU, no a la GPU.
+  Por eso los relojes para probar primero son **CPU 1428 MHz, GPU 614,4 MHz**, la memoria sin tocar
+  (los detalles están en `PERFORMANCE.txt`).
+- **El juego puede estar en una imagen de disco o en un paquete Games on Demand**, además de la
+  carpeta extraída (ver Instalación más abajo). Las imágenes se leen desde la microSD tal cual, por
+  partes; nada se carga entero en memoria.
+- **Ajustes en el menú principal del juego.** Una nueva entrada AJUSTES después de OPCIONES abre el
+  recuadro propio del juego, con el arte, los sonidos y las animaciones de Opciones, en los cinco
+  idiomas del disco:
+  - Fotogramas: Auto (30 en modo portátil, 60 en el dock, como hasta ahora), 30 FPS o 60 FPS;
+  - Resolución 3D: Dinámica (como hasta ahora), 100 %, 85 %, 75 % o 60 % (al siguiente arranque);
+  - Brillo: Alto, Normal o Bajo;
+  - Volumen: el volumen propio del juego, aparte del de la Switch: 100 % (el nivel completo del
+    juego, como hasta ahora), 85 %, 70 %, 55 %, 40 %, 25 % o 10 %. Cambia al momento. No pasa del
+    100 %: las canciones más fuertes ya llegan al tope de la escala ahí, así que más distorsionaría.
+    Los pasos siguen una curva que suena pareja (70 % es unos 6 dB menos, 40 % unos 16 dB);
+  - Idioma (al siguiente arranque);
+  - Nombre del jugador: el del perfil de la Switch, o uno escrito con el teclado de la Switch;
+  - Controles, una página propia:
+    - Botones: Gatillos (ZL L R ZR B), Xbox (A B Y X L) o Personalizados;
+    - Asignar botones: Verde, Rojo, Amarillo, Azul, Naranja y Overdrive, cada uno con su botón.
+      Elige una fila y pulsa el botón que quieras para ella (el propio mensaje del juego lo pide);
+      + deja el que tenía. Los trastes pueden usar ZL, L, R, ZR, A, B, X, Y y la cruceta izquierda
+      y derecha; el Overdrive esos o Menos (Menos siempre es Overdrive también). Un botón que tenía
+      otra fila pasa a esa fila a cambio, así que dos filas nunca comparten uno. El primer cambio
+      pone los botones en Personalizados, partiendo de los que tenías. Con Personalizados, A sigue
+      eligiendo y B sigue volviendo atrás en los menús y en el menú de pausa, sean los trastes que
+      sean; durante una canción son esos trastes;
+    - Rasgueo automático: Sí o No (antes estaba en la primera página).
+
+  Cada línea muestra su valor actual, y su lista se abre en él. Los cambios se guardan en `tbrb.toml`
+  al momento; solo cambian las líneas de ese ajuste, así que el archivo conserva sus comentarios. Un
+  cambio que espera al siguiente arranque lo avisa con el mensaje propio del juego. Todo sigue
+  también en los ajustes de L + R + derecha.
+
+  Cómo: los menús del juego son sus propios scripts. El port añade la entrada a las copias que lee,
+  en memoria, mientras el juego los carga; los archivos del juego en la microSD nunca se escriben. El
+  juego comprueba sus scripts con sumas de verificación guardadas en su ejecutable, así que el port
+  actualiza esas entradas para los archivos que cambia; todos los demás se siguen comprobando.
+  `tbrb_settings_menu = false` en `tbrb.toml` deja el menú fuera.
+- **Sin funciones online en los menús.** El juego de Xbox 360 se hizo en torno a Xbox LIVE, y el
+  port no tiene red para ello. Sus entradas online ya no están y lo que queda se cierra, en los
+  propios menús y el estilo del juego, sin huecos:
+  - Menú principal: Juego rápido, Historia, Entrenamiento, Opciones, Ajustes, Extras. La entrada de
+    la Tienda de música ya no está.
+  - Juego rápido abre el recuadro del juego con Juego rápido de grupo/en solitario, Duelo de titanes
+    y Duelo de puntuación, y cada uno va directo a formar la banda (sus submenús solo tenían la
+    partida local y las de Xbox LIVE). Historia va directo a elegir la historia.
+  - Extras: Logros y Créditos (Marcadores, las opciones de Xbox LIVE Party y las invitaciones ya no
+    están).
+  - La lista de canciones no muestra marcador, y los resultados no muestran puesto online. Los
+    detalles de una categoría muestran su nombre y su número de canciones, sin las líneas de
+    "canciones del disco" y "canciones descargadas".
+  - Configuración de juego no tiene la fila del marcador por defecto (era la última).
+  - Los consejos de carga sobre la Tienda de música, los marcadores y el chat de Xbox LIVE ya
+    no están. "Cargando descarga de contenido" pasa a "Cargando...", y el aviso de espera de la
+    Tienda de música, al propio "Cargando lista de canciones..." del juego.
+  - La introducción de voz (la primera vez que alguien canta) ya no señala los gatillos con "Tira
+    para charla (solo para partidas en Xbox LIVE)": ese texto y su flecha ya no están en el dibujo
+    del mando, que conserva Atrás, Adelante, Arriba y Abajo.
+
+  Se hace como el menú Ajustes: los scripts se cambian en memoria mientras se cargan, con sus sumas
+  de verificación actualizadas, y el dibujo de la introducción de voz se cambia en memoria igual.
+  `tbrb_offline_menus = false` en `tbrb.toml` vuelve a los menús del disco (sus entradas online no
+  funcionan).
+- **Idioma.** En Ajustes, o TBRB > Gameplay > Language: auto (el idioma de la Switch si el juego lo
+  tiene; si no, inglés), inglés, francés, alemán, español o italiano, los cinco idiomas del disco. Se aplica al
+  siguiente arranque.
+- **Tu nombre en el juego.** El juego muestra el apodo del perfil de la Switch en vez de "User": el
+  usuario elegido al abrir el juego anfitrión o, si no, el último usuario que abrió un juego. Los
+  nombres de Xbox 360 admiten letras, números y espacios, hasta 15 caracteres, así que los acentos se
+  simplifican (é pasa a ser e) y los demás caracteres se omiten; si no queda nada, "Player".
+  Ajustes > Nombre del jugador (o TBRB > Gameplay > Player name) pone otro nombre. La banda muestra
+  un nombre nuevo desde el siguiente arranque. Las partidas siguen en la misma carpeta, así que tu
+  progreso se conserva.
+- Comprobado en el PC (el código de dibujo de la consola sobre una GPU de PC por software, mucho más
+  lenta que la consola, así que no dice nada de los fotogramas por segundo en la consola):
+  - cada archivo del juego se leyó byte a byte igual que en la carpeta extraída (16 archivos,
+    4424 MB) desde una imagen de disco XGD2, una XISO recortada, una imagen dividida y un paquete
+    Games on Demand;
+  - el juego arrancó y tocó una canción desde el paquete Games on Demand, la imagen XGD2 y la XISO
+    dividida, con más o menos el mismo uso de CPU y la misma velocidad de canción que desde la
+    carpeta;
+  - los menús en español, francés, alemán e italiano, y un nombre puesto en los ajustes, que se ve en
+    la pantalla de la banda;
+  - el menú Ajustes: cada opción de cada ajuste, los valores mostrados y guardados en `tbrb.toml`
+    (con sus comentarios intactos), el aviso del siguiente arranque, Atrás, y los valores guardados y
+    el nuevo idioma tras reiniciar, en los cinco idiomas; lo mismo desde una imagen de disco y un
+    paquete Games on Demand; las canciones suenan igual con él, con el mismo uso de CPU que con el
+    menú desactivado;
+  - los menús sin funciones online: cada entrada del menú principal y Atrás; Juego rápido de
+    grupo/en solitario, Duelo de titanes y Duelo de puntuación hasta formar la banda y de vuelta;
+    Historia desde elegir la historia hasta la lista de canciones de un capítulo y de vuelta; una
+    canción tocada hasta sus resultados; los detalles de una categoría en la lista de canciones;
+    Extras; Configuración de juego; la introducción de voz (el PC no tiene micrófono, así que la abrió
+    un interruptor de prueba), desde la carpeta y desde una imagen de disco; y `tbrb_offline_menus` /
+    `tbrb_settings_menu` desactivados, cada uno y los dos, que dan los menús del disco;
+  - una prueba en el PC: los 1185 archivos de escena comprimidos del juego se descomprimen y se
+    vuelven a comprimir byte a byte iguales, y el que cambia solo difiere del original en ese dibujo;
+  - Volumen: cada opción; el sonido que saca la versión de PC, grabado con un interruptor de prueba,
+    pasó de un pico de 0,08 a 0,25 al cambiar 55 % por 100 % en el menú (se esperaba x3,3), sin
+    reiniciar; el valor se mantiene tras reiniciar; y la medida que justifica el tope del 100 % (una
+    canción fuerte ya llega al tope de la escala al 100 %);
+  - Controles: Botones (cada opción), Rasgueo automático y Asignar botones: un botón pulsado para
+    cada fila (X, Y, A, B, R para los trastes, L para el Overdrive), + dejando el botón de una
+    fila, el intercambio cuando un botón se quitó a otra fila, las filas y `tbrb.toml` tras
+    reiniciar; luego una canción tocada con esos botones, cada pulsación llegando al juego como su
+    traste con su rasgueo (L como Overdrive), A eligiendo y B volviendo atrás en los menús y en el
+    menú de pausa; la misma canción con Gatillos, igual que antes; y estas páginas en los cinco
+    idiomas;
+  - el código cambiado compila para la Switch.
+- **Sin probar en la consola:** todo lo anterior. En concreto Volumen y Asignar botones: la salida
+  de sonido propia de la Switch aplica el volumen de la misma forma (el mismo ajuste de la etapa de
+  salida del SDK), y los botones llegan de los mandos de la Switch igual que hoy los trastes, pero
+  ninguno de los dos se probó en una Switch. En particular, cuánto ahorra en la consola el
+  cambio de CPU (allí sus esperas ya descansaban un poco), si CPU 1428 MHz alcanza, leer imágenes
+  desde la microSD (velocidad, tiempos de carga), el idioma de la Switch, el nombre del perfil y el
+  teclado de la Switch en Ajustes > Nombre del jugador (en el PC lo sustituye una prueba). La
+  introducción de voz solo sale cuando el juego ve un micrófono, así que quizá nunca aparezca en la
+  Switch. Duelo de titanes y Duelo de puntuación necesitan dos jugadores, así que en el PC solo se
+  comprobó cómo se forma la banda. Por
+  favor, toca una o dos canciones con CPU 1428 / GPU 614,4 y manda `logs/tbrb_*.log` y
+  `logs/rex/rex_perfil.log`; si puedes, también una canción con los relojes propios del sistema, porque
+  la CPU que queda libre puede ayudar también ahí. Di también en qué forma estaba el juego.
+
+## Cambios en la 0.0.26
+
+- **Sin overclock, y los relojes recomendados quedan por escrito.** El port sigue sin cambiar nunca
+  los relojes. `PERFORMANCE.txt` (en el repositorio: `docs/PERFORMANCE.md`) explica lo que el port
+  hace por su cuenta, los relojes que se usaron en las pruebas (CPU 1785 MHz, GPU 768 MHz, la memoria
+  sin tocar) y cómo ponerlos con sys-clk o hoc-clk si los quieres.
+- **Tirones al empezar las canciones.** En tu registro de la 0.0.24 los primeros segundos de una
+  canción tenían fotogramas de 169 ms a 1 s en los que el renderizador no esperaba ni al juego ni a la
+  GPU, sin trabajo de shaders, pipelines ni texturas. Lo que el registro sí muestra: líneas de un mismo
+  informe, escritas una tras otra por el hilo del renderizador, salieron con varios cientos de ms entre
+  ellas. El registro lo escribía en la SD el mismo hilo que registraba, y al empezar una canción la
+  tarjeta está ocupada con la propia canción. Cada fotograma lento escribía su propio informe, lo que
+  volvía lento también el siguiente.
+  - Ahora el registro lo escribe un hilo propio. Los hilos del juego y el renderizador solo dejan la
+    línea en una cola y nunca esperan a la tarjeta (`log_async`, activado). Si la cola llegara a
+    llenarse, se descartan las líneas más antiguas.
+  - La caché de pipelines del driver (30 MB en tu consola) la guarda un hilo propio de baja
+    prioridad. Hasta ahora el renderizador la sacaba del driver él mismo y esperaba al guardado
+    anterior, 5 s después del último pipeline nuevo, lo que puede caer en los primeros segundos de una
+    canción.
+  - El informe de GPU por pasada de los fotogramas lentos ahora empieza en 25 ms de GPU (antes 10 ms,
+    que pasaban casi todos los fotogramas: 360 líneas largas en ese registro) y escribe como mucho 4
+    líneas cada 10 s.
+- **Animación de los personajes y del escenario.** En la 0.0.24 el escenario y la banda bajaban a 15
+  actualizaciones por segundo al empezar dos de las tres canciones de ese registro, y una vez a mitad
+  de canción durante unos 6 s tras unos pocos fotogramas lentos (3 de más de 50 ms, uno de más de 100), con el juego todavía
+  a 30 fotogramas por segundo. Coincide con la animación irregular de tus videos.
+  - La regla ahora deja fuera los 3 fotogramas más largos del último segundo. Una caída de verdad
+    sigue contando: en ella todos los fotogramas llegan tarde.
+  - Si el escenario a ritmo completo sigue sin caber 5 veces seguidas (posible con los relojes del
+    sistema), se mantiene el ritmo del juego hasta la siguiente canción en vez de cambiar cada 16 s. El
+    registro lo anota (`world rate: the full-rate venue did not fit ...`).
+  - El reloj de la canción perdió 0,4 s en los primeros 20 s de tu primera canción (0,959 del tiempo
+    real), durante esos parones; el resto de cada canción fue a 1,000. Si eso desapareció lo dirá tu
+    próximo registro (las líneas `song clock:`).
+- Comprobado en el PC (el código de dibujo de la consola en una GPU de PC por software, mucho más
+  lenta que la consola, así que no dice nada de fotogramas por segundo ni de tirones): el juego
+  arranca, el registro empieza con `log: written by a thread of its own`, y una canción se juega con
+  el escenario, la banda y las notas dibujados. Los archivos de caché que escribe el nuevo hilo se
+  volvieron a leer en el siguiente arranque (la lista de prewarm: 187 pipelines preparados antes del
+  primer fotograma). Comprobaciones en el PC (`tools/checks/log_async_check.cpp`,
+  `pacing_check.cpp`): con un registro que tarda 200 ms por línea, el hilo que registra ahora espera
+  0,005 ms en vez de 200 ms; la regla del escenario mantiene el ritmo completo con tirones sueltos de
+  55-180 ms y con 3 fotogramas largos seguidos, sigue bajando a 20 fotogramas por segundo, y tras 5
+  intentos fallidos mantiene el ritmo del juego hasta la siguiente canción.
+- **Sin medir en la consola:** todo lo anterior, y el juego con los relojes del sistema. Por favor
+  juega una o dos canciones con los relojes normales y envía `logs/tbrb_*.log` y
+  `logs/rex/rex_perfil.log`. Una partida con tu overclock también sirve, para comparar.
+
+## Cambios en la 0.0.25
+
+- **Se quitó el overclock automático.** El port ya no cambia los relojes de la CPU ni de la GPU (de la
+  0.0.12 a la 0.0.24 los mantenía a 1785 y 768 MHz mientras el juego estaba en pantalla); sus tres
+  ajustes desaparecen de TBRB > Performance. Si quieres relojes más altos, ponlos con una herramienta
+  de relojes (sys-clk, hoc-clk).
+- Lo que se queda: en modo portátil el port pide al sistema su propio modo de GPU a 460,8 MHz, uno que
+  Nintendo permite usar a los juegos (no es un overclock), y lo devuelve al salir; no lo toca si una
+  herramienta de relojes ya tiene la GPU a 460,8 MHz o más. Se apaga en TBRB > Performance > GPU 460
+  MHz mode.
+- El registro ahora anota los relojes al arrancar ("clocks: CPU ... MHz, GPU ... MHz at start").
+- Sin medir todavía: los fotogramas por segundo en las canciones con los relojes del sistema (CPU 1020
+  MHz, GPU 460,8 MHz). En las canciones de la 0.0.21 la GPU trabajaba 11-14 ms por fotograma a 768
+  MHz, unos 18-23 ms a 460,8.
+
+## Cambios en la 0.0.24
+
+- **La 0.0.23 seguía quedándose en la ventana de shaders al arrancar.** Lo que se sabe:
+  - El congelamiento de la 0.0.22 tenía una causa clara (abajo, en la 0.0.23), y la 0.0.23 la
+    arregló. La versión de PC, con el mismo código de dibujo de la consola y los mismos límites,
+    arranca bien: la ventana de shaders se cierra y se reproduce la intro.
+  - En la consola la 0.0.23 se siguió congelando, así que interviene algo de la consola que el PC no
+    reproduce, y todavía no está encontrado. El último registro termina antes del congelamiento:
+    hasta ahora el registro solo se escribía en la tarjeta con avisos, y un juego cerrado mientras
+    estaba congelado perdía sus últimas líneas.
+- **Qué hace la 0.0.24:**
+  - La pantalla se dibuja otra vez con el ritmo de la 0.0.21. Dibujar una vez por fotograma del
+    juego (el cambio de la 0.0.22 para el pequeño tirón con una ventana superpuesta abierta) pasa a
+    ser un ajuste, `switch_ui_paint_per_game_frame`, desactivado. Ojo: en tu consola la 0.0.21 tardó
+    94 s en los shaders y la 0.0.22 3,6 s, así que el arranque de la 0.0.21 nunca se probó ahí con
+    este ritmo; si la 0.0.24 se sigue congelando, el registro dirá por qué.
+  - Un vigilante en su propio hilo: si durante 2 s no llega nada a la pantalla cuando debería,
+    escribe un aviso con todo el estado del dibujo (funciona aunque el hilo de la pantalla sea el
+    atascado).
+  - El registro se escribe en la tarjeta cada 3 s (`log_flush_interval = 3`), así sobrevive a cerrar
+    un juego congelado. Ahora empieza con la versión (`tbrb-nx 0.0.24`), y la ventana de shaders
+    anota cuándo se dibuja como lista y cuándo se cierra.
+- Por favor, envía el `logs/tbrb_*.log` más reciente y `logs/rex/rex_perfil.log`, arranque o no.
+
+## Cambios en la 0.0.23
+
+- **La 0.0.22 se quedaba congelada en la ventana de shaders en cada arranque.** La pantalla se
+  quedaba en "Shaders ready" y no se volvía a dibujar, mientras el registro muestra que el juego
+  seguía funcionando detrás. La
+  causa fue el cambio de la 0.0.22 para el tirón con una ventana superpuesta abierta: la petición
+  de dibujo de la ventana se descartaba mientras llegaban fotogramas del juego, pero el presentador
+  guarda su propia marca de "dibujo pedido", que solo se borra al dibujar, así que todos los
+  fotogramas siguientes se ignoraban y no se dibujaba nada más. Ahora la petición espera, como mucho
+  50 ms, al siguiente fotograma del juego y siempre se dibuja. Un modelo del bucle de dibujo
+  (`tools/checks/paint_loop_check.cpp`) se congela con la regla de la 0.0.22 y no con esta: la
+  ventana de shaders se cierra, también con el juego parado un segundo, y con la ventana de
+  depuración abierta la pantalla se dibuja unas 30 veces por segundo (una por fotograma del juego)
+  en vez de 62.
+- Todo lo demás es la 0.0.22 (abajo), que sigue sin probarse en una Switch más allá de la ventana
+  de shaders.
+
+## Cambios en la 0.0.22
+
+Arreglos para lo que mostró la consola con la 0.0.21:
+
+- **Cuelgue al cerrar el juego desde el menú HOME.** El informe de error es de pcv, el servicio de
+  relojes del sistema: el error 2011-0102 significa que se quedó sin sesiones (conexiones), y el
+  sysmodule de relojes (hoc-clk) cayó 3 s después, muy probablemente porque pcv ya no estaba. Es el mismo error, en el
+  mismo punto de pcv, que el cuelgue de la 0.0.13. La 0.0.21 tenía cinco sesiones con pcv abiertas
+  todo el rato (tres para leer los relojes en el registro de perfil y dos para el overclock
+  automático) y seguía subiendo los relojes hasta el último momento. Ahora el registro de perfil
+  abre una sesión por lectura y la cierra, el overclock devuelve los relojes en cuanto el juego
+  pierde el foco (menú HOME, reposo, cerrarlo) y los vuelve a mantener cuando el juego vuelve a la
+  pantalla, y ya no pelea con un perfil de sys-clk o hoc-clk que los baje una y otra vez (tras 10
+  correcciones en 20 s se los deja).
+- **El escenario cambiaba de tamaño durante las canciones.** Cuando cambiaba la resolución 3D
+  dinámica, la imagen del escenario de antes del cambio se escalaba con la proporción nueva y no
+  llenaba la pantalla (registro de la 0.0.21: "1152x648 -> 1213x682" en una pantalla de 1280x720),
+  así que se encogía y volvía a crecer. Ahora el escalado usa el tamaño con el que se dibujó la
+  imagen.
+- **Resolución que sube y baja.** La resolución dinámica bajaba cuando los fotogramas llegaban
+  tarde y el renderizador esperaba a la GPU. En la 0.0.21 la GPU solo trabajaba 11-14 ms de cada
+  fotograma de 33 ms en las canciones, así que esos retrasos venían de otra cosa y bajar la
+  resolución no servía: cambió 15 veces en una canción, entre 0,75 y 1,0. Ahora solo baja cuando
+  la GPU está ocupada al menos 3/4 del fotograma. El tiempo de GPU que lee también salía de más:
+  el tiempo ocioso tras un envío ya terminado contaba como ocupado (19,4 ms por fotograma en un
+  menú que dibujaba 0,8 ms).
+- **La banda y el escenario se movían a velocidad irregular.** El escenario a velocidad completa (30
+  actualizaciones por segundo en vez de las 15 del juego) volvía al ritmo del juego tras 3
+  fotogramas de más de 37 ms de cada 8. En la consola eso pasaba cada pocos segundos aunque el
+  juego mantenía 30 fotogramas por segundo (296-301 en cada 10 s), así que la banda alternaba entre
+  30 y 15 actualizaciones por segundo. Ahora solo vuelve cuando el último segundo de verdad fue por
+  debajo de unos 28,6 fotogramas por segundo.
+- **Un pequeño tirón regular con una ventana superpuesta abierta.** Con la ventana de depuración (o
+  cualquier ventana superpuesta) abierta, la pantalla se redibujaba con un temporizador de 16 ms,
+  algo más rápido que la pantalla de 60 Hz, y ambos se desfasaban: la grabación de la 0.0.21 repite
+  un fotograma del juego cada 12-13 fotogramas grabados (49 veces en 30 s). Ahora la pantalla se
+  redibuja una vez por fotograma del juego mientras el juego los produce, ventanas incluidas.
+
+Comprobado en la versión de PC (GPU por software): ocho cambios forzados de resolución durante
+"Boys", todos los escalados registrados llenan 1280x720 y ninguna captura muestra borde; un programa
+de comprobación (`tools/checks/pacing_check.cpp`) pasa los números de la 0.0.21 por las reglas
+nuevas (ningún cambio de resolución ni vuelta al ritmo del juego a 30 fotogramas por segundo con los
+tiempos de la consola; ambas reaccionan todavía a una bajada real). Sin probar en una Switch: la
+salida por el menú HOME, el redibujado con ventanas abiertas y lo fluido que se ve el escenario. Por
+favor, envía el registro de una canción (si puedes, una con la ventana de depuración cerrada) y, si
+la consola vuelve a colgarse, los informes de error.
+
+## Cambios en la 0.0.21
+
+La GPU de la Switch pasaba la mayor parte de cada fotograma ejecutando shaders traducidos de Xbox
+360 que hacían mucho más trabajo que los originales. Tres causas, corregidas para todas las
+pantallas y canciones a la vez:
+
+- **Lecturas de texturas.** Cada lectura de textura en un pixel shader decidía además, píxel por
+  píxel, si la textura era con signo o gamma, desempaquetaba el tamaño, el sesgo de LOD y el de
+  exponente desde los registros de texturas del juego, dividía por el tamaño y calculaba sus propios
+  gradientes. Ahora los shaders se compilan para las texturas que de verdad están puestas
+  (`gpu_specialize_texture_signs`), el renderizador calcula esos valores una vez por dibujo
+  (`gpu_texture_fetch_params`) y el hardware elige el nivel de mip por sí mismo donde todo el
+  grupo de píxeles hace la lectura (`gpu_implicit_lod_sampling`).
+- **Lecturas de constantes en los vertex shaders.** El driver comprobaba los límites de cada
+  lectura de una constante (una comparación, un salto y una lectura de memoria cada una). Ahora esas
+  comprobaciones están desactivadas solo para los búferes de constantes (`VK_EXT_pipeline_robustness`);
+  la única lectura que puede salirse del rango (direccionamiento relativo) la limita el propio
+  shader, y las lecturas de memoria siguen comprobadas.
+- **Fondo de la lista de canciones.** Con la resolución 3D dinámica, el fondo por capas ahora baja
+  de resolución junto con el resto de la escena en vez de dibujarse siempre a resolución completa.
+- **Pantalla azul al abrir el menú de homebrew.** El informe de la consola muestra que ocurrió en el
+  menú de homebrew (sphaira) mientras arrancaba, antes de que este juego se ejecutara: el servicio de
+  reloj del sistema no tenía conexiones libres (error de libnx 2345-0038), y luego la propia pantalla
+  de error de Atmosphère falló por lo mismo; por eso la consola se quedó congelada. Lo único que este
+  port hacía fuera de su propio proceso ahora viene desactivado: publicar los FPS para SaltyNX (para
+  overlays tipo Status Monitor) subía un límite de conexiones compartido por todas las aplicaciones
+  hasta el siguiente reinicio (opción `tbrb_saltynx`, "FPS for console overlays", para volver a
+  activarlo).
+
+Medido con el propio compilador de shaders de la Switch (NVK/NAK para la Tegra X1, compilado para
+PC) sobre los shaders que usa este juego: los pixel shaders tienen un 61% menos de instrucciones y
+un 66% menos de ciclos, los vertex shaders un 47% menos de instrucciones y un 51% menos de ciclos.
+La pasada a pantalla completa detrás de la autopista en cada canción (6,8 ms por fotograma en la
+0.0.20) pasó de 2421 a 416 instrucciones. En la versión de PC la imagen es igual a la de la 0.0.20
+en cuatro momentos de "Boys" y en la lista de canciones.
+
+Los FPS en la propia Switch no están medidos en esta versión. Por favor, envía el registro de la
+lista de canciones y de una canción: muestra el tiempo de GPU de cada pasada.
+
+## Cambios en la 0.0.20
+
+Probado en una compilación de PC del port (el mismo código, GPU por software), todavía no en una
+Switch:
+
+- **Canciones, notas y escenarios a su velocidad real.** Las notas y los escenarios lentos no eran
+  por los fps. El juego transmite cada canción como unas diez pistas a un pequeño búfer circular del
+  que lee su mezclador. Dos pistas de cada canción solo se rellenan cuando el mezclador va
+  exactamente media vuelta por delante, y en cuanto se retrasaban esperaban una vuelta entera,
+  frenaban a todas las demás pistas y el mezclador volvía a tocar audio viejo. El reloj de la
+  canción sigue al audio que llega de verdad, así que las notas y el escenario iban más lentos con
+  él. Esas dos pistas ahora se rellenan como las demás. En "Boys" (The Cavern) la canción iba al
+  0,47-0,52 del tiempo real y duraba unos 8 minutos; ahora va a 1,00-1,01 toda la canción, termina
+  en la pantalla de resultados tras su duración normal y nada de la música repite audio viejo (antes
+  un 48%). "I Want To Hold Your Hand" (Ed Sullivan) también va a 1,00-1,01.
+- **Rellenos del búfer de música.** El driver de audio pide varios bloques de sonido a la vez, y el
+  hilo de música del juego se saltaba uno de cada cinco rellenos. Ahora el relleno también se hace
+  justo después de mezclar cada bloque: 172-174 rellenos por segundo, los necesarios.
+- **Fps bajos.** El juego da a la canción una cantidad fija de audio por fotograma, pensada para 60
+  fotogramas por segundo. El port ahora se la da 60 veces por segundo cuando el juego va más lento
+  (hasta dos veces por fotograma), así que las canciones mantienen su velocidad hasta unos 11 fps.
+  Por debajo siguen yendo más lentas (en la compilación de PC a 2 fps, como prueba). El log muestra
+  la velocidad de la canción cada 10 s ("song clock:").
+- **El resplandor de The Cavern.** Cuando la resolución 3D dinámica baja la resolución del
+  escenario, la imagen se volvía a escalar con FSR1, que pisaba algo que el juego guarda en el alfa
+  de la imagen y usa para su resplandor: halos naranjas muy brillantes alrededor de la banda, los
+  amplificadores y las luces. A 0,65 la imagen salía entre un 11% y un 28% más brillante que a
+  resolución completa (cuatro momentos de "Boys"); ahora coincide (en la Switch la resolución 3D dinámica viene activada, por eso
+  se veía allí).
+
+El rendimiento en la propia Switch no está medido en esta versión. Por favor, envía el log de una
+canción: muestra los fps, cada cambio de la resolución 3D dinámica y la velocidad de la canción.
+
+## Instalación
+
+1. Copia la carpeta `tbrb-nx` a `sdmc:/switch/` en la microSD. Si tenías una versión anterior,
+   reemplaza `tbrb.nro` y `tbrb.toml`; conserva `game/` y `tbrb/` (shaders guardados).
+2. Pon tu propio juego de Xbox 360 en `sdmc:/switch/tbrb-nx/game/`, de cualquiera de estas formas
+   (desde la 0.0.27):
+   - el disco extraído: `default.xex`, `charnames.zbm` y toda la carpeta `gen` (la cabecera y los
+     diez archivos ARK), directamente en `game/` o una carpeta más abajo;
+   - una imagen de disco: un archivo `.iso` (una imagen XGD2 completa o una XISO recortada);
+   - una imagen dividida en partes, numeradas como divide 7-Zip: `game.iso.001`, `game.iso.002`,
+     ... (también `.0`, `.1`, ...);
+   - Games on Demand: la carpeta `454108B1` que crea iso2god (`454108B1/00007000/<archivo>` y su
+     carpeta `.data` con `Data0000`, `Data0001`, ...).
+   Una microSD en FAT32 no admite archivos de más de 4 GB, así que ahí usa el disco extraído, Games
+   on Demand o una imagen dividida; con exFAT también sirve una ISO entera. Si hay varias, se usa
+   primero el disco extraído, luego una ISO y luego Games on Demand. El port
+   comprueba `default.xex` (SHA-256 a47cbafb...898b, título 454108B1, XEX 0.0.0.1) sea cual sea la
+   forma, y rechaza cualquier otro.
+3. Abre el Homebrew Menu en modo title takeover: mantén R al abrir cualquier juego instalado.
+   El modo applet (el Álbum) no tiene memoria suficiente.
+4. Abre "Pepperland (The Beatles: Rock Band)".
+
+La primera vez que aparece un escenario, una cámara o un Dreamscape, sus shaders se compilan
+mientras se juega: el juego puede dar tirones y partes de la imagen pueden faltar unos segundos.
+Quedan guardados en la microSD. Desde el siguiente arranque, todos los guardados se precompilan
+antes del primer fotograma del juego: una ventana en el centro de la pantalla negra muestra
+"Precompiling shaders before the game starts" con cuántos están listos y una barra de progreso, y
+luego "Shaders ready" (unos 10 a 30 segundos para 400). La lista guardada no depende de la versión
+del port, así que sirve para todas las versiones siguientes. Para compilarlos en segundo plano
+durante los logos: Ajustes > TBRB > Performance > "Precompile shaders before the game starts".
+
+## Controles (guitarra y bajo)
+
+| Switch | Juego |
+| --- | --- |
+| ZL | traste verde (también A) |
+| L | traste rojo (también Y) |
+| R | traste amarillo |
+| ZR | traste azul |
+| B | traste naranja |
+| cruceta arriba / abajo | rasgueo (también automático, ver abajo) |
+| X o Menos | overdrive |
+| Más | start / pausa |
+| stick derecho | palanca (whammy) |
+
+Notas: pulsar un botón de traste a tiempo toca la nota (rasgueo automático, como Guitar Hero en PS2
+con mando). Rock Band en sí pide mantener los trastes y mover la barra de rasgueo; con el rasgueo
+automático apagado (`tbrb_auto_strum = false`) rasguea con la cruceta arriba/abajo mientras
+mantienes los trastes. Para un acorde, pulsa sus botones a la vez: el rasgueo espera 40 ms al resto
+del acorde (TBRB > Gameplay > Chord window). Un botón de traste de la nota anterior que sigue
+pulsado y es más alto que la nota nueva (por ejemplo, el amarillo en R todavía abajo al pulsar el
+rojo en L) la convertiría en fallo, así que el rasgueo espera hasta otra ventana a que se suelte. Si
+las notas cuentan pero se sienten adelantadas o atrasadas, usa la calibración de audio/vídeo del
+propio juego.
+
+En los menús, y en el menú de pausa de una canción (que se abre con +), usa A para aceptar y B o Y
+para volver; mientras se toca una canción, B es el traste naranja. Usa la cruceta para moverte: los botones de traste
+también rasguean, y eso baja el cursor del menú. B en el menú de pausa vuelve a la canción, igual que
++ y RESUME; después de cualquiera de ellos, B vuelve a ser el traste naranja.
+
+Menús superpuestos, como en los otros ports de Xbox 360: mantén L + R (o Menos + Más) y pulsa la
+cruceta: arriba para los fps y el overlay de depuración, abajo para la consola, derecha para los
+ajustes, izquierda para los logros.
+
+Menú de ajustes (L + R + cruceta derecha): los ajustes del port están en TBRB:
+Controls (disposición, o tu propio botón para cada traste), Gameplay (rasgueo automático, stick de la
+palanca, instrumento, idioma, nombre del jugador), Picture (gamma, saturación, nitidez, filtrado de texturas) y Performance
+(modo de GPU a 460 MHz, antialiasing, resolución 3D, resolución 3D dinámica, límite de fps,
+precompilar shaders antes de empezar, escenario a la tasa completa de fotogramas). "Save to config" los guarda.
+
+Relojes: el port no los cambia (desde la 0.0.25; de la 0.0.12 a la 0.0.24 tenía un overclock
+automático). En modo portátil pide al sistema su propio modo de GPU a 460,8 MHz, uno que Nintendo
+permite usar a los juegos (no es un overclock), y lo devuelve al cerrar el juego. Para ir más rápido,
+usa una herramienta de relojes como sys-clk o hoc-clk: `PERFORMANCE.txt` tiene los relojes
+recomendados y cómo ponerlos.
+
+No uses la 0.0.13: subía el reloj de la memoria, y en una Switch Lite eso hizo fallar el servicio de
+relojes del sistema en el logo de MTV (error fatal de Atmosphere en pcv) y congeló la consola. Tampoco
+uses la 0.0.15: preparaba los shaders guardados antes de que empezara el juego, y la pantalla se
+quedaba negra con la consola sin responder (solo funcionaba HOME) durante más de medio minuto.
+
+El overlay de depuración (L + R + cruceta arriba) resta algo de velocidad mientras está abierto.
+Para ver los fps durante una canción, Status Monitor (con SaltyNX) muestra los fps del port sin él.
+
+## Si algo falla
+
+Envía los archivos más nuevos de `sdmc:/switch/tbrb-nx/logs/`. Si en `logs/rex/` hay un archivo
+llamado `perfil_pilas.flag`, bórralo salvo que se te pida: activa el muestreo de pilas, que vuelve
+el juego más lento.

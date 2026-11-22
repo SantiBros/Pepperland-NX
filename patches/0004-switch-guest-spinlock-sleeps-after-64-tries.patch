@@ -1,0 +1,34 @@
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_threading.cpp b/src/kernel/xboxkrnl/xboxkrnl_threading.cpp
+index 57fd1614..1889def1 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_threading.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_threading.cpp
+@@ -19,6 +19,7 @@
+ #include <vector>
+ 
+ #include <rex/chrono/clock.h>
++#include <rex/platform.h>
+ #include <rex/dbg.h>
+ #include <rex/kernel/xboxkrnl/private.h>
+ #include <rex/kernel/xboxkrnl/threading.h>
+@@ -969,9 +970,21 @@ uint32_t xeKeKfAcquireSpinLock(PPCContext* ctx, X_KSPINLOCK* lock, bool change_i
+   uint32_t pcr_addr = static_cast<uint32_t>(ctx->r13.u64);
+   const uint32_t self = rex::byte_swap(pcr_addr);
+   assert_true(lock->prcb_of_owner.value != self);  // self-deadlock detection
++  uint32_t spins = 0;
+   while (!rex::thread::atomic_cas(0u, self, &lock->prcb_of_owner.value)) {
++#if REX_PLATFORM_SWITCH
++    // On Horizon a yield only lets threads of the same priority run. If the owner has a lower
++    // priority (a higher number) and shares this core, yielding forever never lets it release
++    // the lock (the NFS Carbon Switch port froze this way, nfscarbon-nx). After a short spin,
++    // really sleep so the owner can run.
++    if (++spins > 64) {
++      rex::thread::Sleep(std::chrono::microseconds(20));
++      continue;
++    }
++#endif
+     rex::thread::MaybeYield();
+   }
++  (void)spins;
+   return old_irql;
+ }
+ 

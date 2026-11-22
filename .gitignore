@@ -1,0 +1,28 @@
+# Built from the game or from the build: never in the repository.
+/build/
+/build-*/
+/out/
+/generated/
+/config/generated/
+/logs/
+*.log
+*.nro
+*.nro.locked
+*.elf
+*.nacp
+# The game's own files.
+*.xex
+*.iso
+*.iso.[0-9][0-9][0-9]
+*.ark
+*.hdr
+*.milo_xbox
+*.dtb
+*.mogg
+nxeart
+*.zbm
+# Icons made from the game (tools/game_icon.py) go in build/.
+# Tools' leftovers.
+__pycache__/
+*.pyc
+.DS_Store

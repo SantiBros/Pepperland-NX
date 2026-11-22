@@ -1,0 +1,57 @@
+# Checks that need no game: nothing from the game or built from it is in the repository, the tools and
+# the installer page parse, the icons are what the Switch takes, and locking round-trips.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No game files and no builds in the repository
+        run: |
+          BAD='\.(xex|nro|locked|elf|iso|ark|hdr|milo_xbox|dtb|mogg|zbm)$|(^|/)nxeart$|^(generated|config/generated|build|out|logs)/'
+          if git ls-files | grep -iE "$BAD"; then echo "game files or builds are committed"; exit 1; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography pillow
+      - name: The tools parse
+        run: python3 -m py_compile tools/*.py tools/art/*.py
+      - name: The installer page's script parses
+        run: |
+          python3 - <<'PY'
+          import re
+          html = open('installer/index.html', encoding='utf-8').read()
+          open('/tmp/page.js', 'w', encoding='utf-8').write(re.search(r'<script>(.*)</script>', html, re.S).group(1))
+          PY
+          node --check /tmp/page.js
+      - name: The icons are 256x256 baseline JPEGs of at most 128 KiB
+        run: |
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          for p in sorted(glob.glob('switch/icons/*.jpg')):
+              im = Image.open(p)
+              assert im.format == 'JPEG' and im.size == (256, 256), p
+              assert not im.info.get('progressive') and not im.info.get('progression'), p + ' is progressive'
+              assert os.path.getsize(p) <= 0x20000, p + ' is over 128 KiB'
+              print(p, 'ok')
+          PY
+      - name: Locking round-trips
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, 'tools')
+          from lock_nro import lock_bytes, unlock_bytes
+          nro = b'\0' * 16 + b'NRO0' + os.urandom(1 << 20)
+          xex = b'XEX2' + os.urandom(4096)
+          assert unlock_bytes(lock_bytes(nro, xex), xex) == nro
+          print('lock and unlock: ok')
+          PY

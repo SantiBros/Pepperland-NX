@@ -1,0 +1,49 @@
+diff --git a/include/rex/ui/window_switch.h b/include/rex/ui/window_switch.h
+index 5d7ef04f..1b563a74 100644
+--- a/include/rex/ui/window_switch.h
++++ b/include/rex/ui/window_switch.h
+@@ -51,6 +51,8 @@ class WindowSwitch final : public Window {
+   NWindow* nwindow_ = nullptr;
+   bool has_focus_ = false;
+   std::atomic<bool> paint_pending_{false};
++  // System tick of the last paint, for switch_ui_paint_interval_ms.
++  uint64_t last_paint_tick_ = 0;
+ };
+ 
+ }  // namespace rex::ui
+diff --git a/src/ui/window_switch.cpp b/src/ui/window_switch.cpp
+index 4612c9aa..cace856a 100644
+--- a/src/ui/window_switch.cpp
++++ b/src/ui/window_switch.cpp
+@@ -20,6 +20,14 @@
+ 
+ REXCVAR_DECLARE(bool, input_xbox_layout);  // defined in switch_input_driver.cpp
+ 
++REXCVAR_DEFINE_INT32(switch_ui_paint_interval_ms, 16, "Switch",
++                     "Shortest time between two paints from the UI thread, which paints while an "
++                     "overlay (debug, settings, console) is open. The overlays ask for a paint every "
++                     "frame, and with presents not tied to the display the UI thread painted 55-120 "
++                     "times a second, each one a full-screen draw on the GPU the game uses. 0 = no "
++                     "limit")
++    .range(0, 100);
++
+ namespace rex::ui {
+ 
+ bool ViNWindowSurface::GetSizeImpl(uint32_t& width_out, uint32_t& height_out) const {
+@@ -147,6 +155,16 @@ void WindowSwitch::HandlePendingPaint() {
+   // Without focus (HOME menu, sleep, an overlay applet) the display stack may
+   // stop taking frames, and a present could block the UI thread.
+   if (has_focus_) {
++    const int32_t interval_ms = REXCVAR_GET(switch_ui_paint_interval_ms);
++    if (interval_ms > 0 && last_paint_tick_) {
++      const uint64_t elapsed_ns = armTicksToNs(armGetSystemTick() - last_paint_tick_);
++      const uint64_t interval_ns = uint64_t(interval_ms) * 1000000u;
++      if (elapsed_ns < interval_ns) {
++        // Requests made meanwhile coalesce into this paint, which shows the newest frame.
++        svcSleepThread(int64_t(interval_ns - elapsed_ns));
++      }
++    }
++    last_paint_tick_ = armGetSystemTick();
+     OnPaint();
+   }
+ }

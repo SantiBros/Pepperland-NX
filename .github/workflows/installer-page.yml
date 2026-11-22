@@ -1,0 +1,48 @@
+# The installer page (GitHub Pages): installer/index.html with every release's locked port. Runs when a
+# release is published, edited or deleted, when the page or its icons change, or by hand (Actions >
+# Installer page > Run workflow). One-time setup: Settings > Pages > Source: "GitHub Actions".
+name: Installer page
+
+on:
+  release:
+    types: [published, edited, deleted]
+  push:
+    branches: [main]
+    paths: ["installer/**", "switch/icons/**", "switch/README-switch.txt", "switch/tbrb.toml",
+            "tools/make_installer_site.py", "tools/lock_nro.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0        # every tag: each version's text files come from its own
+      - name: Make the site from the releases' locked ports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/make_installer_site.py --github "$GITHUB_REPOSITORY" --out site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

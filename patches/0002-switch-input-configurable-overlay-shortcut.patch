@@ -1,0 +1,60 @@
+diff --git a/src/input/switch/switch_input_driver.cpp b/src/input/switch/switch_input_driver.cpp
+index e0668fe4..6ee56afe 100644
+--- a/src/input/switch/switch_input_driver.cpp
++++ b/src/input/switch/switch_input_driver.cpp
+@@ -30,6 +30,11 @@
+ REXCVAR_DEFINE_BOOL(input_xbox_layout, false, "Input",
+                     "Face buttons by position, as on an Xbox pad (the bottom button, B, acts as A). "
+                     "false = by letter: A accepts and B goes back");
++// Held together with a D-pad direction, opens the overlays (F3, F4, console, F7). A game that uses
++// L and R in play (frets in a guitar game) needs another combination or none.
++REXCVAR_DEFINE_STRING(input_menu_shortcuts, "l+r", "Input",
++                      "Buttons held with a D-pad direction to open the overlays: l+r, minus+plus, "
++                      "both (either one) or off");
+ 
+ namespace rex::input::nx {
+ 
+@@ -349,7 +354,12 @@ void SwitchInputDriver::DispatchMenuShortcuts(Slot& slot, uint64_t held) {
+     uint64_t boton;
+     rex::ui::VirtualKey tecla;
+   };
+-  constexpr uint64_t kModificador = HidNpadButton_L | HidNpadButton_R;
++  constexpr uint64_t kLR = HidNpadButton_L | HidNpadButton_R;
++  constexpr uint64_t kMinusPlus = HidNpadButton_Minus | HidNpadButton_Plus;
++  static const std::string kCombo = REXCVAR_GET(input_menu_shortcuts);
++  const bool lr = (kCombo == "l+r" || kCombo == "both") && (held & kLR) == kLR;
++  const bool minus_plus =
++      (kCombo == "minus+plus" || kCombo == "both") && (held & kMinusPlus) == kMinusPlus;
+   static const Atajo kAtajos[] = {
+       {HidNpadButton_Up, rex::ui::VirtualKey::kF3},
+       {HidNpadButton_Right, rex::ui::VirtualKey::kF4},
+@@ -357,7 +367,7 @@ void SwitchInputDriver::DispatchMenuShortcuts(Slot& slot, uint64_t held) {
+       {HidNpadButton_Left, rex::ui::VirtualKey::kF7},
+   };
+ 
+-  const bool modificador = (held & kModificador) == kModificador;
++  const bool modificador = lr || minus_plus;
+   for (size_t i = 0; i < std::size(kAtajos); ++i) {
+     const uint64_t bit = uint64_t(1) << i;
+     const bool ahora = modificador && (held & kAtajos[i].boton) != 0;
+@@ -388,8 +398,10 @@ void SwitchInputDriver::DispatchMenuShortcuts(Slot& slot, uint64_t held) {
+    * to the game: it talks directly to the profiler, which is why it is kept out
+    * of the loop above, which translates buttons into keys.
+    */
++  // The two measuring shortcuts take Minus+Plus only: with fret buttons on L, R, ZL and ZR (a guitar
++  // layout), L+R+ZL and L+R+ZR are ordinary three-fret chords.
+   const uint64_t kBitAb = uint64_t(1) << 8;
+-  const bool ab_ahora = modificador && (held & HidNpadButton_ZL) != 0;
++  const bool ab_ahora = minus_plus && (held & HidNpadButton_ZL) != 0;
+   const bool ab_antes = (slot.menu_shortcuts & kBitAb) != 0;
+   if (ab_ahora && !ab_antes) {
+     RexSwitchPerfToggleAb();
+@@ -401,7 +413,7 @@ void SwitchInputDriver::DispatchMenuShortcuts(Slot& slot, uint64_t held) {
+   // L+R+ZR: capture a draw census of the next frames (gpu_census_dir must be
+   // set), to see how a scene is built where it is slow.
+   const uint64_t kBitCensus = uint64_t(1) << 9;
+-  const bool census_ahora = modificador && (held & HidNpadButton_ZR) != 0;
++  const bool census_ahora = minus_plus && (held & HidNpadButton_ZR) != 0;
+   const bool census_antes = (slot.menu_shortcuts & kBitCensus) != 0;
+   if (census_ahora && !census_antes) {
+     RexSwitchCensusRequest();

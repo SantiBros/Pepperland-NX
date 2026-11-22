@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Install guide and controls
+    url: https://github.com/SantiBros/Pepperland-NX#how-to-install
+    about: How to install, the controls, the settings and the clocks. Please check here first.
+  - name: Guía de instalación y controles (español)
+    url: https://github.com/SantiBros/Pepperland-NX/blob/main/README.es.md#instalación
+    about: Cómo instalarlo, los controles, los ajustes y los relojes.
+  - name: Support SantiBros on Ko-fi
+    url: https://ko-fi.com/santibros
+    about: Enjoying the port? You can support its development here.

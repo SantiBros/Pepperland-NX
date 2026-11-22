@@ -1,0 +1,924 @@
+// Which instrument each controller is, and the guitar's buttons.
+//
+// The game decides what a controller is from XINPUT_CAPABILITIES.SubType: 6 guitar, 11 bass, 8 drum
+// kit; anything else is a plain gamepad, which the game only accepts as a vocalist and then asks for
+// a microphone (found by the Linux port of this game, its KI-9). Joy-Con and the Pro Controller are
+// plain gamepads, so by default every player is presented as a guitar.
+//
+// The SDK's XamInputGetCapabilities is wrapped at link time (--wrap, see cmake/switch.cmake): this
+// calls the real one and rewrites the subtype byte. GetState/SetState are serialized with the same
+// mutex, because the game polls input from its own thread while the SDK refreshes its device list.
+//
+// The game reads a guitar as an Xbox 360 Rock Band guitar: green A, red B, yellow Y, blue X, orange
+// LB, strum on the D-pad, overdrive on Back, whammy on the right stick X axis, which rests at -32768
+// (the PC port of this game, src/physical_input.cpp). The SDK gives each Switch button the Xbox
+// button with its letter; GetState is rewritten here for guitar and bass players:
+//
+//   tbrb_controls = "triggers" (default): ZL green, L red, R yellow, ZR blue, B orange, as Guitar
+//     Hero played with a PS2 pad (L2 L1 R1 R2 and the bottom face button). A is green too and Y red
+//     too, for the menus; X and Minus overdrive; D-pad strums.
+//   "original": the Switch letters as the Xbox ones (A green, B red, Y yellow, X blue, L orange).
+//   "custom": the tbrb_map_* settings, chosen in Settings > Controls > Button Mapping by pressing the
+//     button (TbrbCaptureStart below) or in tbrb.toml. A and Y, when no action uses them, are green
+//     and red too, as in "triggers"; when A is a fret button, it still selects (green, no strum) in
+//     menus, as B goes back there (tbrb_menu_back_b).
+//
+// Auto strum (tbrb_auto_strum): Rock Band only counts a note when the strum bar moves while the frets
+// are held. Guitar Hero on the PS2 with a pad had no strum: pressing the fret on time was the note.
+// With auto strum, pressing one of the fret buttons (the shoulder buttons and B in "triggers"; not A
+// and Y, which the menus use) also sends a short strum. In menus that strum moves the cursor, so
+// use A, Y and the D-pad there.
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <cstdlib>
+#include <mutex>
+#include <string>
+#include <string_view>
+
+#include <rex/cvar.h>
+#include <rex/logging.h>
+#include <rex/ppc/context.h>
+#include <rex/ppc/func.h>
+
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
+
+// Settings shown in the settings overlay (F4, opened with Minus+Plus and a D-pad direction): the
+// text before '|' is the label there, the rest the explanation.
+REXCVAR_DEFINE_STRING(tbrb_instruments, "guitar", "TBRB/Gameplay",
+                      "Instrument|Instrument of each controller, comma-separated per player: "
+                      "guitar, bass, drums or gamepad (vocalist, needs a microphone). Missing "
+                      "entries repeat the last one")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+
+REXCVAR_DEFINE_STRING(tbrb_controls, "triggers", "TBRB/Controls",
+                      "Layout|triggers: ZL green, L red, R yellow, ZR blue, B orange (Guitar Hero "
+                      "on PS2). original: the Switch letters as the Xbox ones. custom: the buttons "
+                      "chosen below")
+    .allowed({"triggers", "original", "custom"});
+REXCVAR_DEFINE_BOOL(tbrb_auto_strum, true, "TBRB/Gameplay",
+                    "Fret buttons strum|Pressing a fret button also strums, so a note counts "
+                    "without the D-pad (Guitar Hero on PS2). Off: hold the frets and strum with "
+                    "D-pad up/down, as on the guitar");
+float TbrbEmulateFps();
+void TbrbRumbleStrum(int pad);
+uint64_t TbrbGameFrames();
+uint64_t TbrbVenueLastFrame();
+REXCVAR_DEFINE_BOOL(tbrb_menu_back_b, true, "TBRB/Gameplay",
+                    "B goes back in menus|In menus and in a song's pause menu the B button is "
+                    "\"back\" (the red fret); while a song is played it is the orange fret. Y "
+                    "still goes back too");
+REXCVAR_DEFINE_UINT32(tbrb_chord_window_ms, 40, "TBRB/Gameplay",
+                      "Chord window (ms)|With fret buttons strum: how long after the first fret "
+                      "press the strum waits for the other frets of a chord. 0 strums at once (a "
+                      "chord pressed a few ms unevenly counts only its first fret). A button of the "
+                      "note before still held above the new note waits one more window to be let "
+                      "go")
+    .range(0, 80);
+REXCVAR_DEFINE_STRING(tbrb_whammy, "right stick", "TBRB/Gameplay",
+                      "Whammy|Which stick bends sustained notes (how far it is pushed, any "
+                      "direction)")
+    .allowed({"right stick", "left stick", "off"});
+
+#define TBRB_BUTTONS                                                                         \
+  {"ZL", "L", "R", "ZR", "A", "B", "X", "Y", "Up", "Down", "Left", "Right", "Plus", "Minus",   \
+   "LStick", "RStick", "none"}
+REXCVAR_DEFINE_STRING(tbrb_map_green, "ZL", "TBRB/Controls",
+                      "Custom: green|Green fret with the custom layout").allowed(TBRB_BUTTONS);
+REXCVAR_DEFINE_STRING(tbrb_map_red, "L", "TBRB/Controls",
+                      "Custom: red|Red fret with the custom layout").allowed(TBRB_BUTTONS);
+REXCVAR_DEFINE_STRING(tbrb_map_yellow, "R", "TBRB/Controls",
+                      "Custom: yellow|Yellow fret with the custom layout").allowed(TBRB_BUTTONS);
+REXCVAR_DEFINE_STRING(tbrb_map_blue, "ZR", "TBRB/Controls",
+                      "Custom: blue|Blue fret with the custom layout").allowed(TBRB_BUTTONS);
+REXCVAR_DEFINE_STRING(tbrb_map_orange, "B", "TBRB/Controls",
+                      "Custom: orange|Orange fret with the custom layout").allowed(TBRB_BUTTONS);
+REXCVAR_DEFINE_STRING(tbrb_map_strum_up, "Up", "TBRB/Controls",
+                      "Custom: strum up|Strum up (and menu up) with the custom layout")
+    .allowed(TBRB_BUTTONS);
+REXCVAR_DEFINE_STRING(tbrb_map_strum_down, "Down", "TBRB/Controls",
+                      "Custom: strum down|Strum down (and menu down) with the custom layout")
+    .allowed(TBRB_BUTTONS);
+REXCVAR_DEFINE_STRING(tbrb_map_overdrive, "X", "TBRB/Controls",
+                      "Custom: overdrive|Overdrive with the custom layout (Minus always works too)")
+    .allowed(TBRB_BUTTONS);
+#undef TBRB_BUTTONS
+
+#if defined(TBRB_PC_TEST)
+// Defined by the SDK's Switch input driver; the PC test build has no such driver.
+REXCVAR_DEFINE_BOOL(input_xbox_layout, false, "TBRB/Controls",
+                    "Xbox layout|PC test build: the test pad's buttons by position");
+#else
+REXCVAR_DECLARE(bool, input_xbox_layout);
+#endif
+
+REX_EXTERN(__real___imp__XamInputGetCapabilities);
+REX_EXTERN(__real___imp__XamInputGetState);
+REX_EXTERN(__real___imp__XamInputSetState);
+
+namespace {
+constexpr uint32_t kMaxUsers = 4;
+constexpr uint32_t kUserIndexAny = 0xFF;
+constexpr uint8_t kKeep = 0;
+
+std::mutex& InputMutex() {
+  static std::mutex mutex;
+  return mutex;
+}
+
+std::atomic<uint64_t> g_polls{0};
+std::atomic<uint64_t> g_auto_strums{0};
+// The last three fret-button presses (ZL, L, R, ZR): three within 2 s is a song being played.
+uint64_t g_fret_ns[3] = {};
+// B as "back" (tbrb_menu_back_b): the pause menu of a song, opened with + (Start) while a song plays,
+// and how many B presses became "back" (menus, pause menu), for the heartbeat.
+bool g_pause_menu = false;
+// Where the pause menu's cursor is (it opens on its first item, RESUME, then RESTART) and whether a
+// screen was opened from it (achievements, a confirmation, ...). Up to 0.0.18 the pause menu only
+// ended with + or a fret button: choosing RESUME with A, or "return to game" with B, left B as
+// "back" in the song until a fret button was pressed, and the next + then counted as closing it.
+int g_pause_item = 0;
+int g_pause_depth = 0;
+uint16_t g_pause_last_out[4] = {};
+bool g_b_swallow[4] = {};
+constexpr int kPauseItems = 7;
+std::atomic<uint64_t> g_back_menu{0};
+std::atomic<uint64_t> g_back_pause{0};
+// Per fret button (ZL, L, R, ZR, B in the trigger layout's order): presses the port saw and strums
+// that showed that fret, for the heartbeat. A fret pressed often but rarely strummed points at the
+// strum logic; one pressed rarely points at the button or the hardware.
+constexpr uint32_t kCountedFrets[5] = {1u << 6, 1u << 4, 1u << 5, 1u << 7, 1u << 1};
+std::atomic<uint64_t> g_fret_presses[5];
+std::atomic<uint64_t> g_fret_strums[5];
+uint32_t g_last_sw[4] = {};
+uint32_t g_last_sw_raw[4] = {};  // the Switch buttons before B became "back"
+
+uint8_t SubTypeFor(std::string_view name) {
+  if (name == "guitar") return 0x06;
+  if (name == "bass") return 0x0B;
+  if (name == "drums") return 0x08;
+  if (name != "gamepad" && !name.empty()) {
+    REXLOG_WARN("tbrb_instruments: unknown instrument '{}', using gamepad", name);
+  }
+  return kKeep;
+}
+
+const std::array<uint8_t, kMaxUsers>& SubTypes() {
+  static const std::array<uint8_t, kMaxUsers> table = [] {
+    std::array<uint8_t, kMaxUsers> t{};
+    const std::string spec = REXCVAR_GET(tbrb_instruments);
+    std::string_view rest = spec;
+    uint8_t last = kKeep;
+    for (uint32_t i = 0; i < kMaxUsers; ++i) {
+      if (!rest.empty()) {
+        const size_t comma = rest.find(',');
+        std::string_view item = rest.substr(0, comma);
+        while (!item.empty() && item.front() == ' ') item.remove_prefix(1);
+        while (!item.empty() && item.back() == ' ') item.remove_suffix(1);
+        last = SubTypeFor(item);
+        rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
+      }
+      t[i] = last;
+    }
+    REXLOG_INFO("instruments ({}): subtypes {:#x} {:#x} {:#x} {:#x}", spec, t[0], t[1], t[2], t[3]);
+    return t;
+  }();
+  return table;
+}
+
+// X_INPUT_GAMEPAD buttons (big-endian u16 in guest memory).
+constexpr uint16_t kDpadUp = 0x0001;
+constexpr uint16_t kDpadDown = 0x0002;
+constexpr uint16_t kDpadLeft = 0x0004;
+constexpr uint16_t kDpadRight = 0x0008;
+constexpr uint16_t kStart = 0x0010;
+constexpr uint16_t kBack = 0x0020;
+constexpr uint16_t kLeftThumb = 0x0040;
+constexpr uint16_t kRightThumb = 0x0080;
+constexpr uint16_t kLeftShoulder = 0x0100;
+constexpr uint16_t kRightShoulder = 0x0200;
+constexpr uint16_t kGuide = 0x0400;
+constexpr uint16_t kA = 0x1000;
+constexpr uint16_t kB = 0x2000;
+constexpr uint16_t kX = 0x4000;
+constexpr uint16_t kY = 0x8000;
+constexpr uint8_t kTriggerPressed = 0x80;
+
+// Switch buttons, rebuilt from the state the SDK filled in.
+enum : uint32_t {
+  kSwA = 1u << 0, kSwB = 1u << 1, kSwX = 1u << 2, kSwY = 1u << 3,
+  kSwL = 1u << 4, kSwR = 1u << 5, kSwZL = 1u << 6, kSwZR = 1u << 7,
+  kSwPlus = 1u << 8, kSwMinus = 1u << 9, kSwUp = 1u << 10, kSwDown = 1u << 11,
+  kSwLeft = 1u << 12, kSwRight = 1u << 13, kSwLStick = 1u << 14, kSwRStick = 1u << 15,
+};
+
+uint32_t SwitchButton(std::string_view name) {
+  static constexpr std::pair<std::string_view, uint32_t> kNames[] = {
+      {"ZL", kSwZL}, {"L", kSwL}, {"R", kSwR}, {"ZR", kSwZR}, {"A", kSwA}, {"B", kSwB},
+      {"X", kSwX}, {"Y", kSwY}, {"Up", kSwUp}, {"Down", kSwDown}, {"Left", kSwLeft},
+      {"Right", kSwRight}, {"Plus", kSwPlus}, {"Minus", kSwMinus}, {"LStick", kSwLStick},
+      {"RStick", kSwRStick}};
+  for (const auto& [n, bit] : kNames) {
+    if (n == name) return bit;
+  }
+  return 0;  // "none" or unknown
+}
+
+// Game actions, the Xbox guitar button each one is.
+enum Action { kGreen, kRed, kYellow, kBlue, kOrange, kStrumUp, kStrumDown, kOverdrive,
+              kStartAction, kMenuLeft, kMenuRight, kActions };
+constexpr uint16_t kActionBits[kActions] = {kA, kB, kY, kX, kLeftShoulder, kDpadUp, kDpadDown,
+                                            kBack, kStart, kDpadLeft, kDpadRight};
+
+struct Layout {
+  uint32_t buttons[kActions] = {};  // Switch buttons for each action
+  uint32_t strum_frets = 0;         // fret buttons that strum with tbrb_auto_strum
+  bool remap = true;                // false: leave the SDK's mapping ("original" for drums etc.)
+  std::string name;
+};
+
+Layout BuildLayout() {
+  Layout l;
+  const std::string mode = REXCVAR_GET(tbrb_controls);
+  l.name = mode;
+  if (mode == "original") {
+    l.buttons[kGreen] = kSwA;
+    l.buttons[kRed] = kSwB;
+    l.buttons[kYellow] = kSwY;
+    l.buttons[kBlue] = kSwX;
+    l.buttons[kOrange] = kSwL;
+    l.buttons[kOverdrive] = kSwMinus;
+    l.strum_frets = 0;  // as the Xbox: strum with the D-pad
+  } else if (mode == "custom") {
+    l.buttons[kGreen] = SwitchButton(REXCVAR_GET(tbrb_map_green));
+    l.buttons[kRed] = SwitchButton(REXCVAR_GET(tbrb_map_red));
+    l.buttons[kYellow] = SwitchButton(REXCVAR_GET(tbrb_map_yellow));
+    l.buttons[kBlue] = SwitchButton(REXCVAR_GET(tbrb_map_blue));
+    l.buttons[kOrange] = SwitchButton(REXCVAR_GET(tbrb_map_orange));
+    l.strum_frets = l.buttons[kGreen] | l.buttons[kRed] | l.buttons[kYellow] |
+                    l.buttons[kBlue] | l.buttons[kOrange];
+    l.buttons[kOverdrive] = SwitchButton(REXCVAR_GET(tbrb_map_overdrive)) | kSwMinus;
+    uint32_t used = l.strum_frets | l.buttons[kOverdrive];
+    if (!(used & kSwA)) l.buttons[kGreen] |= kSwA;  // menus' select, as in "triggers"
+    if (!(used & kSwY)) l.buttons[kRed] |= kSwY;    // and back
+  } else {
+    l.name = "triggers";
+    l.buttons[kGreen] = kSwZL | kSwA;
+    l.buttons[kRed] = kSwL | kSwY;
+    l.buttons[kYellow] = kSwR;
+    l.buttons[kBlue] = kSwZR;
+    l.buttons[kOrange] = kSwB;
+    l.buttons[kOverdrive] = kSwX | kSwMinus;
+    l.strum_frets = kSwZL | kSwL | kSwR | kSwZR | kSwB;
+  }
+  if (mode == "custom") {
+    l.buttons[kStrumUp] = SwitchButton(REXCVAR_GET(tbrb_map_strum_up));
+    l.buttons[kStrumDown] = SwitchButton(REXCVAR_GET(tbrb_map_strum_down));
+  } else {
+    l.buttons[kStrumUp] = kSwUp;
+    l.buttons[kStrumDown] = kSwDown;
+  }
+  l.buttons[kStartAction] = kSwPlus;
+  l.buttons[kMenuLeft] = kSwLeft;
+  l.buttons[kMenuRight] = kSwRight;
+  return l;
+}
+
+uint64_t NowNs() {
+#ifdef __SWITCH__
+  return armTicksToNs(armGetSystemTick());
+#else
+  return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
+                      std::chrono::steady_clock::now().time_since_epoch())
+                      .count());
+#endif
+}
+
+// The layout, rebuilt from the settings at most every 250 ms so a change in the overlay applies
+// while playing. Only the input thread uses it (GetState is serialized).
+const Layout& CurrentLayout() {
+  static Layout layout;
+  static uint64_t built_ns = 0;
+  static bool logged = false;
+  const uint64_t now = NowNs();
+  if (!logged || now - built_ns > 250000000ull) {
+    Layout fresh = BuildLayout();
+    if (!logged || fresh.name != layout.name) {
+      REXLOG_INFO("controls: {} layout, auto strum {}", fresh.name,
+                  REXCVAR_GET(tbrb_auto_strum) ? "on" : "off");
+    }
+    layout = std::move(fresh);
+    built_ns = now;
+    logged = true;
+  }
+  return layout;
+}
+
+// Auto strum, per player. A new fret press waits tbrb_chord_window_ms for the other frets of a
+// chord (two thumbs never land on the same millisecond: the game reads the pad about 250 times a
+// second, so a chord strummed on its first fret counted only that one), then strums. While it waits
+// the new frets are not shown yet, so the game sees them arrive together with the strum, as when a
+// guitar's frets are held and the bar is hit (a fret shown alone first could count as a hammer-on).
+// A press let go before the window ends strums at once with the frets it pressed. The game must see
+// the strum in at least two reads and for 30 ms; then it is released for 15 ms, so the next press is
+// a new strum and not the same one held. A press while a strum shows is the next note: it waits for
+// its own strum.
+struct AutoStrum {
+  uint32_t frets_held = 0;
+  bool active = false;
+  uint32_t reads = 0;
+  uint64_t until_ns = 0;
+  uint64_t released_ns = 0;
+  bool pending = false;
+  uint64_t pending_ns = 0;
+  uint32_t window_frets = 0;  // frets pressed during the window
+  uint32_t tap_frets = 0;     // frets of a tap shorter than the window, shown with its strum
+  uint32_t carried = 0;       // buttons already held when the window started (the note before)
+};
+struct StrumOut {
+  bool strum = false;
+  uint32_t frets = 0;  // the frets the game is shown on this read
+};
+uint64_t g_chord_window_ns = 25000000ull;
+std::array<AutoStrum, kMaxUsers> g_strum;
+
+// Fret numbers (bit 0 green ... bit 4 orange) of a set of buttons, with the buttons of each fret.
+uint32_t FretSet(uint32_t buttons, const uint32_t fret_buttons[5]) {
+  uint32_t frets = 0;
+  for (int f = 0; f < 5; ++f) {
+    if (buttons & fret_buttons[f]) frets |= 1u << f;
+  }
+  return frets;
+}
+
+// Buttons still held from the note before that change what a new press plays. Rock Band reads the
+// highest fret held for a single note, so a higher fret still down turns the new note into a miss;
+// a chord must be exactly its frets. With the frets on two hands (L and R are different hands) the
+// button of the note before is often still down when the next one is pressed, which a guitarist's
+// single hand never does: from yellow (R) down to red (L), for one.
+bool LeftoverMisleads(uint32_t leftover, uint32_t fresh, const uint32_t fret_buttons[5]) {
+  const uint32_t new_frets = FretSet(fresh, fret_buttons);
+  const uint32_t old_frets = FretSet(leftover, fret_buttons);
+  if (!new_frets || !old_frets) return false;
+  const int top = 31 - __builtin_clz(new_frets);
+  if (old_frets >> (top + 1)) return true;           // above the new note
+  return __builtin_popcount(new_frets) >= 2;          // an extra fret in a chord
+}
+
+StrumOut AutoStrumStep(AutoStrum& s, uint32_t frets_now, uint64_t now,
+                       const uint32_t fret_buttons[5]) {
+  const uint32_t pressed = frets_now & ~s.frets_held;
+  s.frets_held = frets_now;
+  if (pressed) {
+    if (!s.pending) {  // a new note (or chord) starts its window, even while a strum shows
+      s.pending = true;
+      s.pending_ns = now;
+      s.window_frets = 0;
+      s.carried = frets_now & ~pressed;
+    }
+    s.window_frets |= pressed;
+  }
+  // Frets waiting for their own strum are not shown yet.
+  const uint32_t hidden = s.pending ? (s.window_frets & frets_now) : 0;
+  if (s.active) {
+    ++s.reads;
+    if (s.reads > 2 && now >= s.until_ns) {  // shown in two reads and for 30 ms
+      s.active = false;
+      s.tap_frets = 0;
+      s.released_ns = now + 15000000ull;
+      return {false, frets_now & ~hidden};  // this read shows it released
+    }
+    return {true, (frets_now & ~hidden) | s.tap_frets};
+  }
+  if (s.pending && now >= s.released_ns) {
+    // Every fret of the window let go before it ended: a quick tap still strums, now, with them.
+    const bool tap = (frets_now & s.window_frets) == 0;
+    bool ready = tap || now - s.pending_ns >= g_chord_window_ns;
+    // A button of the note before that would change this note waits up to a second window to be
+    // let go: if it is, the note strums without it then; if it is still down, it was meant (a
+    // chord kept from the note before) and strums with it.
+    const uint32_t leftover = s.carried & frets_now & ~s.window_frets;
+    if (ready && leftover && now - s.pending_ns < 2 * g_chord_window_ns &&
+        LeftoverMisleads(leftover, s.window_frets, fret_buttons)) {
+      ready = false;
+    }
+    if (ready) {
+      s.pending = false;
+      s.active = true;
+      s.reads = 1;
+      s.until_ns = now + 30000000ull;
+      s.tap_frets = tap ? s.window_frets : 0;
+      g_auto_strums.fetch_add(1, std::memory_order_relaxed);
+      return {true, frets_now | s.tap_frets};
+    }
+  }
+  return {false, frets_now & ~hidden};
+}
+
+int16_t LoadI16(const uint8_t* p) { return int16_t(uint16_t(p[0] << 8 | p[1])); }
+void StoreI16(uint8_t* p, int16_t v) {
+  p[0] = uint8_t(uint16_t(v) >> 8);
+  p[1] = uint8_t(uint16_t(v));
+}
+
+// The Switch buttons of the gamepad the SDK filled in (by letter, or by position with
+// input_xbox_layout).
+uint32_t SwitchButtonsOf(const uint8_t* gamepad) {
+  const uint16_t in = uint16_t(gamepad[0] << 8 | gamepad[1]);
+  const bool by_position = REXCVAR_GET(input_xbox_layout);
+  uint32_t sw = 0;
+  if (in & (by_position ? kB : kA)) sw |= kSwA;
+  if (in & (by_position ? kA : kB)) sw |= kSwB;
+  if (in & (by_position ? kY : kX)) sw |= kSwX;
+  if (in & (by_position ? kX : kY)) sw |= kSwY;
+  if (in & kLeftShoulder) sw |= kSwL;
+  if (in & kRightShoulder) sw |= kSwR;
+  if (gamepad[2] >= kTriggerPressed) sw |= kSwZL;
+  if (gamepad[3] >= kTriggerPressed) sw |= kSwZR;
+  if (in & kStart) sw |= kSwPlus;
+  if (in & kBack) sw |= kSwMinus;
+  if (in & kDpadUp) sw |= kSwUp;
+  if (in & kDpadDown) sw |= kSwDown;
+  if (in & kDpadLeft) sw |= kSwLeft;
+  if (in & kDpadRight) sw |= kSwRight;
+  if (in & kLeftThumb) sw |= kSwLStick;
+  if (in & kRightThumb) sw |= kSwRStick;
+  return sw;
+}
+
+// Rewrites the gamepad the SDK filled in into the guitar the game expects.
+void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
+  const Layout& layout = CurrentLayout();
+  const uint16_t in = uint16_t(gamepad[0] << 8 | gamepad[1]);
+  uint32_t sw = SwitchButtonsOf(gamepad);
+
+  // B goes back in menus. In the triggers layout B is also the orange fret, so it is "back" (the
+  // red fret, XInput B, as on a guitar) wherever no song is being played:
+  // - menus: the game's post-processing has emulate_fps 0 there (see tbrb_world_rate.cpp), unless
+  //   three other fret buttons were pressed in the last 2 s (a song with emulate_fps 0 being
+  //   played: 0.0.17 kept B orange for 3 s after any fret button, which in menus, where the fret
+  //   buttons also move the cursor, could leave B orange most of the time);
+  // - a song's pause menu: from + (Start) pressed during a song until + again or another fret
+  //   button (ZL, L, R, ZR: playing again), or until the song is left.
+  bool menu_back = false;
+  bool menu_select = false;
+  if (REXCVAR_GET(tbrb_menu_back_b) && slot < 4) {
+    const uint64_t now = NowNs();
+    const uint32_t pressed = sw & ~g_last_sw_raw[slot];
+    g_last_sw_raw[slot] = sw;
+    const bool in_song = TbrbEmulateFps() != 0.0f;
+    if (pressed & layout.strum_frets & ~(kSwB | kSwA)) {
+      g_fret_ns[0] = g_fret_ns[1];
+      g_fret_ns[1] = g_fret_ns[2];
+      g_fret_ns[2] = now;
+      g_pause_menu = false;
+    }
+    const bool playing = g_fret_ns[0] && now - g_fret_ns[0] < 2000000000ull;
+    if (!in_song) g_pause_menu = false;
+    if ((pressed & kSwPlus) && in_song) {
+      g_pause_menu = !g_pause_menu;
+      g_pause_item = 0;
+      g_pause_depth = 0;
+    }
+    if (!(sw & kSwB)) g_b_swallow[slot] = false;
+    if (sw & kSwB) {
+      if (g_b_swallow[slot]) {
+        // This press closed the pause menu ("return to game"): while it is held it is neither
+        // "back" nor the orange fret (it used to strum an orange note as the song came back).
+        sw &= ~kSwB;
+      } else if (g_pause_menu) {
+        menu_back = true;
+        if (pressed & kSwB) g_back_pause.fetch_add(1, std::memory_order_relaxed);
+      } else if (!in_song && !playing) {
+        menu_back = true;
+        if (pressed & kSwB) g_back_menu.fetch_add(1, std::memory_order_relaxed);
+      }
+      if (menu_back) sw &= ~kSwB;
+    }
+    // A as "select" (green, without a strum) where B is "back", when A is a fret button that
+    // strums (a custom layout): the menus keep A to select and B to go back.
+    if ((sw & kSwA) && (layout.strum_frets & kSwA) && (g_pause_menu || (!in_song && !playing))) {
+      menu_select = true;
+      sw &= ~kSwA;
+    }
+  }
+  bool strum = false;
+  if (slot < 4) {
+    const uint32_t pressed_now = sw & ~g_last_sw[slot];
+    g_last_sw[slot] = sw;
+    for (int f = 0; f < 5; ++f) {
+      if (pressed_now & kCountedFrets[f]) g_fret_presses[f].fetch_add(1, std::memory_order_relaxed);
+    }
+  }
+  if (REXCVAR_GET(tbrb_auto_strum) && layout.strum_frets) {
+    g_chord_window_ns = uint64_t(REXCVAR_GET(tbrb_chord_window_ms)) * 1000000ull;
+    const uint64_t strums_before = g_auto_strums.load(std::memory_order_relaxed);
+    uint32_t fret_buttons[5];
+    for (int f = 0; f < 5; ++f) fret_buttons[f] = layout.buttons[kGreen + f] & layout.strum_frets;
+    const StrumOut r = AutoStrumStep(g_strum[slot], sw & layout.strum_frets, NowNs(), fret_buttons);
+    strum = r.strum;
+    sw = (sw & ~layout.strum_frets) | r.frets;
+    if (g_auto_strums.load(std::memory_order_relaxed) != strums_before) {  // a strum started now
+      for (int f = 0; f < 5; ++f) {
+        if (r.frets & kCountedFrets[f]) g_fret_strums[f].fetch_add(1, std::memory_order_relaxed);
+      }
+    }
+  }
+  uint16_t out = in & kGuide;
+  for (int a = 0; a < kActions; ++a) {
+    if (sw & layout.buttons[a]) out |= kActionBits[a];
+  }
+  if (strum) out |= kDpadDown;
+  if (menu_back) out |= kActionBits[kRed];
+  if (menu_select) out |= kActionBits[kGreen];
+  if (slot < 4) {
+    // Follow the pause menu with what the game is about to see (strums move its cursor too).
+    const uint16_t rise = out & ~g_pause_last_out[slot];
+    g_pause_last_out[slot] = out;
+    // HD Rumble: a strum in a song (not in its pause menu) vibrates even when the game does not
+    // judge it (tbrb_rumble.cpp).
+    if ((rise & (kDpadDown | kDpadUp)) && !g_pause_menu && TbrbEmulateFps() != 0.0f) {
+      TbrbRumbleStrum(int(slot));
+    }
+    if (g_pause_menu) {
+      if (g_pause_depth == 0) {
+        if (rise & kDpadDown) g_pause_item = std::min(g_pause_item + 1, kPauseItems - 1);
+        if (rise & kDpadUp) g_pause_item = std::max(g_pause_item - 1, 0);
+        if (rise & kA) {
+          // RESUME and RESTART go back to playing; LEFTY MODE stays; the rest open a screen.
+          if (g_pause_item <= 1) {
+            g_pause_menu = false;
+          } else if (g_pause_item != 3) {
+            g_pause_depth = 1;
+          }
+        } else if (rise & kB) {
+          g_pause_menu = false;  // "return to game"
+          g_b_swallow[slot] = true;
+        }
+      } else if (rise & kB) {
+        g_pause_depth = 0;
+      }
+    }
+  }
+#if defined(TBRB_PC_TEST)
+  {
+    // Whether the venue keeps updating while the song is paused (to detect a pause from the game).
+    static bool venue_idle = false;
+    const bool idle = TbrbEmulateFps() != 0.0f && TbrbGameFrames() >= TbrbVenueLastFrame() + 3;
+    if (idle != venue_idle) {
+      venue_idle = idle;
+      REXLOG_INFO("test pad: venue {} (frame {}, last venue update {}, pause flag {})",
+                  idle ? "stopped" : "running", TbrbGameFrames(), TbrbVenueLastFrame(), g_pause_menu);
+    }
+  }
+  {
+    static uint16_t last_out[4] = {};
+    if (slot < 4 && out != last_out[slot]) {
+      last_out[slot] = out;
+      REXLOG_INFO("test pad: game sees {:04X}{} (emulate_fps {:.0f}; pause menu {}, item {}, depth {})",
+                  out, menu_back ? ", B as back" : "", TbrbEmulateFps(), g_pause_menu, g_pause_item,
+                  g_pause_depth);
+    }
+  }
+#endif
+
+  // Whammy on the right stick's X axis, resting at -32768 like the guitar's bar: how far the chosen
+  // stick is pushed in any direction. The other axes (tilt, pickup switch) stay centred.
+  const std::string& whammy = REXCVAR_GET(tbrb_whammy);
+  int32_t push = 0;
+  if (whammy != "off") {
+    const size_t at = whammy == "left stick" ? 4 : 8;
+    const int32_t x = std::abs(int32_t(LoadI16(gamepad + at)));
+    const int32_t y = std::abs(int32_t(LoadI16(gamepad + at + 2)));
+    push = std::min<int32_t>(std::max(x, y), 32767);
+    if (push < 4000) push = 0;  // stick drift
+  }
+  const int32_t whammy_value = -32768 + push * 65535 / 32767;
+
+  gamepad[0] = uint8_t(out >> 8);
+  gamepad[1] = uint8_t(out);
+  gamepad[2] = 0;  // the guitar has no triggers
+  gamepad[3] = 0;
+  StoreI16(gamepad + 4, 0);   // left X
+  StoreI16(gamepad + 6, 0);   // left Y
+  StoreI16(gamepad + 8, int16_t(std::clamp<int32_t>(whammy_value, -32768, 32767)));
+  StoreI16(gamepad + 10, 0);  // right Y (tilt)
+}
+// Settings > Controls > Button Mapping: the next button pressed on any controller is taken for an
+// action (TbrbCaptureStart). Until it is, and until every button is let go after it, the game sees
+// no buttons. Plus keeps the current button; after 20 s nothing pressed keeps it too. Buttons held
+// when the capture starts (the one that chose the row) count only once let go and pressed again.
+// The buttons a fret can take: not Plus (pause), Minus (overdrive), the D-pad's up and down (strum
+// and the menus' cursor) or the sticks. Overdrive can take Minus too (it always has it).
+constexpr uint32_t kCaptureFrets = kSwZL | kSwL | kSwR | kSwZR | kSwA | kSwB | kSwX | kSwY |
+                                   kSwLeft | kSwRight;
+struct Capture {
+  bool active = false;     // waiting for a press
+  bool releasing = false;  // taken: the game sees nothing until all buttons are let go
+  bool started[kMaxUsers] = {};
+  uint32_t last[kMaxUsers] = {};
+  uint64_t start_ns = 0;
+  uint64_t taken_ns = 0;
+  uint32_t allowed = 0;
+  int result = 0;  // 0 waiting, 1 taken, 2 kept
+  uint32_t button = 0;
+};
+Capture g_capture;  // under InputMutex
+
+// While a capture runs: reads this controller's buttons and blanks what the game sees. True if the
+// game must see nothing.
+bool CaptureStep(uint8_t* gamepad, uint32_t slot) {
+  if (!g_capture.active && !g_capture.releasing) return false;
+  const uint32_t sw = SwitchButtonsOf(gamepad);
+  if (g_capture.active && slot < kMaxUsers) {
+    if (!g_capture.started[slot]) {
+      g_capture.started[slot] = true;
+      g_capture.last[slot] = sw;
+    }
+    const uint32_t pressed = sw & ~g_capture.last[slot];
+    g_capture.last[slot] = sw;
+    if (pressed & kSwPlus) {
+      g_capture.result = 2;
+    } else if (pressed & g_capture.allowed) {
+      const uint32_t p = pressed & g_capture.allowed;
+      g_capture.button = p & (~p + 1);  // one button, if several came at once
+      g_capture.result = 1;
+    } else if (NowNs() - g_capture.start_ns > 20000000000ull) {
+      g_capture.result = 2;
+    }
+    if (g_capture.result) {
+      g_capture.active = false;
+      g_capture.releasing = true;
+      g_capture.taken_ns = NowNs();
+    }
+  }
+  if (g_capture.releasing && !g_capture.active) {
+    if (slot < kMaxUsers) g_capture.last[slot] = sw;
+    bool held = false;
+    for (uint32_t k = 0; k < kMaxUsers; ++k) held = held || (g_capture.started[k] && g_capture.last[k]);
+    // A controller that stopped answering does not keep the game waiting.
+    if (!held || NowNs() - g_capture.taken_ns > 2000000000ull) g_capture.releasing = false;
+  }
+  std::fill(gamepad, gamepad + 12, uint8_t(0));
+  return true;
+}
+
+// When each controller last pressed a button (HD Rumble sends a hit to the one that pressed last).
+std::array<std::atomic<uint64_t>, kMaxUsers> g_press_ns{};
+uint32_t g_press_last[kMaxUsers] = {};
+
+void RecordPress(uint32_t slot, const uint8_t* gamepad) {
+  const uint32_t sw = SwitchButtonsOf(gamepad);
+  if (sw & ~g_press_last[slot]) g_press_ns[slot].store(NowNs(), std::memory_order_relaxed);
+  g_press_last[slot] = sw;
+}
+
+constexpr std::pair<std::string_view, uint32_t> kButtonNames[] = {
+    {"ZL", kSwZL}, {"L", kSwL}, {"R", kSwR}, {"ZR", kSwZR}, {"A", kSwA}, {"B", kSwB},
+    {"X", kSwX}, {"Y", kSwY}, {"Left", kSwLeft}, {"Right", kSwRight}, {"Minus", kSwMinus}};
+
+}  // namespace
+
+// The buttons of the current layout for green, red, yellow, blue, orange and overdrive (action
+// 0-5), named as in the tbrb_map_* settings; overdrive "none" is Minus alone.
+std::string TbrbLayoutButton(int action) {
+  static const char* const kTriggers[6] = {"ZL", "L", "R", "ZR", "B", "X"};
+  static const char* const kOriginal[6] = {"A", "B", "Y", "X", "L", "none"};
+  const std::string mode = REXCVAR_GET(tbrb_controls);
+  if (action < 0 || action > 5) return {};
+  if (mode == "original") return kOriginal[action];
+  if (mode == "custom") {
+    switch (action) {
+      case 0: return REXCVAR_GET(tbrb_map_green);
+      case 1: return REXCVAR_GET(tbrb_map_red);
+      case 2: return REXCVAR_GET(tbrb_map_yellow);
+      case 3: return REXCVAR_GET(tbrb_map_blue);
+      case 4: return REXCVAR_GET(tbrb_map_orange);
+      default: return REXCVAR_GET(tbrb_map_overdrive);
+    }
+  }
+  return kTriggers[action];
+}
+
+// The controller that pressed a button most recently, if within `window_ns`; else -1.
+int TbrbRecentPresser(uint64_t window_ns) {
+  const uint64_t now = NowNs();
+  int best = -1;
+  uint64_t best_ns = 0;
+  for (uint32_t k = 0; k < kMaxUsers; ++k) {
+    const uint64_t t = g_press_ns[k].load(std::memory_order_relaxed);
+    if (t && now - t <= window_ns && t > best_ns) {
+      best = int(k);
+      best_ns = t;
+    }
+  }
+  return best;
+}
+
+void TbrbCaptureStart(bool overdrive) {
+  std::lock_guard<std::mutex> guard(InputMutex());
+  g_capture = Capture{};
+  g_capture.active = true;
+  g_capture.allowed = kCaptureFrets | (overdrive ? kSwMinus : 0);
+  g_capture.start_ns = NowNs();
+}
+
+// 0 while waiting; 1 with the button's name once one was pressed; 2 when the current one is kept.
+int TbrbCapturePoll(std::string* button) {
+  std::lock_guard<std::mutex> guard(InputMutex());
+  if (g_capture.result == 1) {
+    for (const auto& [name, bit] : kButtonNames) {
+      if (bit == g_capture.button) *button = name;
+    }
+  }
+  return g_capture.result;
+}
+
+void TbrbLogInstrumentConfig() {
+  SubTypes();
+  CurrentLayout();
+}
+
+// For the heartbeat: pad reads by the game and auto strums since the start.
+void TbrbInputCounts(uint64_t* polls, uint64_t* strums) {
+  *polls = g_polls.load(std::memory_order_relaxed);
+  *strums = g_auto_strums.load(std::memory_order_relaxed);
+}
+
+// For the heartbeat: B presses that became "back" in menus and in a song's pause menu.
+void TbrbBackCounts(uint64_t* menus, uint64_t* pause) {
+  *menus = g_back_menu.load(std::memory_order_relaxed);
+  *pause = g_back_pause.load(std::memory_order_relaxed);
+}
+
+// For the heartbeat: presses and strums per fret button since the start (ZL, L, R, ZR, B).
+void TbrbFretCounts(uint64_t presses[5], uint64_t strums[5]) {
+  for (int f = 0; f < 5; ++f) {
+    presses[f] = g_fret_presses[f].load(std::memory_order_relaxed);
+    strums[f] = g_fret_strums[f].load(std::memory_order_relaxed);
+  }
+}
+
+#if defined(TBRB_PC_TEST)
+// PC test build only: player 1 is a pad whose buttons are read from the file named by
+// TBRB_TEST_PAD (Switch button names separated by spaces, e.g. "ZL R" or "B"; empty = nothing held).
+// It is filled in the way the SDK fills a Switch pad (each Switch button gives the Xbox button with
+// its letter, ZL and ZR the triggers), so ApplyGuitar and the B-as-back logic run unchanged.
+namespace {
+const char* TestPadPath() {
+  static const char* path = std::getenv("TBRB_TEST_PAD");
+  return path;
+}
+// Guest memory copies on request: each line of $TBRB_DUMP_DIR/dumpmem.req is "ADDRESS SIZE NAME"
+// (hex physical address, hex size); the bytes go to $TBRB_DUMP_DIR/NAME.bin. Used to read the
+// SDK's own resolve results (with resolve readback on) next to the native renderer's dumps.
+void TestDumpGuestMemory(const uint8_t* base) {
+  static uint64_t check_ns = 0;
+  const uint64_t now = NowNs();
+  if (now - check_ns < 250000000ull) return;
+  check_ns = now;
+  static const char* dir = std::getenv("TBRB_DUMP_DIR");
+  if (!dir) return;
+  const std::string request = std::string(dir) + "/dumpmem.req";
+  FILE* f = std::fopen(request.c_str(), "r");
+  if (!f) return;
+  char line[256];
+  while (std::fgets(line, sizeof(line), f)) {
+    unsigned address = 0, size = 0;
+    char name[128] = {};
+    if (std::sscanf(line, "%x %x %127s", &address, &size, name) != 3) continue;
+    if (address >= 0x20000000u || size > 0x2000000u) continue;
+    const std::string out_name = std::string(dir) + "/" + name + ".bin";
+    if (FILE* out = std::fopen(out_name.c_str(), "wb")) {
+      std::fwrite(base + 0xA0000000ull + address, 1, size, out);
+      std::fclose(out);
+      REXLOG_INFO("test dump: {:08X} +{:X} -> {}", address, size, out_name);
+    }
+  }
+  std::fclose(f);
+  std::remove(request.c_str());
+}
+
+uint16_t TestPadXbox(uint8_t* lt, uint8_t* rt) {
+  static uint64_t read_ns = 0;
+  static uint16_t buttons = 0;
+  static uint8_t ltv = 0, rtv = 0;
+  const uint64_t now = NowNs();
+  if (now - read_ns > 4000000ull) {
+    read_ns = now;
+    uint16_t b = 0;
+    uint8_t l = 0, r = 0;
+    if (FILE* f = std::fopen(TestPadPath(), "r")) {
+      char text[256] = {};
+      const size_t n = std::fread(text, 1, sizeof(text) - 1, f);
+      std::fclose(f);
+      std::string_view rest(text, n);
+      while (!rest.empty()) {
+        const size_t sp = rest.find_first_of(" \n\t");
+        const std::string_view name = rest.substr(0, sp);
+        rest = sp == std::string_view::npos ? std::string_view{} : rest.substr(sp + 1);
+        if (name == "A") b |= kA;
+        else if (name == "B") b |= kB;
+        else if (name == "X") b |= kX;
+        else if (name == "Y") b |= kY;
+        else if (name == "L") b |= kLeftShoulder;
+        else if (name == "R") b |= kRightShoulder;
+        else if (name == "ZL") l = 255;
+        else if (name == "ZR") r = 255;
+        else if (name == "Plus") b |= kStart;
+        else if (name == "Minus") b |= kBack;
+        else if (name == "Up") b |= kDpadUp;
+        else if (name == "Down") b |= kDpadDown;
+        else if (name == "Left") b |= kDpadLeft;
+        else if (name == "Right") b |= kDpadRight;
+      }
+    }
+    if (b != buttons || l != ltv || r != rtv) {
+      REXLOG_INFO("test pad: buttons {:04X} triggers {} {}", b, l, r);
+    }
+    buttons = b;
+    ltv = l;
+    rtv = r;
+  }
+  *lt = ltv;
+  *rt = rtv;
+  return buttons;
+}
+}  // namespace
+#endif
+
+// r3 = user index, r4 = flags, r5 = X_INPUT_STATE* (packet number, then X_INPUT_GAMEPAD)
+REX_EXTERN(__wrap___imp__XamInputGetState) {
+  const uint32_t user_index = ctx.r3.u32;
+  const uint32_t state_ptr = ctx.r5.u32;
+  std::lock_guard<std::mutex> guard(InputMutex());
+  __real___imp__XamInputGetState(ctx, base);
+#if defined(TBRB_PC_TEST)
+  if (TestPadPath() && state_ptr != 0 && ((user_index & 0xFF) == 0 || (user_index & 0xFF) == kUserIndexAny)) {
+    uint8_t* st = base + state_ptr;
+    std::fill(st + 4, st + 16, uint8_t(0));
+    uint8_t lt = 0, rt = 0;
+    TestDumpGuestMemory(base);
+    const uint16_t b = TestPadXbox(&lt, &rt);
+    st[4] = uint8_t(b >> 8);
+    st[5] = uint8_t(b);
+    st[6] = lt;
+    st[7] = rt;
+    ctx.r3.u64 = 0;
+  }
+#endif
+  g_polls.fetch_add(1, std::memory_order_relaxed);
+  if (ctx.r3.u32 != 0 || state_ptr == 0) return;
+  const uint32_t slot = (user_index & 0xFF) == kUserIndexAny ? 0 : user_index;
+  if (slot >= kMaxUsers) return;
+  RecordPress(slot, base + state_ptr + 4);
+  if (CaptureStep(base + state_ptr + 4, slot)) return;
+  const uint8_t sub_type = SubTypes()[slot];
+  if (sub_type != 0x06 && sub_type != 0x0B) return;  // guitar or bass
+  ApplyGuitar(base + state_ptr + 4, slot);
+  // The SDK only changes dwPacketNumber when the Switch buttons change, and the game ignores a read
+  // whose packet number did not change. The auto strum turns the strum on and off between button
+  // changes, so in 0.0.10 (strum 25 ms after the press) the game almost never saw it; in 0.0.9 it
+  // only did because it came on the same read as the press. As the PC port of this game does, every
+  // rewritten read gets a new packet number.
+  static uint32_t packet = 0;
+  const uint32_t number = ++packet;
+  uint8_t* p = base + state_ptr;
+  p[0] = uint8_t(number >> 24);
+  p[1] = uint8_t(number >> 16);
+  p[2] = uint8_t(number >> 8);
+  p[3] = uint8_t(number);
+}
+
+REX_EXTERN(__wrap___imp__XamInputSetState) {
+  std::lock_guard<std::mutex> guard(InputMutex());
+  __real___imp__XamInputSetState(ctx, base);
+}
+
+// r3 = user index, r4 = flags, r5 = X_INPUT_CAPABILITIES*
+REX_EXTERN(__wrap___imp__XamInputGetCapabilities) {
+  const uint32_t user_index = ctx.r3.u32;
+  const uint32_t caps_ptr = ctx.r5.u32;
+  const auto& sub_types = SubTypes();
+  {
+    std::lock_guard<std::mutex> guard(InputMutex());
+    __real___imp__XamInputGetCapabilities(ctx, base);
+  }
+#if defined(TBRB_PC_TEST)
+  if (TestPadPath() && caps_ptr != 0 && (user_index == 0 || user_index == kUserIndexAny)) {
+    std::fill(base + caps_ptr, base + caps_ptr + 20, uint8_t(0));
+    base[caps_ptr] = 1;      // XINPUT_DEVTYPE_GAMEPAD
+    base[caps_ptr + 1] = 1;  // gamepad, rewritten below
+    ctx.r3.u64 = 0;
+  }
+#endif
+  if (ctx.r3.u32 != 0 || caps_ptr == 0) return;  // not connected, or nothing to rewrite
+  const uint32_t slot = user_index == kUserIndexAny ? 0 : user_index;
+  if (slot >= kMaxUsers) return;
+  if (sub_types[slot] != kKeep) base[caps_ptr + 1] = sub_types[slot];  // SubType, one byte
+}

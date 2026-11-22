@@ -1,0 +1,11 @@
+Put your own The Beatles: Rock Band (Xbox 360) here, in one of these forms:
+  - the extracted files: default.xex and the gen folder;
+  - a disc image: .iso (or split: .iso.001, .iso.002, ...);
+  - a Games on Demand package: its 454108B1 folder.
+Nothing from the game is included with the port.
+
+Pon aquí tu propio The Beatles: Rock Band (Xbox 360), de una de estas formas:
+  - los archivos extraídos: default.xex y la carpeta gen;
+  - una imagen de disco: .iso (o dividida: .iso.001, .iso.002, ...);
+  - un paquete Games on Demand: su carpeta 454108B1.
+El port no incluye nada del juego.

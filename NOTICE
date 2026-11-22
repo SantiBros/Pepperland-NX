@@ -1,0 +1,54 @@
+Pepperland: The Beatles: Rock Band (Xbox 360) for Nintendo Switch - unofficial homebrew port,
+version 1.0.0
+
+This repository contains no game content. The NRO built from it contains a translation of the
+player's own default.xex and is for that player's personal use only: it must not be published.
+
+Third-party code in this repository (GPL-3.0-or-later, see LICENSE):
+  src/native/, src/frame_cap.h, src/guest_pacing_stats.h, src/frame_stats.h, src/dump_gate.h,
+  src/switch_apm.h, src/switch_apm_config.h, cmake/switch-rexglue-gcc.cmake
+    from gh3-nx (guillermedev75/gh3-nx), which took them from project8-sw (R-drg/project8-sw,
+    commit 3393f26), which adapted the native renderer from nfsmw-nx (StevensND/nfsmw-nx).
+    Parts of the renderer port the Vulkan backend of the ReXGlue SDK (BSD-3-Clause), derived
+    from Xenia (BSD-3-Clause). Changes here: gh3_/GH3 names became tbrb_/TBRB.
+
+Taken from other GPL-3.0 Xbox 360 Switch ports (0.0.7-0.0.8):
+  src/native/native_textures.cpp: the per-frame upload of linear 8-bit video planes, from F.E.A.R. NX
+    (infriker/fear-nx, src/native/native_textures.cpp).
+  patches/0003 (audio queue refill, audio_switch_recuperar): from NFS Carbon NX
+    (zofo007/NFS-Carbon-NX, patches/horizon-sdk.patch).
+  patches/0004 (guest spinlock sleeps after 64 tries): from nfscarbon-nx (Kaays/nfscarbon-nx,
+    sdk/src/kernel/xboxkrnl/xboxkrnl_threading.cpp).
+  tools/patch_generated.py, the ARM fences for PowerPC barriers: the approach and fence choices of
+    Max Payne 3 NX (VasilkovND/mp3-nx, mp3/tools/patch_barriers.py).
+  src/native/tbrb_native_system.cpp, the PWL gamma ramp chosen by DC_LUTA_CONTROL: after Max Payne 3
+    NX (mp3/src/mp3_gpu.cpp, GammaRampWrite).
+  src/tbrb_spin.cpp follows the GPU-wait yield of gh3-nx (src/guest_waits.h) and Gears of War 2 NX
+    (VasilkovND/gears2-nx, gow2/src/gow2_perf_hooks.cpp).
+
+From the PC port of this game (mercurialw0rld/thebeatlesrockband-pcport, same default.xex), facts
+and approach, no code copied: src/tbrb_audio_threads.cpp raises the music refill and audio render
+threads (its refill_trace.cpp and audio_pacing.cpp, sub_824D7B10 and sub_82648278); the guitar's
+whammy axis resting at -32768 (its physical_input.cpp); src/tbrb_job_barrier.cpp replaces the
+worker barrier sub_82646F68, which that port also found could lose an arrival (its audio_timing.cpp
+and audio_barrier_wait.h); the replacement here is written separately.
+src/native/shaders/apply_gamma_sharpen.cs.glsl uses the no-scaling form of AMD FidelityFX CAS
+(MIT), written here from its published algorithm.
+
+Linked into the NRO:
+  ReXGlue SDK v0.10.0 (BSD-3-Clause, includes Xenia) with the project8-sw patch series (16 patches)
+  and gh3-nx's two local patches; its third-party libraries (FFmpeg and libmspack LGPL-2.1,
+  glslang, SPIRV-Tools, fmt, spdlog, imgui, xxHash and others, each under its own license).
+  Mesa NVK from mesa-switch (danfromtico/mesa-switch d4a00ea0ab3, MIT) with the project8-sw and
+  gh3-nx patches. libnx (ISC). newlib, libstdc++ and libgcc from a devkitA64-equivalent GCC 16.1.
+  zlib, zstd, expat.
+
+Facts used, no code taken: the function list in config/tbrb_manifest.toml and the behaviour of the
+network and input imports come from the Linux port of this game (pedrohenrique505/
+magical-mystery-recomp) and the PC port (mercurialw0rld/thebeatlesrockband-pcport).
+
+The Beatles: Rock Band and related marks belong to their owners (Harmonix, MTV Games, Apple Corps),
+who have no relation to this project.
+
+Fonts used to draw the port's icons and banner (tools/art/fonts/, SIL Open Font License 1.1, the
+license texts next to them): Shrikhand by Jonny Pinhorn, Monoton by Vernon Adams.

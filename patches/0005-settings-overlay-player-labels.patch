@@ -1,0 +1,50 @@
+diff --git a/src/ui/overlay/settings_overlay.cpp b/src/ui/overlay/settings_overlay.cpp
+index 4ede1074..0317e29b 100644
+--- a/src/ui/overlay/settings_overlay.cpp
++++ b/src/ui/overlay/settings_overlay.cpp
+@@ -407,9 +407,17 @@ void SettingsDialog::OnDraw(ImGuiIO& /*io*/) {
+       ImGui::PopID();
+       continue;
+     } else {
+-      // Non-keybind CVARs: colored label on left, value widget on right
++      // Non-keybind CVARs: colored label on left, value widget on right. A description written
++      // "Label|explanation" shows the label here and the explanation (with the name) on hover,
++      // for settings meant for players rather than developers.
++      const size_t bar = entry.description.find('|');
++      const std::string label =
++          bar == std::string::npos ? entry.name : entry.description.substr(0, bar);
++      const std::string explanation =
++          bar == std::string::npos ? entry.description
++                                   : entry.description.substr(bar + 1) + "\n(" + entry.name + ")";
+       ImGui::TextColored(LifecycleColor(entry.lifecycle, imgui_drawer()->style().settings), "%-20s",
+-                         entry.name.c_str());
++                         label.c_str());
+       if (ImGui::IsItemHovered()) {
+         const char* lifecycle_label = "";
+         switch (entry.lifecycle) {
+@@ -423,8 +431,8 @@ void SettingsDialog::OnDraw(ImGuiIO& /*io*/) {
+             lifecycle_label = "Read-only - set at initialization only";
+             break;
+         }
+-        if (!entry.description.empty()) {
+-          ImGui::SetTooltip("%s\n[%s]", entry.description.c_str(), lifecycle_label);
++        if (!explanation.empty()) {
++          ImGui::SetTooltip("%s\n[%s]", explanation.c_str(), lifecycle_label);
+         } else {
+           ImGui::SetTooltip("[%s]", lifecycle_label);
+         }
+@@ -491,6 +499,14 @@ void SettingsDialog::OnDraw(ImGuiIO& /*io*/) {
+           rex::cvar::SetFlagByName(entry.name, buf);
+         }
+       }
++      // Player-facing settings: the explanation under the row too, since a touch screen has no
++      // hover to show the tooltip.
++      if (bar != std::string::npos) {
++        ImGui::PushTextWrapPos(0.0f);
++        ImGui::TextDisabled("%s", entry.description.substr(bar + 1).c_str());
++        ImGui::PopTextWrapPos();
++        ImGui::Spacing();
++      }
+     }
+ 
+     if (read_only)

@@ -1,0 +1,237 @@
+# Settings of Pepperland, The Beatles: Rock Band (Xbox 360) for Nintendo Switch. This file sits next
+# to tbrb.nro. The game itself goes in game/, next to this file, from your own disc: the extracted
+# files, a disc image (.iso, also split as .iso.001, .iso.002, ...) or a Games on Demand folder.
+
+# "xenos": the SDK's emulated Xbox 360 GPU. The picture is the one the PC ports of this game use,
+#          but other Xbox 360 ports measured it at a few frames per second on a Switch.
+# "native": the native Vulkan renderer (src/native/), the one this port is tested with.
+tbrb_renderer = "native"
+
+# Instrument of each controller, per player: guitar, bass, drums, or gamepad (vocalist; needs a
+# microphone, which is not supported yet). Example: "guitar,drums".
+tbrb_instruments = "guitar"
+
+# Guitar and bass buttons. "triggers": frets on the shoulder buttons and B, as Guitar Hero with a pad
+# on the PS2 and the Guitar Hero III Switch port:
+#   ZL green, L red, R yellow, ZR blue, B orange, D-pad up/down strums,
+#   X or Minus overdrive, Plus start/pause, right stick whammy,
+#   A also acts as green (accept in menus) and Y as red (back in menus).
+# "original": the Switch letters as the Xbox ones (A green, B red, Y yellow, X blue, L orange).
+# "custom": the buttons below, chosen in the game's SETTINGS > CONTROLS > BUTTON MAPPING by
+#   pressing them (or written here). Fret buttons: ZL, L, R, ZR, A, B, X, Y, Left, Right (D-pad);
+#   overdrive also "none" (Minus alone; Minus is always overdrive). With "custom", A selects and B
+#   goes back in menus whatever frets they are, and A and Y, if no fret uses them, are green and red.
+# All of these are in the settings menu too: Minus+Plus+D-pad right, then TBRB.
+tbrb_controls = "triggers"
+tbrb_map_green = "ZL"
+tbrb_map_red = "L"
+tbrb_map_yellow = "R"
+tbrb_map_blue = "ZR"
+tbrb_map_orange = "B"
+tbrb_map_overdrive = "X"
+
+# HD Rumble when you play: a light tick for a note hit, a duller double buzz for a wrong press (a
+# strum where no note is near vibrates too, a little softer). Joy-Con and Pro Controller only: a
+# Switch Lite's own controls have no rumble. Strength in percent, 20 to 100 (40 is light). Both are
+# in SETTINGS > CONTROLS too.
+tbrb_rumble = true
+tbrb_rumble_strength = 40
+# Pressing a fret button (ZL, L, R, ZR, B) also strums, so the note counts without the D-pad, as
+# Guitar Hero on the PS2 with a pad. In menus that strum moves the cursor down: use A, Y and the
+# D-pad there. false: hold the frets and strum with D-pad up/down, as on the guitar.
+tbrb_auto_strum = true
+# How long a fret press waits for the other frets of a chord before strumming, in ms. The frets are
+# shown to the game together with their strum. 40 since 0.0.15 (25 before: two triggers pressed
+# "together" are often 25-50 ms apart, and the second one came after the strum). Every note is then
+# 40 ms later than the press: if notes feel late, use the game's calibration. Since 0.0.15 a fret
+# button of the note before still held above the new note (R still down when L is pressed, going
+# from yellow to red) waits up to one more window to be let go, as Rock Band would count the higher
+# fret and miss the note; still down after that, it is taken as meant (a chord kept from before).
+tbrb_chord_window_ms = 40
+
+# SETTINGS in the game's main menu (after OPTIONS): frame rate, 3D resolution, brightness, volume,
+# language, player name and CONTROLS (layout, button mapping, auto strum). Its choices are saved in
+# this file, changing only their own lines. false: no Settings entry (everything stays in the
+# L + R + right settings).
+tbrb_settings_menu = true
+
+# The game's own volume, apart from the console's, in percent: 100 is the game's full level (its
+# loudest songs already reach the top, so it does not go higher). Lower values follow a curve that
+# sounds even: 70 is about -6 dB, 40 about -16 dB. Also in SETTINGS > VOLUME.
+tbrb_volume = 100
+
+# The game's menus without its online features (Xbox LIVE modes, Leaderboards, the Music Store,
+# party options, download counts, online tips, the chat callout on the vocals intro), with the
+# remaining entries closed up. false: the menus as on the disc (their online entries do not work).
+# Applies at the next start.
+tbrb_offline_menus = true
+
+# Language of the game's text and menus: "auto" (the Switch's system language when the game has it,
+# otherwise English), "english", "french", "german", "spanish" or "italian". Applies at the next start.
+tbrb_language = "auto"
+# The name the game shows for the player. Empty: the nickname of the Switch user who started the
+# game. Xbox 360 names allow letters, digits and spaces up to 15 characters; accents are simplified
+# and other characters left out. Saves do not depend on it.
+tbrb_player_name = ""
+# While an overlay is open (debug, settings, console) the picture is painted from the UI thread, and
+# 0.0.12 painted it 55-120 times a second, each a full-screen draw on the GPU the game uses: at most
+# one paint per display refresh since 0.0.13.
+switch_ui_paint_interval_ms = 16
+# Overlays: L+R or Minus+Plus held with a D-pad direction (up: frame rate and debug, right: settings,
+# down: console, left: achievements), as in the other Xbox 360 ports. With fret buttons strumming
+# the D-pad is not used in songs, so a red+yellow chord does not open them.
+input_menu_shortcuts = "both"
+
+# The log goes to logs/ next to the NRO. Lines are written to the card in batches; warnings and errors
+# at once. Until 0.0.9 every line was written at once, and in songs the card writes held up the
+# graphics thread (2-5% of its time, some frames by hundreds of ms).
+log_level = "info"
+log_flush_level = "warning"
+# And everything every 3 s (0.0.24): a game closed while frozen used to lose its last lines, the
+# ones that say why.
+log_flush_interval = 3
+# Since 0.0.26 the log is written by a thread of its own: the game's threads and the renderer only
+# queue a line. Until then the thread that logged wrote it (and a flush held the file's lock), so it
+# waited whenever the card was busy: at the start of a song in 0.0.24, lines of one report came out
+# hundreds of ms apart. A full queue drops its oldest lines instead of making anyone wait.
+log_async = true
+
+# With an overlay open (debug window, settings), draw the screen once per game frame instead of on
+# a 16 ms timer (which beats against the 60 Hz display: a small regular stutter). Off since 0.0.24:
+# 0.0.22 and 0.0.23 (which drew that way) stayed on the shader window at start on the console.
+switch_ui_paint_per_game_frame = false
+# The SDK profiler's stack sampling (logs/rex/perfil_pilas.flag) pauses every thread of the game once
+# per millisecond; the port deletes that file at start unless this is true.
+tbrb_stack_sampling = false
+
+# Diagnostics for the test builds: lists the files the game opens and writes a progress line every
+# five seconds (game frames, files opened, guest memory).
+tbrb_diagnostics = true
+
+# How guest memory is committed on the Switch. "physical" fixes the crash of the first test.
+# Only for comparing on a console: "off" is what 0.0.1 did, "all" is what 0.0.2 did.
+tbrb_commit_blocks = "physical"
+
+# Emulated-GPU settings this game needs, the ones its Linux port runs with.
+render_target_path_vulkan = "fbo"
+execute_unclipped_draw_vs_on_cpu = true
+
+# Test setting since 0.0.3: do not reuse translated shaders saved by an earlier run (the first test
+# ended in a forced restart, which can leave those files damaged). Slower start; to be removed.
+store_shaders = false
+
+# The emulated GPU normally watches the game's memory for changes by unmapping it, and on the Switch
+# every read of such memory by the game then has to be emulated: measured at 125,000 emulated reads
+# per second on this game, which used up its whole main thread. Checking the memory by content hash
+# once per frame removes those faults (the same setting the Switch base of the GH3 port ships with).
+gpu_page_hash_validation = true
+gpu_page_hash_backoff = true
+# Shader cost (0.0.21): compile each pipeline for the bound textures' sign/gamma instead of
+# choosing at run time in every texture fetch, and let pixel shaders sample with the hardware's
+# own LOD where the whole quad runs the fetch. About half the instructions of the pixel shaders
+# on the Switch's compiler (NAK, Maxwell).
+gpu_specialize_texture_signs = true
+gpu_implicit_lod_sampling = true
+# The renderer computes each texture's reciprocal size, LOD bias and exponent bias once per
+# draw, instead of every texture fetch unpacking them from the fetch constant.
+gpu_texture_fetch_params = true
+
+# Native renderer settings, mostly the values the Guitar Hero III Switch port ships with. The two
+# that skip shadow and bloom passes are left off: they were tuned on that game, not on this one.
+# The two shader optimisers are off: on this game they used most of a CPU core during songs.
+vulkan_allow_present_mode_immediate = true
+tbrb_native_msaa = false
+# The game's multisampled surfaces drawn as their samples (true) or one sample per pixel (false).
+# 0.0.9 tried false: the GPU profile showed the venue itself is drawn at 1x anyway (no saving there),
+# the 4x surfaces of the live venues then had to be copied into the 1x ones every frame (3-5 ms) and
+# the Cavern and Shea Stadium came out washed yellow. Back to true.
+tbrb_native_msaa_as_samples = true
+# Texture filtering at a slant: 4 keeps the far end of the note highway and the floor sharper than
+# the 2 of 0.0.6, at a small GPU cost.
+tbrb_native_max_anisotropy = 4
+tbrb_native_depth24 = true
+tbrb_frame_vblanks_handheld = 2
+tbrb_frame_vblanks_docked = 1
+tbrb_pace_before_present = true
+tbrb_native_record_thread = true
+tbrb_native_zcull = false
+tbrb_native_spirv_opt = false
+tbrb_native_shader_simplify = false
+
+# Clocks: the port does not change them (0.0.25; 0.0.12-0.0.24 had an automatic overclock, CPU
+# 1785 MHz and GPU 768 MHz). To run faster, set them with a clock tool (sys-clk, hoc-clk).
+# In handheld the port asks the system for its own 460.8 MHz GPU mode, one Nintendo lets games use
+# (not an overclock); left alone when a clock tool already runs the GPU at 460.8 MHz or more.
+tbrb_switch_gpu_boost = true
+# The SDK's own GPU mode request is off: the line above handles the GPU.
+switch_gpu_mhz = 0
+# GPU submissions recorded ahead of the GPU: 2 since 0.0.11 (4 before). When the GPU is the limit,
+# as in the songs, each one ahead is more delay between a press and the picture.
+tbrb_native_submissions_in_flight = 2
+
+# The game busy-waits for the GPU and for its own worker threads, which costs nothing on the Xbox
+# 360's six hardware threads but kept whole cores busy on the Switch's three, starving the threads
+# it waited for and the audio. true lets other threads run during those waits (new in 0.0.7);
+# false spins like 0.0.6 did.
+tbrb_spin_yield = true
+tbrb_spin_sleep_us = 50
+# Since 0.0.27 the game's wait for the GPU sleeps until the GPU reports progress (at most 2 ms at a
+# time) instead of checking over and over. false: the busy-wait above, as until 0.0.26.
+tbrb_gpu_wait_sleeps = true
+
+# Audio: extra blocks asked of the game after the sound queue ran low (from the NFS Carbon Switch
+# port). Off in 0.0.9: the PC port of this game found that its music plays from a small looping
+# buffer that must not be rendered twice in a row, and 0.0.8 never ran short of audio (0 requests
+# without data) once the busy-waits were fixed.
+audio_switch_recuperar = 0
+
+# Picture (also in the settings menu, TBRB > Picture, applied at once):
+# gamma after the game's own (1.0 = as the game outputs it; the game was made for TVs, which show it
+# darker than the Switch screen), colour saturation (1.0 = as the game) and contrast-adaptive
+# sharpening (0 = off, 1 = strongest).
+tbrb_display_gamma = 1.15
+tbrb_display_saturation = 1.15
+tbrb_display_sharpness = 0.4
+
+# New shaders are compiled on background threads, and what needs them is skipped meanwhile. In 0.0.8
+# they were compiled on the spot: the first time a song's venue changed, the game froze for up to
+# 5.6 s and the music repeated. The background threads starved in 0.0.5, when the game's busy-waits
+# kept every core taken; since 0.0.7 the game leaves most of the CPU free, and the threads now run
+# at the game's own priority. Compiled shaders are saved to the SD card, so later runs start with them.
+tbrb_native_async_pipelines = true
+
+# GPU time per render pass in the log, measured on one frame in 16: on again in 0.0.15 to see which
+# passes take the GPU in the song list, the pause menu and the Dreamscapes (GPU at 100% there).
+tbrb_native_gpu_profile = true
+# Precompile shaders before the game starts (Settings > TBRB > Performance): every shader the game
+# has used before, saved on the SD card, is compiled before the game's first frame, with a window
+# showing "N of M ready" and then "Shaders ready". The list is not tied to the port's version, so
+# it carries over to every later build. false: they are compiled in the background during the
+# logos and the title instead.
+tbrb_precompile_shaders = true
+# The old name of the same switch (0.0.15-0.0.17; false also precompiles).
+tbrb_native_pipeline_prewarm_incremental = true
+# 3D resolution: below 1.0 the venue is drawn smaller and scaled up with FSR 1 (the notes and HUD
+# stay at full resolution). 0.85 is about a quarter less GPU work on the scene, a little softer.
+# With the dynamic resolution on, this is the most it uses.
+tbrb_native_scene_scale = 1.0
+tbrb_native_scene_upscale = "fsr1"
+# Dynamic 3D resolution (new in 0.0.19, Settings > TBRB > Performance): while the GPU cannot keep the
+# frame rate (frames late, the renderer waited for the GPU, and the GPU is busy at least 3/4 of the
+# frame), the venue is drawn at a lower resolution, down to 0.65 of the line above in steps of 0.05,
+# and goes back up after 3 s without a late frame when the GPU time per frame says the next step
+# fits. The notes and the HUD stay at full resolution. Since 0.0.22 a frame that is late for another
+# reason no longer lowers it: on 0.0.21 the GPU was busy 11-14 ms of a 33 ms frame in songs and the
+# resolution went up and down all song long for nothing. Off: the line above all the time.
+tbrb_native_scene_dynamic = true
+
+
+# The game redraws the stage and the band every other frame (it was made for 60 frames a second,
+# so here they changed 15 times a second and looked slow). true: every frame while the frame rate
+# holds, the game's own rhythm for a while when the last second ran below about 28.6 frames a second
+# (tbrb_full_rate_venue_late_ms, 35 ms on average; single slow frames no longer count since 0.0.22).
+# false: always the game's rhythm.
+tbrb_full_rate_venue = true
+# B is "back" (the red fret) in menus and in a song's pause menu (opened with +); while a song is
+# played it is the orange fret. Y still goes back too.
+tbrb_menu_back_b = true
