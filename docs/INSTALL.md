@@ -1,4 +1,4 @@
-# Pepperland: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.0.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.0.0
 
 English below, español más abajo.
 
@@ -443,7 +443,7 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ---
 
-# Pepperland: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.0.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.0.0
 
 ## Cambios en la 1.0.0
 

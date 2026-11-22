@@ -3,24 +3,25 @@
 [![English](https://img.shields.io/badge/lang-English-26163f?style=for-the-badge)](README.md)
 [![Español](https://img.shields.io/badge/idioma-Espa%C3%B1ol-f57c1f?style=for-the-badge)](README.es.md)
 
-<img src="docs/images/banner.jpg" alt="Pepperland, un port homebrew no oficial para Nintendo Switch" width="100%">
+<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band en Nintendo Switch, sobre una captura real del port tocando una canción en una Switch Lite" width="100%">
 
-# Pepperland
+# Pepperland NX
 
-**The Beatles: Rock Band (Xbox 360) en Nintendo Switch: un port homebrew no oficial.**<br>
-El propio código del juego, traducido de antemano para el procesador de la Switch, con sus gráficos dibujados por
-un renderizador Vulkan nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navegador (también
-en el teléfono) y a tocar.
+### The Beatles: Rock Band para Nintendo Switch
+
+**Pepperland NX es un port no oficial para Nintendo Switch de *The Beatles: Rock Band*, el juego musical de Harmonix de 2009, hecho a partir de su versión de Xbox 360.**<br>
+El propio código del juego, traducido de antemano para el procesador de la Switch y dibujado por un renderizador Vulkan
+nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navegador (también en el teléfono) y a tocar.
 
 [![Última versión](https://img.shields.io/github/v/release/SantiBros/Pepperland-NX?style=for-the-badge&label=descargar&color=f57c1f&logo=github&logoColor=white)](../../releases)
 [![Descargas](https://img.shields.io/github/downloads/SantiBros/Pepperland-NX/total?style=for-the-badge&label=descargas&color=26163f)](../../releases)
 ![Homebrew de Nintendo Switch](https://img.shields.io/badge/Nintendo%20Switch-homebrew-26163f?style=for-the-badge)
-![Xbox 360](https://img.shields.io/badge/de-Xbox%20360-26163f?style=for-the-badge)
+![The Beatles: Rock Band, Xbox 360](https://img.shields.io/badge/juego-The%20Beatles%3A%20Rock%20Band%20(Xbox%20360)-26163f?style=for-the-badge)
 ![Atmosphère](https://img.shields.io/badge/CFW-Atmosph%C3%A8re-26163f?style=for-the-badge)
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-26163f?style=for-the-badge)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-apoya%20el%20port-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/santibros)
 
-**[⬇ Página del instalador](https://santibros.github.io/Pepperland-NX/)** · [Instalación](#instalación) · [Controles](#controles) · [Ajustes](#ajustes) · [Relojes](#relojes) · [Estado](#estado) · [Preguntas frecuentes](#preguntas-frecuentes) · [Cambios](CHANGELOG.md) · [Compilar](docs/BUILDING.md)
+**[⬇ Página del instalador](https://santibros.github.io/Pepperland-NX/)** · [Qué es](#qué-es) · [Míralo funcionando](#míralo-funcionando) · [Instalación](#instalación) · [Controles](#controles) · [Ajustes](#ajustes) · [Relojes](#relojes) · [Preguntas frecuentes](#preguntas-frecuentes) · [Créditos](#créditos) · [Cambios](CHANGELOG.md)
 
 </div>
 
@@ -31,27 +32,62 @@ en el teléfono) y a tocar.
 > en tu navegador, o compilándolo tú a partir de tu juego en un ordenador. Por favor, no pidas archivos del juego en
 > los issues y nunca los subas a ningún sitio, ni tampoco el `.nro` desbloqueado: contiene código hecho a partir del
 > juego.
->
-> Este port es solo para la **versión de Xbox 360**, la edición World (inglés, francés, alemán, español e italiano).
-> Las versiones de PlayStation 3 y Wii son programas distintos y no funcionan.
+
+## Qué es
+
+| | |
+|---|---|
+| **El juego** | *The Beatles: Rock Band* (Harmonix, MTV Games, 2009), el Rock Band hecho con la música de la banda |
+| **La versión de la que sale** | La de **Xbox 360**, *The Beatles: Rock Band (World)* en inglés, francés, alemán, español e italiano |
+| **Dónde funciona** | En una **Nintendo Switch** con firmware personalizado (Atmosphère), como homebrew desde el Homebrew Menu |
+| **Cómo** | El código PowerPC del juego se traduce a ARM64 de antemano con el [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) y se compila para la Switch; sus gráficos pasan por un renderizador Vulkan nativo sobre el driver NVK de Mesa. No se emula nada mientras se juega |
+| **Qué necesitas** | Tu propia copia del juego: el port se desbloquea con ella y lee de ella las canciones, los escenarios y el arte |
+| **Qué no es** | No es una versión oficial, no tiene relación con Harmonix, MTV Games, Apple Corps, Microsoft ni Nintendo, y no está hecho a partir de las versiones de PlayStation 3 o Wii, que no funcionan con él |
+
+## Míralo funcionando
+
+<p align="center">
+  <img src="docs/images/clips/stage.webp" alt="Ocho segundos de una canción en guitarra: la banda toca en el escenario de un club pequeño mientras las notas bajan por la autopista y se aciertan" width="720">
+</p>
+<p align="center"><sub>Ocho segundos de una canción en guitarra, capturados en una Switch Lite (sin sonido; <a href="docs/images/clips/stage.mp4">MP4</a>)</sub></p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/stage.jpg" alt="La banda en el escenario de un club pequeño con una pared de ladrillo, detrás de la autopista de notas de la guitarra"></td>
+    <td width="50%"><img src="docs/images/screenshots/closeup.jpg" alt="Una cámara cercana a tres miembros de la banda mientras bajan acordes por la autopista"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>En el escenario de un club, a 30 fotogramas por segundo</sub></td>
+    <td align="center"><sub>Cámaras cercanas y acordes</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/microphone.jpg" alt="Un cantante con guitarra ante el micrófono en un local de ladrillo con poca luz"></td>
+    <td width="50%"><img src="docs/images/screenshots/lights.jpg" alt="La banda delante de una pared de luces de escenario, una nota acertada con chispas"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>La iluminación y las sombras de los escenarios</sub></td>
+    <td align="center"><sub>Una pared de luces de escenario</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port. El recuadro pequeño de arriba a la izquierda es el contador de fotogramas del port.</sub></p>
 
 ## Características
 
-- **El código real del juego, no un emulador.** Su código PowerPC se traduce a ARM64 de antemano con el
-  [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) y se compila para la Switch; sus gráficos pasan por un
-  renderizador Vulkan nativo sobre el driver NVK de Mesa.
+- **El código real del juego, no un emulador**, traducido a ARM64, compilado para la Switch y dibujado por su GPU con
+  un renderizador Vulkan nativo.
 - **Guitarra y bajo con el mando.** Los trastes en los botones superiores y B, Rasgueo automático (pulsa un traste a
   tiempo y la nota suena), palanca de trémolo en el stick derecho, o rasguea tú con la cruceta.
-- **Tus propios botones.** En el propio menú del juego, elige un traste (o el Overdrive) y pulsa el botón que
-  quieras para él: botones frontales, superiores, gatillos o los lados de la cruceta.
-- **HD Rumble.** Un toque suave al acertar una nota y una vibración doble más sorda al fallar, sutil por defecto,
-  con su intensidad del 20 % al 100 % o apagada. En los Joy-Con y el Pro Controller.
+- **Tus propios botones.** En el propio menú del juego, elige un traste (o el Overdrive) y pulsa el botón que quieras
+  para él: botones frontales, superiores, gatillos o los lados de la cruceta.
+- **HD Rumble.** Un toque suave al acertar una nota y una vibración doble más sorda al fallar, sutil por defecto, con
+  su intensidad del 20 % al 100 % o apagada. En los Joy-Con y el Pro Controller.
 - **Un menú de Ajustes en el menú principal del juego**, con el estilo del propio juego y en sus cinco idiomas:
   fotogramas, resolución 3D, brillo, volumen, idioma, nombre del jugador (con el teclado de la Switch) y controles.
 - **Menús sin las funciones online.** Se quitan las partes de Xbox LIVE, las clasificaciones y la Music Store, y el
   resto de cada menú se cierra.
-- **En tu idioma.** El texto del juego en inglés, francés, alemán, español o italiano, según el idioma de la Switch,
-  y el nombre de tu perfil de la Switch como nombre del jugador.
+- **En tu idioma.** El texto del juego en inglés, francés, alemán, español o italiano, según el idioma de la Switch, y
+  el nombre de tu perfil de la Switch como nombre del jugador.
 - **Shaders guardados entre sesiones**, preparados antes de que empiece el juego, para que los escenarios no den
   tirones después de la primera vez.
 - **Tu copia tal como la tengas:** los archivos del disco, una imagen de disco (completa, recortada o dividida en
@@ -60,6 +96,13 @@ en el teléfono) y a tocar.
   port con tu propio juego en tu navegador y te da la carpeta de la tarjeta SD, de la versión más reciente o de una
   anterior, con el icono que prefieras: Sunburst o Flower, los del port, el icono o el arte del panel de tu juego
   (leídos de tu copia, como el propio port) o una imagen tuya.
+
+<p align="center">
+  <img src="docs/images/icons/sunburst.png" alt="El icono Sunburst: un escenario de televisión de los años 60 con una batería, en blanco y negro" width="150">
+  &nbsp;&nbsp;
+  <img src="docs/images/icons/flower.png" alt="El icono Flower: un disco de vinilo sobre remolinos psicodélicos con flores" width="150">
+</p>
+<p align="center"><sub>Los dos iconos del port para el menú HOME, hbmenu y Sphaira: Sunburst y Flower</sub></p>
 
 ## Qué necesitas
 
@@ -79,11 +122,10 @@ en el teléfono) y a tocar.
 1. **Ten tu juego como archivos**: una imagen de tu propio disco, los archivos de él o tu paquete Games on Demand.
 2. **Abre la [página del instalador](https://santibros.github.io/Pepperland-NX/)** en tu teléfono u ordenador. Elige tu
    juego (su `default.xex` con `nxeart`, que está a su lado, o la imagen de disco con todas sus partes si está
-   dividida), elige el icono (Sunburst, Flower, el icono o el arte del propio juego, o una imagen tuya), deja elegida
-   la versión más reciente y descarga **`Pepperland-SD.zip`**. Tu juego no se sube a ningún sitio: la página
-   desbloquea el port con él en tu navegador.
-3. **Copia a la tarjeta SD.** Descomprime el zip en la raíz de la tarjeta SD (crea `switch/tbrb-nx/`) y pon tu juego
-   en `switch/tbrb-nx/game/`:
+   dividida), elige el icono, deja elegida la versión más reciente y descarga **`Pepperland-NX-SD.zip`**. Tu juego no
+   se sube a ningún sitio: la página desbloquea el port con él en tu navegador.
+3. **Copia a la tarjeta SD.** Descomprime el zip en la raíz de la tarjeta SD (crea `switch/tbrb-nx/`) y pon tu juego en
+   `switch/tbrb-nx/game/`:
 
    | Tu juego como | Qué va en `game/` |
    | --- | --- |
@@ -92,17 +134,17 @@ en el teléfono) y a tocar.
    | Una imagen dividida | `game.iso.001`, `game.iso.002`, … (como divide 7-Zip un archivo) |
    | Games on Demand | la carpeta `454108B1` (`454108B1/00007000/…`) |
 
-4. **A tocar.** Mantén **R** mientras abres cualquier juego para abrir el Homebrew Menu y elige **Pepperland**. No
+4. **A tocar.** Mantén **R** mientras abres cualquier juego para abrir el Homebrew Menu y elige **Pepperland NX**. No
    desde el Álbum: ahí no hay memoria suficiente.
 
-La primera vez que aparece un escenario, sus shaders se crean mientras se juega, así que puede dar tirones una vez.
-Se guardan, y desde entonces se preparan antes del primer fotograma del juego.
+La primera vez que aparece un escenario, sus shaders se crean mientras se juega, así que puede dar tirones una vez. Se
+guardan, y desde entonces se preparan antes del primer fotograma del juego.
 
 ### Actualizar
 
-Crea el zip de la nueva versión en la página del instalador marcando **"Estoy actualizando: conservar mis ajustes"**
-y descomprímelo sobre la carpeta anterior. Tu juego, tus ajustes (`tbrb.toml`), tus partidas y los shaders guardados
-se conservan.
+Crea el zip de la nueva versión en la página del instalador marcando **"Estoy actualizando: conservar mis ajustes"** y
+descomprímelo sobre la carpeta anterior. Tu juego, tus ajustes (`tbrb.toml`), tus partidas y los shaders guardados se
+conservan.
 
 ## Controles
 
@@ -121,8 +163,8 @@ La disposición por defecto ("Gatillos") para guitarra y bajo:
 | Stick derecho | palanca de trémolo |
 
 En los menús, **A** elige y **B** vuelve atrás. Cambia la disposición, asigna cada traste y el Overdrive al botón que
-quieras, o apaga el Rasgueo automático en **AJUSTES > CONTROLES**. Con el Rasgueo automático apagado, mantén los
-trastes y rasguea con la cruceta, como se toca Rock Band con un mando de guitarra.
+quieras, o apaga el Rasgueo automático en **AJUSTES > CONTROLES**. Con el Rasgueo automático apagado, mantén los trastes
+y rasguea con la cruceta, como se toca Rock Band con un mando de guitarra.
 
 ## Ajustes
 
@@ -132,8 +174,7 @@ desactivada) e **Intensidad** (del 20 % al 100 %, 40 % por defecto; al cambiarla
 intensidad). Cada elección se guarda en `tbrb.toml` en el acto.
 
 **La vibración** funciona en los Joy-Con (puestos o separados) y en el Pro Controller. Los controles propios de una
-Switch Lite no tienen motores de vibración, así que en una Lite hace falta un Pro Controller o unos Joy-Con
-emparejados.
+Switch Lite no tienen motores de vibración, así que en una Lite hace falta un Pro Controller o unos Joy-Con emparejados.
 
 **Todos los ajustes:** mantén **L + R** (o **Menos + Más**) y pulsa **cruceta derecha**. Las opciones propias del port
 están en **TBRB**: controles, juego, imagen y rendimiento. Todos los ajustes están también en `tbrb.toml`, junto a
@@ -141,8 +182,8 @@ están en **TBRB**: controles, juego, imagen y rendimiento. Todos los ajustes es
 
 ## Relojes
 
-El port nunca cambia los relojes de la consola. Si las canciones van lentas, súbelos tú con una herramienta de
-relojes como sys-clk o hoc-clk (bajo tu propio riesgo):
+El port nunca cambia los relojes de la consola. Si las canciones van lentas, súbelos tú con una herramienta de relojes
+como sys-clk o hoc-clk (bajo tu propio riesgo):
 
 | | CPU | GPU | Memoria |
 |---|---|---|---|
@@ -154,16 +195,20 @@ pruebas. Más en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Estado
 
-La 1.0.0 es la primera versión publicada. Se desarrolló en una Switch Lite (Mariko, Atmosphère 1.11.2, firmware
-22.5.0), y cada cambio se comprobó también en una versión para PC del mismo port.
+La 1.0.0 es la primera versión publicada. Se desarrolló y probó en una Switch Lite (Mariko, Atmosphère 1.11.2, firmware
+22.5.0) con la CPU con overclock, donde las canciones iban a unos 30 fotogramas por segundo (el contador de las
+capturas de arriba). Cada cambio se comprobó también en una versión para PC del mismo port.
 
 - **Se buscan pruebas:** cómo va en tu consola (modelo, en el dock o portátil, los relojes que uses), con los archivos
   más recientes de `switch/tbrb-nx/logs/`, en un [issue](../../issues/new/choose).
-- Cómo se siente el HD Rumble en los Joy-Con y el Pro Controller, y la asignación de botones con los Joy-Con
-  separados, son nuevos en la 1.0.0: los comentarios son bienvenidos.
+- El HD Rumble y la asignación de botones con los Joy-Con separados son nuevos en la 1.0.0: los comentarios sobre cómo
+  se sienten son bienvenidos.
 - Solo es compatible la edición World de Xbox 360, y solo sin conexión: no hay funciones online.
 
 ## Preguntas frecuentes
+
+**¿Qué juego es este?** *The Beatles: Rock Band*, la versión de Xbox 360, en la Nintendo Switch. "Pepperland NX" es el
+nombre del port; el juego es de Harmonix.
 
 **¿De dónde saco el juego?** De tu propio disco o de tu propia compra de Games on Demand. Este proyecto no puede
 ayudarte a conseguirlo de otra forma.
@@ -178,14 +223,14 @@ en el disco y junto a `default.xex`), así que el repositorio no contiene arte d
 **¿Puedo compartir mi `tbrb.nro`?** No: está hecho a partir de tu copia del juego. Indica a la gente la página del
 instalador.
 
-**¿Puedo usar un mando de guitarra?** El port está hecho para los controles propios de la Switch (los Joy-Con y el
-Pro Controller); otros mandos están sin probar.
+**¿Puedo usar un mando de guitarra?** El port está hecho para los controles propios de la Switch (los Joy-Con y el Pro
+Controller); otros mandos están sin probar.
 
 ## Compilar desde el código
 
 Mira [docs/BUILDING.md](docs/BUILDING.md). Necesitas tu propio `default.xex`; el código traducido se crea en tu
-ordenador y se queda ahí. El icono es una opción de compilación: `-DTBRB_ICON=switch/icons/flower.jpg`, el de tu
-juego (`tools/game_icon.py` lo crea a partir de tu `nxeart`) o cualquier JPEG propio de 256×256.
+ordenador y se queda ahí. El icono es una opción de compilación: `-DTBRB_ICON=switch/icons/flower.jpg`, el de tu juego
+(`tools/game_icon.py` lo crea a partir de tu `nxeart`) o cualquier JPEG propio de 256×256.
 
 ## Apoyo
 
@@ -195,15 +240,47 @@ Si te gusta el port, puedes apoyarlo en [Ko-fi](https://ko-fi.com/santibros).
 
 ## Créditos
 
-Pepperland se basa en el trabajo de mucha gente. [NOTICE](NOTICE) enumera todos los proyectos y licencias
-implicados, entre ellos:
+Pepperland NX se apoya en el trabajo de mucha gente: gracias a cada uno de estos proyectos. [NOTICE](NOTICE) enumera
+las licencias y de dónde sale exactamente cada archivo.
 
-- el [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) y [Xenia](https://github.com/xenia-project/xenia);
-- project8-sw, gh3-nx y nfsmw-nx, los ports de Switch en cuyo renderizador nativo y capa de Horizon se basa este
-  port, y F.E.A.R. NX, NFS Carbon NX, Max Payne 3 NX y Gears of War 2 NX;
-- [Mesa](https://www.mesa3d.org/) NVK para la Switch (mesa-switch), libnx y devkitPro;
-- los ports del juego para Linux y PC (magical-mystery-recomp, thebeatlesrockband-pcport), por lo que descubrieron
-  sobre el juego.
+**La base**
+
+| Proyecto | Qué usa Pepperland NX de él |
+|---|---|
+| [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) | El recompilador estático que traduce el código del juego, y el runtime de Xbox 360 y el backend Vulkan que van dentro del NRO (BSD-3-Clause) |
+| [Xenia](https://github.com/xenia-project/xenia) | La investigación y el código de Xbox 360 de los que deriva el ReXGlue SDK (BSD-3-Clause) |
+| [mesa-switch](https://github.com/danfromtico/mesa-switch) | El driver Vulkan NVK de Mesa para la Switch (MIT) |
+| [libnx](https://github.com/switchbrew/libnx) y [devkitPro](https://devkitpro.org/) | La biblioteca y las herramientas de homebrew de la Switch |
+
+**Otros ports de Xbox 360 a la Switch**
+
+| Proyecto | Qué usa Pepperland NX de él |
+|---|---|
+| [gh3-nx](https://github.com/guillermedev75/gh3-nx) (Guitar Hero III) | El port sobre el que se construyó este: el renderizador nativo, el ritmo de fotogramas, la capa de Horizon, la cesión al esperar a la GPU y dos parches del SDK |
+| [project8-sw](https://github.com/R-drg/project8-sw) | El renderizador nativo y la capa de Horizon que tomó gh3-nx, y la serie de 16 parches del SDK |
+| [nfsmw-nx](https://github.com/StevensND/nfsmw-nx) (Need for Speed: Most Wanted) | Donde nació el renderizador nativo |
+| [F.E.A.R. NX](https://github.com/infriker/fear-nx) | La subida en cada fotograma de los planos de vídeo del juego |
+| [NFS Carbon NX](https://github.com/zofo007/NFS-Carbon-NX) | El rellenado de la cola de audio tras un hueco |
+| [nfscarbon-nx](https://github.com/Kaays/nfscarbon-nx) | Los spinlocks del juego que duermen tras 64 intentos |
+| [Max Payne 3 NX](https://github.com/VasilkovND/mp3-nx) | Las barreras de ARM para las de PowerPC, y la rampa de gamma |
+| [Gears of War 2 NX](https://github.com/VasilkovND/gears2-nx) | La cesión al esperar a la GPU |
+
+**Otros ports de este juego**
+
+| Proyecto | Qué aprendió Pepperland NX de él |
+|---|---|
+| [Port de The Beatles: Rock Band para PC](https://github.com/mercurialw0rld/thebeatlesrockband-pcport) | Cómo se comportan el rellenado de la música y los hilos de audio, el eje de la palanca de trémolo y la barrera de los hilos de trabajo (datos y enfoque; no se copió código) |
+| [magical-mystery-recomp](https://github.com/pedrohenrique505/magical-mystery-recomp) | La lista de funciones del juego y cómo se comportan sus importaciones de red y de entrada (datos; no se copió código) |
+
+**Y también**
+
+| Proyecto | Para qué se usa |
+|---|---|
+| [Spider-Man 2 (Xbox) para Nintendo Switch](https://github.com/SantiBros/SpiderMan2-2004-NX) | El port anterior de SantiBros: el modelo de la página del instalador, de las versiones bloqueadas y de esta página |
+| [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) | El filtro de nitidez, escrito aquí a partir de su algoritmo publicado (MIT) |
+| [Shrikhand](https://fonts.google.com/specimen/Shrikhand) y [Monoton](https://fonts.google.com/specimen/Monoton) | Las fuentes de los iconos del port y de la página del instalador (SIL Open Font License) |
+
+Y a **Harmonix** y a **The Beatles**, por el juego.
 
 ## Licencia
 
@@ -212,6 +289,7 @@ GPL-3.0 o posterior (mira [LICENSE](LICENSE)); las partes de terceros conservan 
 
 ## Aviso
 
-Pepperland es un proyecto no oficial hecho por fans, sin relación con Harmonix, MTV Games, Apple Corps, Microsoft
-ni Nintendo, ni respaldado por ellos. *The Beatles: Rock Band* y los nombres y marcas relacionados pertenecen a sus
-dueños. Nintendo Switch es una marca de Nintendo. No se incluye ni se distribuye ningún contenido del juego.
+Pepperland NX es un proyecto no oficial hecho por fans, sin relación con Harmonix, MTV Games, Apple Corps, Microsoft ni
+Nintendo, ni respaldado por ellos. *The Beatles: Rock Band* y los nombres y marcas relacionados pertenecen a sus
+dueños. Nintendo Switch es una marca de Nintendo. No se distribuye ningún contenido del juego: las capturas y el clip de
+esta página son capturas del port funcionando, como documentación.

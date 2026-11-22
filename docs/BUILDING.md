@@ -1,4 +1,4 @@
-# Building Pepperland
+# Building Pepperland NX
 
 The NRO is made on a Linux PC in three steps: translate your own `default.xex` to C++ (the code
 generator of the ReXGlue SDK), then cross-compile that code together with the port and the SDK for
@@ -93,10 +93,10 @@ For the maintainer. On a clean checkout of the commit to be released:
 
 1. Set `VERSION`, add the version to `CHANGELOG.md` and to `installer/versions.json` (its date,
    title and main changes in English and Spanish, shown on the installer page), and build the NRO.
-2. `bash tools/make_release.sh source` makes `out/release/Pepperland-<version>-source.zip` and
+2. `bash tools/make_release.sh source` makes `out/release/Pepperland-NX-<version>-source.zip` and
    refuses it if a game file or a build got in.
 3. `bash tools/make_release.sh lock /path/to/default.xex` makes
-   `out/release/Pepperland-<version>.nro.locked`: the NRO, compressed and encrypted with a key that
+   `out/release/Pepperland-NX-<version>.nro.locked`: the NRO, compressed and encrypted with a key that
    comes from the game's `default.xex` (`tools/lock_nro.py`). Only someone with the game can open it.
 4. Tag the commit `v<version>` and publish a GitHub release with those two files, and say in its
    description which file players download (none: they use the installer page).
@@ -104,7 +104,7 @@ For the maintainer. On a clean checkout of the commit to be released:
    before the first release: Settings > Pages > Source: **GitHub Actions**.
 
 Never attach the unlocked `tbrb.nro`. To try the page before a release:
-`python3 tools/make_installer_site.py --local <version>=out/release/Pepperland-<version>.nro.locked`
+`python3 tools/make_installer_site.py --local <version>=out/release/Pepperland-NX-<version>.nro.locked`
 makes it in `out/site/`; serve that folder (`python3 -m http.server -d out/site`) and open it.
 
 ## PC test build

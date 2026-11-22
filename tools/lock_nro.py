@@ -73,8 +73,8 @@ def main():
     elif cmd == "lock" and len(sys.argv) == 5:
         nro, xex = open(sys.argv[2], "rb").read(), open(sys.argv[3], "rb").read()
         check(xex)
-        if nro[0x10:0x14] != b"NRO0":
-            sys.exit("%s is not an .nro" % sys.argv[2])
+        if nro[0x10:0x14] != b"NRO0" and nro[:4] != b"\x7fELF":
+            sys.exit("%s is not an .nro or an .elf" % sys.argv[2])
         out = lock_bytes(nro, xex)
         open(sys.argv[4], "wb").write(out)
         print("%s: %d bytes locked into %s (%d bytes)" % (sys.argv[2], len(nro), sys.argv[4], len(out)))

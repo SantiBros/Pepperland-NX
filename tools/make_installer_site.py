@@ -2,14 +2,14 @@
 """make_installer_site.py: the installer page's site for GitHub Pages, with every version it offers.
 
     python3 tools/make_installer_site.py --github OWNER/REPO [--out site]      (what the workflow runs)
-    python3 tools/make_installer_site.py --local 1.0.0=out/release/Pepperland-1.0.0.nro.locked [--out site]
+    python3 tools/make_installer_site.py --local 1.0.0=out/release/Pepperland-NX-1.0.0.nro.locked [--out site]
 
 The site: index.html (installer/index.html), icons/ (switch/icons/*.jpg, the built-in icon choices),
 versions.json, and one folder per version with that version's locked port (Pepperland.nro.locked) and
 the text files of its SD card folder (README.txt, LICENSES.txt, tbrb.toml, PUT-YOUR-GAME-HERE.txt),
 taken from the version's tag (v<version>) so each version keeps its own.
 
---github: the versions are the repository's releases that carry a Pepperland-<version>.nro.locked asset
+--github: the versions are the repository's releases that carry a Pepperland-NX-<version>.nro.locked asset
 (tools/make_release.sh makes it), downloaded with the GitHub CLI (gh, which GitHub's runners have).
 --local: a version from a file here, with this tree's text files (to try the page before a release).
 
@@ -73,7 +73,7 @@ def github_versions(repo, work):
         if rel.get("isDraft") or not tag.startswith("v"):
             continue
         version = tag[1:]
-        name = "Pepperland-%s.nro.locked" % version
+        name = "Pepperland-NX-%s.nro.locked" % version
         d = os.path.join(work, version)
         os.makedirs(d, exist_ok=True)
         r = subprocess.run(["gh", "release", "download", tag, "--repo", repo, "--pattern", name,
@@ -102,6 +102,11 @@ def main():
     for f in sorted(os.listdir(os.path.join(R, "switch", "icons"))):
         if f.endswith(".jpg"):
             shutil.copy(os.path.join(R, "switch", "icons", f), os.path.join(args.out, "icons"))
+    os.makedirs(os.path.join(args.out, "assets"))
+    # the header picture: a real screenshot of the port on a Switch Lite
+    shutil.copy(os.path.join(R, "docs", "images", "screenshots", "stage.jpg"), os.path.join(args.out, "assets", "hero.jpg"))
+    shutil.copy(os.path.join(R, "tools", "art", "fonts", "Shrikhand-Regular.woff2"),
+                os.path.join(args.out, "assets", "shrikhand.woff2"))
     open(os.path.join(args.out, ".nojekyll"), "w").close()
 
     versions = []

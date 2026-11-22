@@ -1,4 +1,4 @@
-PEPPERLAND - The Beatles: Rock Band (Xbox 360) for Nintendo Switch
+PEPPERLAND NX - The Beatles: Rock Band (Xbox 360) for Nintendo Switch
 Unofficial homebrew port. https://github.com/SantiBros/Pepperland-NX
 (Español más abajo.)
 
@@ -10,7 +10,7 @@ INSTALL
   1. This folder goes in switch/tbrb-nx/ on the SD card.
   2. Put your game in switch/tbrb-nx/game/: the extracted files (default.xex and the gen folder), a
      disc image (.iso, or split .iso.001, .iso.002, ...) or the Games on Demand folder (454108B1).
-  3. Hold R while starting any game, and choose Pepperland in the Homebrew Menu (not from the Album:
+  3. Hold R while starting any game, and choose Pepperland NX in the Homebrew Menu (not from the Album:
      it doesn't have enough memory).
 
 CONTROLS (the default "Triggers" layout; guitar and bass)
@@ -40,7 +40,7 @@ PROBLEMS
 
 --------------------------------------------------------------------------------------------------
 
-PEPPERLAND - The Beatles: Rock Band (Xbox 360) para Nintendo Switch
+PEPPERLAND NX - The Beatles: Rock Band (Xbox 360) para Nintendo Switch
 Port homebrew no oficial. https://github.com/SantiBros/Pepperland-NX
 
 QUÉ NECESITAS
@@ -52,7 +52,7 @@ INSTALACIÓN
   2. Pon tu juego en switch/tbrb-nx/game/: los archivos extraídos (default.xex y la carpeta gen),
      una imagen de disco (.iso, o dividida .iso.001, .iso.002, ...) o la carpeta Games on Demand
      (454108B1).
-  3. Mantén R al abrir cualquier juego y elige Pepperland en el Homebrew Menu (no desde el Álbum: ahí
+  3. Mantén R al abrir cualquier juego y elige Pepperland NX en el Homebrew Menu (no desde el Álbum: ahí
      no hay memoria suficiente).
 
 CONTROLES (la disposición "Gatillos" por defecto; guitarra y bajo)

@@ -1,4 +1,4 @@
-# Pepperland: The Beatles: Rock Band (Xbox 360) for Nintendo Switch.
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch.
 #
 # Cross build only: devkitA64 + libnx, with cmake/switch-rexglue-gcc.cmake as the toolchain file.
 # The code generator (rexglue codegen config/tbrb_manifest.toml) runs on the PC first; this build
@@ -118,7 +118,7 @@ rexglue_switch_configure_target(tbrb GPU_PLUGINS xenos)
 # the SD card depends on them: settings, saves, logs and shader caches live next to the .nro,
 # wherever that folder is and whatever it is called, and their file names come from the game's
 # title ID, not from the application's name.
-set(TBRB_APP_NAME "Pepperland (The Beatles: Rock Band)" CACHE STRING "Name in the homebrew menu")
+set(TBRB_APP_NAME "Pepperland NX (The Beatles: Rock Band)" CACHE STRING "Name in the homebrew menu")
 set(TBRB_APP_AUTHOR "SantiBros" CACHE STRING "Author in the homebrew menu")
 # The icon (256x256 baseline JPEG, at most 128 KiB): switch/icons/sunburst.jpg or flower.jpg, drawn
 # by tools/art/make_icons.py, or any other file (cmake -DTBRB_ICON=/path/to/icon.jpg). The installer

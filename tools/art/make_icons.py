@@ -8,7 +8,7 @@ designs: no game art, and no likeness, logo or album art of the band.
 Writes the SVG sources to tools/art/icons/ (edit them here), renders them in headless Chrome
 (Playwright: pip install playwright pillow) at 1024x1024 and scales them down with a Lanczos filter:
 switch/icons/*.jpg for the .nro (256x256 baseline JPEG of at most 128 KiB, what the HOME Menu's
-forwarders, hbmenu and Sphaira show), docs/images/icons/*.png and docs/images/banner.jpg.
+forwarders, hbmenu and Sphaira show) and docs/images/icons/*.png.
 Fonts: tools/art/fonts/ (Shrikhand and Monoton, SIL Open Font License).
 """
 import base64
@@ -367,7 +367,9 @@ def main():
     os.makedirs(os.path.join(ART, "icons"), exist_ok=True)
     for d in (("switch", "icons"), ("docs", "images", "icons")):
         os.makedirs(os.path.join(R, *d), exist_ok=True)
-    work = [("sunburst", sunburst(), 1024, 1024), ("flower", flower(), 1024, 1024), ("banner", banner(), 1600, 500)]
+    # (banner() is the drawn banner of earlier versions; the page's banner is now a real screenshot:
+    # tools/art/make_banner.py)
+    work = [("sunburst", sunburst(), 1024, 1024), ("flower", flower(), 1024, 1024)]
     for name, text, _, _ in work:
         open(os.path.join(ART, "icons", name + ".svg"), "w").write(text)
     for (name, _, w, h), png in zip(work, render([(t, w, h) for _, t, w, h in work])):

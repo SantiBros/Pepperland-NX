@@ -2,11 +2,13 @@
 # make_release.sh: the files of a GitHub release, in out/release/. Run it on a clean checkout of the
 # commit to be tagged v<VERSION>.
 #
-#   bash tools/make_release.sh source               Pepperland-<v>-source.zip: the repository at HEAD
-#   bash tools/make_release.sh lock <default.xex>   Pepperland-<v>.nro.locked: build/switch/tbrb.nro,
-#                                                   locked with the game (tools/lock_nro.py)
+#   bash tools/make_release.sh source               Pepperland-NX-<v>-source.zip: the repository at HEAD
+#   bash tools/make_release.sh lock <default.xex>   Pepperland-NX-<v>.nro.locked (build/switch/tbrb.nro) and
+#                                                   Pepperland-NX-<v>.elf.locked (build/switch/tbrb, the ELF with
+#                                                   symbols, for crash reports), locked with the game
+#                                                   (tools/lock_nro.py)
 #
-# The release carries those two files only. The installer page's workflow
+# The release carries those three files and SHA256SUMS.txt only. The installer page's workflow
 # (.github/workflows/installer-page.yml) then publishes the locked port on the page, where each player
 # unlocks it with their own game. The unlocked .nro is never published: it is made from the game.
 set -euo pipefail
@@ -17,9 +19,9 @@ mkdir -p out/release
 case "${1:-}" in
 source)
     [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "commit your changes first"; exit 1; }
-    Z="out/release/Pepperland-$V-source.zip"
+    Z="out/release/Pepperland-NX-$V-source.zip"
     rm -f "$Z"
-    git archive --format=zip --prefix="Pepperland-$V/" -o "$Z" HEAD
+    git archive --format=zip --prefix="Pepperland-NX-$V/" -o "$Z" HEAD
     LIST=$(unzip -Z1 "$Z")
     BAD='\.(xex|nro|locked|elf|iso|ark|hdr|milo_xbox|dtb|mogg|zbm)$|(^|/)nxeart$|^[^/]*/(generated|build|out|logs)/'
     if grep -qiE "$BAD" <<< "$LIST"; then
@@ -45,11 +47,12 @@ version = nacp[0x3060:0x3070].split(b'\0')[0].decode()
 if version != sys.argv[2]:
     sys.exit('%s is version %s, not %s: build it again' % (sys.argv[1], version, sys.argv[2]))
 PY
-    python3 tools/lock_nro.py lock "$NRO" "$XEX" "out/release/Pepperland-$V.nro.locked"
+    python3 tools/lock_nro.py lock "$NRO" "$XEX" "out/release/Pepperland-NX-$V.nro.locked"
+    [ -f build/switch/tbrb ] && python3 tools/lock_nro.py lock build/switch/tbrb "$XEX" "out/release/Pepperland-NX-$V.elf.locked"
     ;;
 *)
-    sed -n '2,13p' "$0"
+    sed -n '2,15p' "$0"
     exit 1
     ;;
 esac
-sha256sum out/release/* 2>/dev/null || true
+(cd out/release && sha256sum Pepperland-NX-$V* | grep -v SHA256SUMS > SHA256SUMS.txt && cat SHA256SUMS.txt)

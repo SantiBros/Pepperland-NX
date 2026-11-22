@@ -5,7 +5,9 @@ The full notes of the recent versions, with what was measured and what was not, 
 
 ## 1.0.0
 
-The first public release.
+The first public release, as **Pepperland NX** (github.com/SantiBros/Pepperland-NX): The Beatles: Rock Band for
+Nintendo Switch. The app is "Pepperland NX (The Beatles: Rock Band)" in the Homebrew Menu; its SD card folder stays
+switch/tbrb-nx/.
 
 - HD Rumble: a light tick when you hit a note, a duller double buzz for a wrong press (a fret that
   isn't in the note, or a strum with no note), subtle by default. SETTINGS > CONTROLS: Vibration (on
