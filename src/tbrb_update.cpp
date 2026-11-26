@@ -2,16 +2,18 @@
 
 #include "tbrb_update.h"
 
+#include <pthread.h>
+
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>
-#include <thread>
 #include <vector>
 
 #include <rex/cvar.h>
@@ -26,9 +28,6 @@
 #include <switch.h>
 #include <sys/socket.h>
 #include <unistd.h>
-// hbloader's argv[0] is this .nro's path as it names it (sdmc:/switch/tbrb-nx/tbrb.nro)
-extern "C" int __system_argc;
-extern "C" char** __system_argv;
 #else
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -64,10 +63,26 @@ std::mutex g_lock;
 State g_state = kOff;
 Release g_found;
 std::atomic<int> g_percent{0};
-std::atomic<bool> g_busy{false}, g_notify{false};
+std::atomic<bool> g_notify{false};
 std::filesystem::path g_game_root;
-std::string g_nro, g_nro_loader;  // this .nro: for files, and as the loader names it (sdmc:/...)
+std::string g_nro;  // this .nro
 std::function<void()> g_quit;
+
+// The checks, downloads and installs run on one worker thread, made when first needed and kept for
+// the whole run. It is never detached: libnx has no pthread_detach (it answers ENOSYS, and
+// std::thread::detach throws), which ended 1.0.0's first build at the start, on a black screen.
+// It is made with pthread_create, which answers with a code instead of throwing, and joined at the
+// end (TbrbUpdateStop).
+std::mutex g_jobs;
+std::condition_variable g_jobs_cv;
+void (*g_job)() = nullptr;  // the job asked for from the menu
+bool g_busy = false;        // a job runs
+bool g_stop = false;
+bool g_auto_check = false;  // the check at start is still to come, at g_auto_at
+std::chrono::steady_clock::time_point g_auto_at;
+pthread_t g_worker;
+bool g_worker_made = false, g_worker_failed = false;
+std::atomic<bool> g_stopping{false};  // read by a download, which then stops
 
 void Set(State s) {
   std::lock_guard<std::mutex> lock(g_lock);
@@ -367,6 +382,10 @@ void Install() {
   bool ok = Get(
       Connect, r.url, {kUserAgent, "Accept: application/octet-stream"},
       [&](const uint8_t* p, size_t n) {
+        if (g_stopping.load()) {
+          error = "the game is closing";
+          return false;
+        }
         plain.clear();
         if (!unlock.Feed(p, n, plain, error)) return false;
         if (!inflate.Push(plain.data(), plain.size(), error)) {
@@ -417,12 +436,67 @@ void Install() {
   Set(kInstalled);
 }
 
-void Run(void (*job)()) {
-  if (g_busy.exchange(true)) return;
-  std::thread([job] {
-    job();
+// The check at start, on the worker: a newer version makes the main menu say so; a failure stays
+// quiet (a look from the menu asks again).
+void AutoCheck() {
+  Check();
+  if (Current() == kAvailable) g_notify = true;
+  if (Current() != kAvailable && Current() != kUpToDate) Set(kIdle);
+}
+
+void* WorkerMain(void*) {
+  std::unique_lock<std::mutex> lock(g_jobs);
+  for (;;) {
+    const auto ready = [] { return g_stop || g_job != nullptr; };
+    if (g_auto_check) {
+      g_jobs_cv.wait_until(lock, g_auto_at, ready);
+    } else {
+      g_jobs_cv.wait(lock, ready);
+    }
+    if (g_stop) break;
+    void (*job)() = g_job;
+    if (!job && !(g_auto_check && std::chrono::steady_clock::now() >= g_auto_at)) continue;
+    g_job = nullptr;
+    // A look from the menu before the check at start replaces it.
+    g_auto_check = false;
+    g_busy = true;
+    lock.unlock();
+    if (job) {
+      job();
+    } else {
+      AutoCheck();
+    }
+    lock.lock();
     g_busy = false;
-  }).detach();
+  }
+  return nullptr;
+}
+
+// Under g_jobs. False if the worker could not be made (updates then stay off for this run).
+bool EnsureWorker() {
+  if (g_worker_made) return true;
+  if (g_worker_failed || g_stop) return false;
+  // 256 KB of stack, the same on the PC test build: a download holds a 16 KB network buffer and a
+  // 64 KB unpacking buffer at once (libnx's default is 128 KB).
+  pthread_attr_t attr;
+  pthread_attr_init(&attr);
+  pthread_attr_setstacksize(&attr, 256 * 1024);
+  const int rc = pthread_create(&g_worker, &attr, WorkerMain, nullptr);
+  pthread_attr_destroy(&attr);
+  if (rc != 0) {
+    g_worker_failed = true;
+    REXLOG_WARN("update: no worker thread ({}); updates are off for this run", rc);
+    return false;
+  }
+  g_worker_made = true;
+  return true;
+}
+
+void Run(void (*job)()) {
+  std::lock_guard<std::mutex> lock(g_jobs);
+  if (g_busy || g_job || g_stop || !EnsureWorker()) return;
+  g_job = job;
+  g_jobs_cv.notify_one();
 }
 
 }  // namespace
@@ -430,10 +504,9 @@ void Run(void (*job)()) {
 void TbrbUpdateConfigure(const std::filesystem::path& game_data_root) {
   g_game_root = game_data_root;
 #ifdef __SWITCH__
-  if (__system_argc > 0 && __system_argv && __system_argv[0]) g_nro_loader = __system_argv[0];
   g_nro = rex::filesystem::GetExecutablePath().string();
 #else
-  if (const char* nro = std::getenv("TBRB_TEST_UPDATE_NRO")) g_nro = g_nro_loader = nro;
+  if (const char* nro = std::getenv("TBRB_TEST_UPDATE_NRO")) g_nro = nro;
 #endif
   const bool from_nro = g_nro.size() > 4 && g_nro.compare(g_nro.size() - 4, 4, ".nro") == 0;
 #ifndef __SWITCH__
@@ -449,15 +522,25 @@ void TbrbUpdateConfigure(const std::filesystem::path& game_data_root) {
 void TbrbUpdateStart(std::function<void()> quit) {
   g_quit = std::move(quit);
   if (Current() != kIdle || !REXCVAR_GET(tbrb_update_check)) return;
-  if (g_busy.exchange(true)) return;
-  std::thread([] {
-    // after the game's start: the logos and the first loading come first
-    std::this_thread::sleep_for(std::chrono::seconds(20));
-    Check();
-    if (Current() == kAvailable) g_notify = true;
-    if (Current() != kAvailable && Current() != kUpToDate) Set(kIdle);  // quietly: a later look asks again
-    g_busy = false;
-  }).detach();
+  std::lock_guard<std::mutex> lock(g_jobs);
+  // After the game's start: the logos and the first loading come first.
+  g_auto_check = true;
+  g_auto_at = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+  if (EnsureWorker()) g_jobs_cv.notify_one();
+}
+
+void TbrbUpdateStop() {
+  bool join = false;
+  {
+    std::lock_guard<std::mutex> lock(g_jobs);
+    g_stop = true;
+    g_stopping = true;
+    g_jobs_cv.notify_all();
+    // A download in progress stops at its next block; one stuck on the network is left to the
+    // end of the process rather than holding up the close.
+    join = g_worker_made && !g_busy;
+  }
+  if (join) pthread_join(g_worker, nullptr);
 }
 
 int TbrbUpdateState() { return int(Current()); }
@@ -486,13 +569,10 @@ int TbrbUpdateAct() {
       Run(Install);
       return 1;
     case kInstalled:
-      REXLOG_INFO("update: restarting with the new version");
-#ifdef __SWITCH__
-      if (envHasNextLoad() && !g_nro_loader.empty()) {
-        const std::string args = "\"" + g_nro_loader + "\"";
-        envSetNextLoad(g_nro_loader.c_str(), args.c_str());
-      }
-#endif
+      // The game closes as it does from the HOME menu; the player opens the new version from the
+      // Homebrew Menu. An automatic restart would need the process to return to hbloader, which
+      // this runtime cannot do safely (windowed_app_main_switch.cpp: it ends the process instead).
+      REXLOG_INFO("update: closing the game so the new version opens next time");
       if (g_quit) g_quit();
       return 1;
     default:

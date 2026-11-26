@@ -65,6 +65,8 @@ REXCVAR_DECLARE(std::string, tbrb_commit_blocks);
 REXCVAR_DECLARE(bool, tbrb_stack_sampling);
 
 void TbrbCreateShaderDialog(rex::ui::ImGuiDrawer* drawer);
+// src/tbrb_rumble.cpp: ends HD Rumble's worker thread.
+void TbrbRumbleStop();
 
 class TbrbApp : public rex::ReXApp {
  public:
@@ -130,6 +132,10 @@ class TbrbApp : public rex::ReXApp {
   }
 
   void OnShutdown() override {
+    // The port's own worker threads end here: none is ever detached (libnx has no
+    // pthread_detach; see tbrb_update.cpp).
+    TbrbUpdateStop();
+    TbrbRumbleStop();
     TbrbDiagStop();
     tbrb::apm::Restore();
   }

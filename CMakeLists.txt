@@ -100,6 +100,9 @@ if(NOT REXGLUE_PLATFORM_SWITCH)
     # machine with a software Vulkan driver, scripted input and frame captures. Not a release.
     rexglue_configure_target(tbrb GPU_PLUGINS xenos)
     target_compile_definitions(tbrb PRIVATE TBRB_PC_TEST=1)
+    # The Switch's libnx limits, for PC runs with TBRB_TEST_SWITCH_LIMITS=1 (pthread_detach).
+    target_sources(tbrb PRIVATE src/tbrb_pc_switch_limits.cpp)
+    target_link_libraries(tbrb PRIVATE ${CMAKE_DL_LIBS})
     # src/tbrb_update.cpp on a computer: AES and SHA for its tests (the Switch uses libnx's).
     find_package(OpenSSL REQUIRED COMPONENTS Crypto)
     target_link_libraries(tbrb PRIVATE OpenSSL::Crypto)

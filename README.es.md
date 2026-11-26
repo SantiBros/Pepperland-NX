@@ -94,8 +94,8 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   partes para una tarjeta FAT32) o un paquete Games on Demand.
 - **Actualizaciones desde el propio juego.** Poco después de arrancar, el juego pregunta a GitHub si hay una versión
   nueva, y el menú principal te avisa. Di que sí y la descarga de su versión en GitHub, la desbloquea con tu propio
-  juego y la instala, conservando tu icono, tus partidas y tus ajustes; después el juego se reinicia con ella. O mira tú
-  mismo en **AJUSTES > SISTEMA > Actualizaciones**.
+  juego y la instala, conservando tu icono, tus partidas y tus ajustes; abre el juego otra vez y ya es la versión
+  nueva. O mira tú mismo en **AJUSTES > SISTEMA > Actualizaciones**.
 - **Se instala desde el teléfono.** La [página del instalador](https://santibros.github.io/Pepperland-NX/) desbloquea el
   port con tu propio juego en tu navegador y te da la carpeta de la tarjeta SD, de la versión más reciente o de una
   anterior, con el icono que prefieras: Sunburst o Flower, los del port, el icono o el arte del panel de tu juego
@@ -164,12 +164,10 @@ archivos.
    **Sí**. Con **No** el mensaje se cierra, y puedes instalarla después desde **AJUSTES > SISTEMA > Actualizaciones**.
 3. **Espera a la descarga.** El mensaje muestra cuánto lleva, en porcentaje. Deja el juego abierto y la tarjeta SD
    puesta.
-4. **Reinicia.** En *"Pepperland NX x.y.z está instalada. ¿Reiniciar ahora para jugarla?"* elige **Sí**: el juego se
-   cierra y vuelve a abrirse con la versión nueva. Lo que no hayas guardado se pierde, así que termina antes tu canción.
-   Con **No** sigues jugando, y la versión nueva arranca la próxima vez que abras Pepperland NX.
-
-Si tu lanzador de homebrew no puede volver a abrir el juego por sí solo, el juego simplemente se cierra: abre
-Pepperland NX otra vez.
+4. **Ciérralo y vuelve a abrirlo.** En *"Pepperland NX x.y.z está instalada. ¿Cerrar el juego ahora y volver a abrirlo
+   desde el Homebrew Menu para jugarla?"* elige **Sí**: el juego se cierra, como desde el menú HOME. Lo que no hayas
+   guardado se pierde, así que termina antes tu canción. Con **No** sigues jugando.
+5. **Abre Pepperland NX otra vez** desde el Homebrew Menu (mantén **R** al abrir un juego): ya es la versión nueva.
 
 **Para mirarlo tú,** abre **AJUSTES > SISTEMA** en el menú principal. **Actualizaciones** dice cómo está todo;
 selecciónalo para buscar ahora o para instalar una versión que haya encontrado:
@@ -181,7 +179,7 @@ selecciónalo para buscar ahora o para instalar una versión que haya encontrado
 | Al día | Tienes la versión más reciente |
 | ¡Nueva versión! | Hay una versión nueva: selecciónalo para instalarla |
 | Descargando... | Está descargando y desbloqueando la versión nueva |
-| Reinicia para usarla | La versión nueva está instalada: selecciónalo para reiniciar con ella |
+| Ábrelo de nuevo | La versión nueva está instalada: selecciónalo para cerrar el juego y vuelve a abrirlo |
 | Reintentar | El último intento falló (mira abajo): selecciónalo para intentarlo de nuevo |
 | No disponibles | El juego no se abrió desde su `.nro` en el Homebrew Menu |
 

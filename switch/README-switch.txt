@@ -31,8 +31,9 @@ HD RUMBLE
 
 UPDATES
   When a newer version is out, the main menu asks whether to install it (or look in SETTINGS > SYSTEM >
-  Updates). Yes downloads it from GitHub, unlocks it with your game and installs it; the game then
-  restarts with it. Your icon, saves and settings stay. The Switch needs to be online.
+  Updates). Yes downloads it from GitHub, unlocks it with your game and installs it; then close the
+  game and open it again from the Homebrew Menu to play the new version. Your icon, saves and settings
+  stay; the old version stays as tbrb.nro.old. The Switch needs to be online.
 
 CLOCKS
   The port never changes the console's clocks. If songs slow down, a clock tool (sys-clk, hoc-clk)
@@ -78,8 +79,9 @@ HD RUMBLE
 
 ACTUALIZACIONES
   Cuando hay una versión nueva, el menú principal pregunta si instalarla (o mira en AJUSTES > SISTEMA >
-  Actualizaciones). Sí la descarga de GitHub, la desbloquea con tu juego y la instala; después el juego se
-  reinicia con ella. Se conservan tu icono, tus partidas y tus ajustes. La Switch tiene que estar conectada.
+  Actualizaciones). Sí la descarga de GitHub, la desbloquea con tu juego y la instala; después cierra el
+  juego y vuelve a abrirlo desde el Homebrew Menu para jugar la versión nueva. Se conservan tu icono, tus
+  partidas y tus ajustes; la versión anterior queda como tbrb.nro.old. La Switch tiene que estar conectada.
 
 RELOJES
   El port nunca cambia los relojes de la consola. Si las canciones van lentas, prueba primero con una

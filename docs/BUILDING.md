@@ -107,6 +107,11 @@ The in-game update looks for assets named exactly `Pepperland-NX-<version>.nro.l
 repository's releases, newest version first, so keep that name. Its own parts are tested on a computer
 with `bash tools/test_update.sh /path/to/default.xex build/switch/tbrb.nro` (OpenSSL needed).
 
+libnx has no `pthread_detach` (it answers ENOSYS), so a detached `std::thread` throws on the Switch
+and ends the game; the port never detaches a thread. `bash tools/check_switch_threads.sh
+build/switch/tbrb` checks the Switch executable for it (`make_release.sh lock` runs it), and the PC
+test build answers `pthread_detach` like libnx when run with `TBRB_TEST_SWITCH_LIMITS=1`.
+
 Never attach the unlocked `tbrb.nro`. To try the page before a release:
 `python3 tools/make_installer_site.py --local <version>=out/release/Pepperland-NX-<version>.nro.locked`
 makes it in `out/site/`; serve that folder (`python3 -m http.server -d out/site`) and open it.

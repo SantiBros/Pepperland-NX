@@ -47,6 +47,8 @@ version = nacp[0x3060:0x3070].split(b'\0')[0].decode()
 if version != sys.argv[2]:
     sys.exit('%s is version %s, not %s: build it again' % (sys.argv[1], version, sys.argv[2]))
 PY
+    # no detached threads: libnx has no pthread_detach, and a detached std::thread ends the game
+    [ -f build/switch/tbrb ] && bash tools/check_switch_threads.sh build/switch/tbrb
     python3 tools/lock_nro.py lock "$NRO" "$XEX" "out/release/Pepperland-NX-$V.nro.locked"
     [ -f build/switch/tbrb ] && python3 tools/lock_nro.py lock build/switch/tbrb "$XEX" "out/release/Pepperland-NX-$V.elf.locked"
     ;;

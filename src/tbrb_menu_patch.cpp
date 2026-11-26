@@ -455,8 +455,8 @@ const Text kTexts[] = {
      "¡Nueva versión!", "Nuova versione!"},
     {"tbrb_upd_w_downloading", "Downloading...", "Téléchargement...", "Lädt...", "Descargando...",
      "Download..."},
-    {"tbrb_upd_w_installed", "Restart to play it", "Redémarrer", "Neu starten",
-     "Reinicia para usarla", "Riavvia per usarla"},
+    {"tbrb_upd_w_installed", "Reopen to play it", "Rouvrir le jeu", "Neu öffnen",
+     "Ábrelo de nuevo", "Riapri il gioco"},
     {"tbrb_upd_w_failed", "Try again", "Réessayer", "Erneut versuchen", "Reintentar", "Riprova"},
     {"tbrb_upd_m_off",
      "Updates from inside the game need Pepperland NX started from its .nro in the Homebrew Menu.",
@@ -495,15 +495,16 @@ const Text kTexts[] = {
      "Descargando Pepperland NX %d.%d.%d de GitHub y desbloqueándolo con tu juego: %d %%",
      "Download di Pepperland NX %d.%d.%d da GitHub e sblocco con il tuo gioco: %d%%"},
     {"tbrb_upd_m_installed",
-     "Pepperland NX %d.%d.%d is installed. Restart now to play it? Anything you haven't saved is "
-     "lost.",
-     "Pepperland NX %d.%d.%d est installée. Redémarrer maintenant pour y jouer ? Ce qui n'est pas "
-     "sauvegardé sera perdu.",
-     "Pepperland NX %d.%d.%d ist installiert. Jetzt neu starten? Nicht Gespeichertes geht verloren.",
-     "Pepperland NX %d.%d.%d está instalada. ¿Reiniciar ahora para jugarla? Lo que no hayas guardado "
-     "se pierde.",
-     "Pepperland NX %d.%d.%d è installato. Riavviare ora per giocarci? Ciò che non hai salvato va "
-     "perso."},
+     "Pepperland NX %d.%d.%d is installed. Close the game now, then open it again from the Homebrew "
+     "Menu to play it? Anything you haven't saved is lost.",
+     "Pepperland NX %d.%d.%d est installée. Fermer le jeu maintenant, puis le rouvrir depuis le "
+     "Homebrew Menu pour y jouer ? Ce qui n'est pas sauvegardé sera perdu.",
+     "Pepperland NX %d.%d.%d ist installiert. Spiel jetzt schließen und danach im Homebrew Menu neu "
+     "öffnen? Nicht Gespeichertes geht verloren.",
+     "Pepperland NX %d.%d.%d está instalada. ¿Cerrar el juego ahora y volver a abrirlo desde el "
+     "Homebrew Menu para jugarla? Lo que no hayas guardado se pierde.",
+     "Pepperland NX %d.%d.%d è installato. Chiudere il gioco ora e riaprirlo dall'Homebrew Menu per "
+     "giocarci? Ciò che non hai salvato va perso."},
     {"tbrb_upd_m_offline", "The Switch isn't connected to the internet.",
      "La Switch n'est pas connectée à Internet.", "Die Switch ist nicht mit dem Internet verbunden.",
      "La Switch no está conectada a internet.", "La Switch non è connessa a Internet."},

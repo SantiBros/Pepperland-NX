@@ -22,9 +22,14 @@ switch/tbrb-nx/.
 - Updates from inside the game: a little after the start the game asks GitHub for the newest release,
   and the main menu says when a newer one is out; SETTINGS > SYSTEM > Updates looks too. Yes
   downloads its locked .nro from the GitHub release (a download GitHub counts), unlocks it with the
-  game's own default.xex on the console, keeps the icon the player chose, installs it (the old one
-  kept as tbrb.nro.old) and restarts the game with it. SYSTEM > Automatic Updates turns the check
-  at start off (tbrb_update_check). Player Name moved into the new SYSTEM group.
+  game's own default.xex on the console, keeps the icon the player chose and installs it (the old one
+  kept as tbrb.nro.old); then the game closes and the next start is the new version. SYSTEM >
+  Automatic Updates turns the check at start off (tbrb_update_check). Player Name moved into the new
+  SYSTEM group.
+- No detached threads: libnx has no pthread_detach, so a detached std::thread ends the game on the
+  Switch (the first 1.0.0 test build stayed on a black screen at the start). The updater and HD Rumble
+  keep one worker thread each, joined when the game closes; tools/check_switch_threads.sh checks the
+  Switch executable, and the PC test build can answer like libnx (TBRB_TEST_SWITCH_LIMITS=1).
 - The installer page (GitHub Pages): choose your game (default.xex or a disc image, whole or split),
   the icon (Sunburst, Flower, the game's own dashboard icon or art read from your copy's nxeart, or a
   picture of your own) and the version, and it makes the SD card folder in your browser. The releases carry the port locked: it opens only with the game's own

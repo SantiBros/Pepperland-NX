@@ -26,12 +26,29 @@ English below, español más abajo.
   release (SETTINGS > SYSTEM > Automatic Updates turns that off); when a newer one is out, the main menu
   asks whether to install it, and SETTINGS > SYSTEM > Updates shows and does the same. Yes downloads the
   release's locked .nro, unlocks it with your game's default.xex on the console, keeps your icon, puts it
-  in place of `tbrb.nro` (the old one stays as `tbrb.nro.old`) and restarts the game with it. Player Name
-  is now under SYSTEM too.
-  - Checked on the PC build against a local copy of GitHub's answers: the check at start, the main menu's
-    question, the download's progress, the install (the new .nro byte for byte, with the icon kept and
-    the old one kept) and the restart. **Not tested on a console yet:** the Switch's own network and TLS
-    to GitHub, and the restart into the new version from the Homebrew Menu.
+  in place of `tbrb.nro` (the old one stays as `tbrb.nro.old`); then it offers to close the game, and the
+  next start from the Homebrew Menu is the new version. Player Name is now under SYSTEM too.
+  - Checked on the PC build against a local copy of GitHub's answers, with the Switch's thread limits
+    (below): the check at start, the main menu's question, the download's progress, the install (the
+    new .nro byte for byte, with the icon kept and the old one kept as `tbrb.nro.old`), the game closing
+    after Yes, a look from SYSTEM > Updates with Automatic Updates off, and a quiet failed check with no
+    network. **Not tested on a console yet:** the Switch's own network and TLS to GitHub.
+  - Why it closes instead of starting again by itself: this runtime ends the whole process when the
+    game closes (going back to hbloader in the same process is what crashed hbmenu in the SDK's first
+    tests), so nothing is left to start the new .nro. Open it again from the Homebrew Menu.
+- **The first 1.0.0 test build stayed on a black screen at the start.** The updater started its check
+  at start on a detached thread, and HD Rumble did the same at the first vibration. libnx has no
+  `pthread_detach` (it answers "Function not implemented"), so `std::thread::detach` threw and the
+  game stopped right after setting up, before anything was drawn: your log ends at that point, a few
+  lines after `tbrb-nx 1.0.0`. Spider-Man 2's port met the same thing in its 0.0.3.
+  - Now both keep one worker thread for the whole run, made with `pthread_create` (which answers with
+    a code instead of throwing) and joined when the game closes; nothing detaches a thread.
+  - The PC test build can now answer `pthread_detach` the way libnx does (`TBRB_TEST_SWITCH_LIMITS=1`).
+    With it, the first build stops at start on the PC too ("terminate called after throwing an
+    instance of 'std::system_error': Function not implemented"), and the fixed one starts, reaches
+    the main menu, plays a song with 173 note vibrations and 97 strums with no note, and runs the
+    whole update. `tools/check_switch_threads.sh` reads the Switch executable itself: it finds the
+    three detaches in the first build and none in this one, and the release script runs it.
 
 ## What changed in 0.0.27
 
@@ -481,13 +498,34 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
   GitHub por la versión más reciente (AJUSTES > SISTEMA > Buscar al iniciar lo apaga); cuando hay una más
   nueva, el menú principal pregunta si instalarla, y AJUSTES > SISTEMA > Actualizaciones muestra y hace lo
   mismo. Sí descarga el .nro bloqueado de esa versión, lo desbloquea con el default.xex de tu juego en la
-  consola, conserva tu icono, lo pone en lugar de `tbrb.nro` (el anterior queda como `tbrb.nro.old`) y
-  reinicia el juego con él. Nombre del jugador está ahora también en SISTEMA.
-  - Comprobado en la versión de PC contra una copia local de las respuestas de GitHub: la búsqueda al
-    arrancar, la pregunta del menú principal, el progreso de la descarga, la instalación (el nuevo .nro
-    byte a byte, con el icono y el anterior conservados) y el reinicio. **Sin probar en una consola
-    todavía:** la red y el TLS propios de la Switch hacia GitHub, y el reinicio en la nueva versión desde
-    el Homebrew Menu.
+  consola, conserva tu icono y lo pone en lugar de `tbrb.nro` (el anterior queda como `tbrb.nro.old`);
+  después ofrece cerrar el juego, y el siguiente arranque desde el Homebrew Menu es la versión nueva.
+  Nombre del jugador está ahora también en SISTEMA.
+  - Comprobado en la versión de PC contra una copia local de las respuestas de GitHub, con los límites
+    de hilos de la Switch (abajo): la búsqueda al arrancar, la pregunta del menú principal, el progreso
+    de la descarga, la instalación (el nuevo .nro byte a byte, con el icono conservado y el anterior
+    guardado como `tbrb.nro.old`), el cierre del juego tras Sí, una búsqueda desde SISTEMA >
+    Actualizaciones con Buscar al iniciar apagado, y una búsqueda fallida sin red que no molesta.
+    **Sin probar en una consola todavía:** la red y el TLS propios de la Switch hacia GitHub.
+  - Por qué se cierra en vez de volver a abrirse solo: este runtime termina todo el proceso al cerrar
+    el juego (volver a hbloader en el mismo proceso es lo que hacía fallar a hbmenu en las primeras
+    pruebas del SDK), así que no queda nada que abra el nuevo .nro. Ábrelo otra vez desde el Homebrew
+    Menu.
+- **La primera versión de prueba de la 1.0.0 se quedaba en pantalla negra al arrancar.** El
+  actualizador lanzaba su búsqueda al arrancar en un hilo separado (detach), y el HD Rumble hacía lo
+  mismo con la primera vibración. libnx no tiene `pthread_detach` (responde "Function not
+  implemented"), así que `std::thread::detach` lanzaba una excepción y el juego se detenía justo
+  después de prepararse, antes de dibujar nada: tu registro termina ahí, unas líneas después de
+  `tbrb-nx 1.0.0`. El port de Spider-Man 2 se encontró lo mismo en su 0.0.3.
+  - Ahora los dos usan un único hilo de trabajo durante toda la partida, creado con `pthread_create`
+    (que responde con un código en vez de lanzar una excepción) y esperado al cerrar el juego; nada
+    separa un hilo.
+  - La versión de PC puede responder a `pthread_detach` como libnx (`TBRB_TEST_SWITCH_LIMITS=1`). Así,
+    la primera versión también se detiene al arrancar en el PC ("terminate called after throwing an
+    instance of 'std::system_error': Function not implemented"), y la corregida arranca, llega al menú
+    principal, toca una canción con 173 vibraciones de notas y 97 rasgueos sin nota, y hace la
+    actualización entera. `tools/check_switch_threads.sh` lee el ejecutable de la Switch: encuentra los
+    tres detach de la primera versión y ninguno en esta, y el script de publicación lo ejecuta.
 
 ## Cambios en la 0.0.27
 

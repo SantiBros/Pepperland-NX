@@ -92,8 +92,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   card) or a Games on Demand package.
 - **Updates from inside the game.** A little after the game starts it asks GitHub whether a newer version is out,
   and the main menu tells you. Say yes and it downloads the new version from its GitHub release, unlocks it with your
-  own game and installs it, keeping your icon, saves and settings; then the game restarts with it. Or look yourself in
-  **SETTINGS > SYSTEM > Updates**.
+  own game and installs it, keeping your icon, saves and settings; open the game again and it's the new version. Or
+  look yourself in **SETTINGS > SYSTEM > Updates**.
 - **Installed from your phone.** The [installer page](https://santibros.github.io/Pepperland-NX/) unlocks the port
   with your own game in your browser and gives you the SD card folder, for the newest version or an earlier one, with
   the icon you like: the port's Sunburst or Flower, your game's own dashboard icon or art (read from your copy, like
@@ -159,11 +159,10 @@ game and put in place of the old one. No computer, no installer page, no copying
    out! Download it from GitHub and install it now? Your saves and settings stay."* Choose **Yes**. With **No** the
    message closes, and you can install it later from **SETTINGS > SYSTEM > Updates**.
 3. **Wait for the download.** The message shows how far it is, in percent. Keep the game open and the SD card in.
-4. **Restart.** At *"Pepperland NX x.y.z is installed. Restart now to play it?"* choose **Yes**: the game closes and
-   starts again with the new version. Anything you haven't saved is lost, so finish your song first. With **No** you
-   keep playing, and the new version starts the next time you open Pepperland NX.
-
-If your homebrew launcher can't start the game again by itself, the game just closes: open Pepperland NX again.
+4. **Close and open it again.** At *"Pepperland NX x.y.z is installed. Close the game now, then open it again from the
+   Homebrew Menu to play it?"* choose **Yes**: the game closes, as from the HOME menu. Anything you haven't saved is
+   lost, so finish your song first. With **No** you keep playing.
+5. **Open Pepperland NX again** from the Homebrew Menu (hold **R** while starting a game): it's the new version.
 
 **To look yourself,** open **SETTINGS > SYSTEM** in the main menu. **Updates** says where things stand; select it to
 look now, or to install a version it found:
@@ -175,7 +174,7 @@ look now, or to install a version it found:
 | Up to date | You have the newest version |
 | New version! | A newer version is out: select it to install it |
 | Downloading... | It's downloading and unlocking the new version |
-| Restart to play it | The new version is installed: select it to restart with it |
+| Reopen to play it | The new version is installed: select it to close the game, then open it again |
 | Try again | The last try failed (see below): select it to try again |
 | Not available | The game wasn't started from its `.nro` in the Homebrew Menu |
 

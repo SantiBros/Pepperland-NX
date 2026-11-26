@@ -24,8 +24,9 @@
 #include <cstdlib>
 #include <deque>
 #include <mutex>
-#include <thread>
 #include <vector>
+
+#include <pthread.h>
 
 #include <rex/cvar.h>
 #include <rex/logging.h>
@@ -99,8 +100,13 @@ struct RumblePad {
 std::mutex g_mutex;
 std::condition_variable g_wake;
 std::array<RumblePad, kPads> g_pads;
-std::thread g_thread;
-bool g_started = false;
+// The worker that plays the patterns: made at the first vibration and kept until the game closes
+// (TbrbRumbleStop joins it). Never detached: libnx has no pthread_detach, and a detached
+// std::thread throws there (the first note of a song would have ended the game). pthread_create
+// answers with a code instead of throwing.
+pthread_t g_thread;
+bool g_started = false, g_start_failed = false, g_stop = false;
+bool g_work = false;  // something new for the worker (an event, a strum, the stop)
 std::atomic<uint64_t> g_hits{0}, g_misses{0}, g_dropped{0}, g_unjudged{0};
 
 #ifdef __SWITCH__
@@ -164,6 +170,13 @@ void Worker() {
   auto last_log = Clock::now();
   std::unique_lock<std::mutex> lock(g_mutex);
   for (;;) {
+    if (g_stop) {
+      for (int pad = 0; pad < kPads; ++pad) {
+        if (g_pads[pad].playing) Stop(pad, g_pads[pad]);
+        g_pads[pad].playing = false;
+      }
+      return;
+    }
     auto next = Clock::now() + std::chrono::seconds(30);
     const float strength = std::clamp(REXCVAR_GET(tbrb_rumble_strength), 10u, 100u) / 100.0f;
     const auto now = Clock::now();
@@ -212,16 +225,25 @@ void Worker() {
       }
       last_log = now;
     }
-    g_wake.wait_until(lock, next);
+    g_wake.wait_until(lock, next, [&] { return g_stop || Clock::now() >= next || g_work; });
+    g_work = false;
   }
 }
 
+void* WorkerEntry(void*) {
+  Worker();
+  return nullptr;
+}
+
 void StartWorker() {  // under g_mutex
-  if (!g_started) {
-    g_started = true;
-    g_thread = std::thread(Worker);
-    g_thread.detach();
+  if (g_started || g_start_failed || g_stop) return;
+  const int rc = pthread_create(&g_thread, nullptr, WorkerEntry, nullptr);
+  if (rc != 0) {
+    g_start_failed = true;
+    REXLOG_WARN("rumble: no worker thread ({}); no vibration this run", rc);
+    return;
   }
+  g_started = true;
 }
 
 }  // namespace
@@ -257,6 +279,7 @@ void TbrbRumbleEvent(bool miss, int pad) {
               REXCVAR_GET(tbrb_rumble_strength));
 #endif
   StartWorker();
+  g_work = true;
   g_wake.notify_one();
 }
 
@@ -270,6 +293,7 @@ void TbrbRumbleStrum(int pad) {
   p.strum_pending = true;
   p.strum_at = Clock::now();
   StartWorker();
+  g_work = true;
   g_wake.notify_one();
 }
 
@@ -277,4 +301,17 @@ void TbrbRumbleStrum(int pad) {
 void TbrbRumbleSample() {
   const int pad = std::max(0, TbrbRecentPresser(2000000000ull));
   TbrbRumbleEvent(false, pad);
+}
+
+// At shutdown: the worker stops any vibration and ends.
+void TbrbRumbleStop() {
+  bool join = false;
+  {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    g_stop = true;
+    g_work = true;
+    join = g_started;
+  }
+  g_wake.notify_all();
+  if (join) pthread_join(g_thread, nullptr);
 }
