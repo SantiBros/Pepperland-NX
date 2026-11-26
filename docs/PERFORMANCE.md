@@ -29,15 +29,25 @@ What the port does on its own, at any clock:
 The log says which clocks the console had when the port started: look for
 `clocks: CPU ... MHz, GPU ... MHz at start` in `logs/tbrb_*.log`.
 
-## Clock speeds
+## Recommended clocks for 1.0.0
 
 | | CPU | GPU | Memory |
 |---|---|---|---|
-| Handheld, with the port's GPU 460 MHz mode | 1020 MHz | 460.8 MHz | system default |
-| Docked, system default | 1020 MHz | 768 MHz | system default |
-| **Medium overclock, to try first** (since 0.0.27, not tested yet) | **1428 MHz** | **614.4 MHz** | **leave at default** |
-| Tested overclock (0.0.26) | 1785 MHz | 614.4 MHz | leave at default |
+| **Recommended: the setting to start with** (not measured on a console yet) | **1428 MHz** | **614.4 MHz** | **leave at default** |
+| If a song still starts slow | 1581 MHz | 614.4 MHz | leave at default |
+| Tested smooth (0.0.26, Switch Lite) | 1785 MHz | 614.4 MHz | leave at default |
+| Handheld, no overclock (with the port's GPU 460 MHz mode) | 1020 MHz | 460.8 MHz | system default |
+| Docked, no overclock | 1020 MHz | 768 MHz | system default |
 | Earlier tests (0.0.12 to 0.0.24) | 1785 MHz | 768 MHz | leave at default |
+
+By console:
+
+- **Switch Lite, Switch OLED and the 2019 Switch** ("Mariko"): the values above. sys-clk allows the
+  GPU 614 MHz in handheld on these.
+- **Docked** (Switch and Switch OLED): the system already runs the GPU at 768 MHz; raise only the
+  CPU. Not tested.
+- **The original 2017 Switch** ("Erista"): in handheld, sys-clk caps the GPU at 460 MHz unless the
+  console is charging, and the port already asks for 460.8 MHz; raise only the CPU. Not tested.
 
 All of these come from one console only: a Switch Lite (the newer "Mariko" chip) on Atmosphère
 1.11.2 and firmware 22.5.0. The memory clock was never changed in any test; leave it at its default.
@@ -62,13 +72,32 @@ try CPU 1581 MHz.
    instructions.
 2. Clock tools pick a profile by the title ID of the running game. The port is homebrew started by
    holding R while starting an installed game, so it runs under **that game's** title ID. Either:
-   - make a profile for that host game (and remember it then also applies when you play that game
-     normally), or
-   - set the clocks from the tool's overlay while the port is running, or
-   - use the tool's global profile.
+   - make a profile for that host game from the tool's overlay while the port is running (the
+     sys-clk overlay shows the running title ID), or
+   - write it in sys-clk's `/config/sys-clk/config.ini`, with the host game's title ID as the
+     section name and no `_mem` lines:
+
+     ```ini
+     [0100000000000000]
+     handheld_cpu=1428
+     handheld_gpu=614
+     docked_cpu=1428
+     ```
+
+   - or, in a version of the tool that has one, use its global profile.
+
+   A profile for the host game also applies when you play that game normally.
 3. Set CPU 1428 MHz and GPU 614.4 MHz (see above). Do not change the memory clock: test build 0.0.13
    raised it, and on a Switch Lite that crashed the system's clock service and froze the console.
 4. Start the port and check the `clocks:` line in the log.
+
+## Is it enough?
+
+- `song clock: ... (1.000 of real time)` lines in the log: the song at its real speed. Below 1.000
+  the song runs slow: raise the CPU one step (1581 MHz, then 1785 MHz).
+- `world rate: the full-rate venue did not fit`: the stage fell back to the game's own rhythm (15
+  updates a second). Also a sign to raise the CPU one step.
+- The frame-rate overlay: L + R (or Minus + Plus) and D-pad up. Close it while playing.
 
 Overclocking is at your own risk: the console runs hotter, the battery lasts less, and not every
 console is stable at high clocks. The original Switch (the older "Erista" chip) was not tested; stay
@@ -115,15 +144,25 @@ Lo que el port hace por su cuenta, con cualquier reloj:
 El registro dice qué relojes tenía la consola al arrancar el port: busca
 `clocks: CPU ... MHz, GPU ... MHz at start` en `logs/tbrb_*.log`.
 
-## Velocidades de reloj
+## Relojes recomendados para la 1.0.0
 
 | | CPU | GPU | Memoria |
 |---|---|---|---|
-| Portátil, con el modo GPU 460 MHz del port | 1020 MHz | 460,8 MHz | la del sistema |
-| En el dock, la del sistema | 1020 MHz | 768 MHz | la del sistema |
-| **Overclock medio, el primero que probar** (desde la 0.0.27, aún sin probar) | **1428 MHz** | **614,4 MHz** | **no tocarla** |
-| Overclock probado (0.0.26) | 1785 MHz | 614,4 MHz | no tocarla |
+| **Recomendado: el ajuste con el que empezar** (todavía sin medir en una consola) | **1428 MHz** | **614,4 MHz** | **no tocarla** |
+| Si una canción aún empieza lenta | 1581 MHz | 614,4 MHz | no tocarla |
+| Probado y fluido (0.0.26, Switch Lite) | 1785 MHz | 614,4 MHz | no tocarla |
+| Portátil, sin overclock (con el modo GPU 460 MHz del port) | 1020 MHz | 460,8 MHz | la del sistema |
+| En el dock, sin overclock | 1020 MHz | 768 MHz | la del sistema |
 | Pruebas anteriores (de la 0.0.12 a la 0.0.24) | 1785 MHz | 768 MHz | no tocarla |
+
+Según la consola:
+
+- **Switch Lite, Switch OLED y la Switch de 2019** ("Mariko"): los valores de arriba. sys-clk permite
+  la GPU a 614 MHz en portátil en estas.
+- **En el dock** (Switch y Switch OLED): el sistema ya pone la GPU a 768 MHz; sube solo la CPU. Sin
+  probar.
+- **La Switch original de 2017** ("Erista"): en portátil, sys-clk limita la GPU a 460 MHz salvo que la
+  consola esté cargando, y el port ya pide 460,8 MHz; sube solo la CPU. Sin probar.
 
 Todos vienen de una sola consola: una Switch Lite (el chip más nuevo, "Mariko") con Atmosphère
 1.11.2 y firmware 22.5.0. El reloj de la memoria no se cambió en ninguna prueba; déjalo como viene.
@@ -150,14 +189,33 @@ registro), prueba CPU 1581 MHz.
 2. Las herramientas de relojes eligen el perfil por el ID del juego que está corriendo. El port es
    homebrew que se abre manteniendo R al iniciar un juego instalado, así que corre con el ID de **ese
    juego**. Puedes:
-   - hacer un perfil para ese juego anfitrión (y recordar que también se aplica cuando juegas ese
-     juego normalmente), o
-   - poner los relojes desde el overlay de la herramienta mientras el port está abierto, o
-   - usar el perfil global de la herramienta.
+   - hacer un perfil para ese juego anfitrión desde el overlay de la herramienta mientras el port
+     está abierto (el overlay de sys-clk muestra el ID de título que está corriendo), o
+   - escribirlo en `/config/sys-clk/config.ini` de sys-clk, con el ID de título del juego anfitrión
+     como nombre de la sección y sin líneas `_mem`:
+
+     ```ini
+     [0100000000000000]
+     handheld_cpu=1428
+     handheld_gpu=614
+     docked_cpu=1428
+     ```
+
+   - o, en una versión de la herramienta que lo tenga, usar su perfil global.
+
+   Un perfil para el juego anfitrión también se aplica cuando juegas ese juego normalmente.
 3. Pon CPU 1428 MHz y GPU 614,4 MHz (ver arriba). No cambies el reloj de la memoria: la versión de
    prueba 0.0.13 lo subía, y en una Switch Lite eso hizo fallar el servicio de relojes del sistema y
    congeló la consola.
 4. Abre el port y revisa la línea `clocks:` del registro.
+
+## ¿Basta?
+
+- Líneas `song clock: ... (1.000 of real time)` en el registro: la canción a su velocidad real. Por
+  debajo de 1.000 la canción va lenta: sube la CPU un paso (1581 MHz, luego 1785 MHz).
+- `world rate: the full-rate venue did not fit`: el escenario volvió al ritmo propio del juego (15
+  actualizaciones por segundo). También es señal de subir la CPU un paso.
+- El overlay de fotogramas: L + R (o Menos + Más) y cruceta arriba. Ciérralo mientras juegas.
 
 El overclock es bajo tu propio riesgo: la consola se calienta más, la batería dura menos y no todas
 las consolas son estables con relojes altos. La Switch original (el chip anterior, "Erista") no se ha

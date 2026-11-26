@@ -384,7 +384,13 @@ it shows the frame rate, every dynamic 3D resolution change and the song's speed
    other.
 3. Start the Homebrew Menu in title takeover mode: hold R while starting any installed game.
    Applet mode (the Album) does not have enough memory.
-4. Start "Pepperland (The Beatles: Rock Band)".
+4. Start "Pepperland NX (The Beatles: Rock Band)".
+
+For smooth songs, set CPU 1428 MHz and GPU 614.4 MHz with a clock tool (memory left at its
+default): see the [recommended clocks](../README.md#clocks) and [PERFORMANCE.md](PERFORMANCE.md).
+
+To update later from 1.0.0 on, the game does it itself: when a newer version is out the main menu
+asks, or look in SETTINGS > SYSTEM > Updates. Step by step in [Updating](../README.md#updating).
 
 The first time a venue, camera or Dreamscape appears, its shaders are compiled while it plays: the
 game can stutter and parts of the picture can be missing for a few seconds. They are saved to the
@@ -882,7 +888,14 @@ canción: muestra los fps, cada cambio de la resolución 3D dinámica y la veloc
    forma, y rechaza cualquier otro.
 3. Abre el Homebrew Menu en modo title takeover: mantén R al abrir cualquier juego instalado.
    El modo applet (el Álbum) no tiene memoria suficiente.
-4. Abre "Pepperland (The Beatles: Rock Band)".
+4. Abre "Pepperland NX (The Beatles: Rock Band)".
+
+Para canciones fluidas, pon CPU 1428 MHz y GPU 614,4 MHz con una herramienta de relojes (la memoria
+como viene): mira los [relojes recomendados](../README.es.md#relojes) y [PERFORMANCE.md](PERFORMANCE.md).
+
+Para actualizar más adelante, desde la 1.0.0 lo hace el propio juego: cuando hay una versión nueva
+el menú principal pregunta, o mira en AJUSTES > SISTEMA > Actualizaciones. Paso a paso en
+[Actualizar](../README.es.md#actualizar).
 
 La primera vez que aparece un escenario, una cámara o un Dreamscape, sus shaders se compilan
 mientras se juega: el juego puede dar tirones y partes de la imagen pueden faltar unos segundos.

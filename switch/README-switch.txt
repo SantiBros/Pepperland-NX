@@ -29,14 +29,22 @@ HD RUMBLE
   only: a Switch Lite's own controls have no rumble motors. Turn it off or change its strength in
   SETTINGS > CONTROLS.
 
-UPDATES
-  When a newer version is out, the main menu asks whether to install it (or look in SETTINGS > SYSTEM >
-  Updates). Yes downloads it from GitHub, unlocks it with your game and installs it; the game then
-  restarts with it. Your icon, saves and settings stay. The Switch needs to be online.
+UPDATES (from inside the game; the Switch must be online, with about 70 MB free on the SD card)
+  1. Start the game. About 20 seconds later it asks GitHub whether a newer version is out.
+  2. If there is one, the main menu asks whether to install it: choose Yes.
+  3. Wait while it downloads (the message shows the percent). Keep the game open.
+  4. "Restart now to play it?": choose Yes, and the game starts again with the new version.
+  Or look yourself in SETTINGS > SYSTEM > Updates. SYSTEM > Automatic Updates turns the look at start
+  off. Your icon, saves and settings stay; the old version stays as tbrb.nro.old (rename it back to
+  tbrb.nro to go back).
 
-CLOCKS
-  The port never changes the console's clocks. If songs slow down, a clock tool (sys-clk, hoc-clk)
-  at CPU 1428 MHz and GPU 614.4 MHz is the setting to try first; CPU 1785 MHz if that is not enough.
+RECOMMENDED CLOCKS (overclock)
+  The port never changes the console's clocks. It plays at the normal clocks, but songs start slow
+  there. For smooth songs, set with a clock tool (sys-clk, hoc-clk):
+    Recommended:                 CPU 1428 MHz, GPU 614.4 MHz, memory left at its default
+    If a song still starts slow: CPU 1581 MHz, then 1785 MHz (the tested one), GPU 614.4 MHz
+  Docked, or on the original 2017 Switch: raise only the CPU.
+  The port runs under the title ID of the game you held R on: give that game the profile.
   Never raise the memory clock. Overclocking is at your own risk.
 
 PROBLEMS
@@ -76,14 +84,22 @@ HD RUMBLE
   Controller: los controles propios de una Switch Lite no tienen motores de vibración. Apágala o
   cambia su intensidad en AJUSTES > CONTROLES.
 
-ACTUALIZACIONES
-  Cuando hay una versión nueva, el menú principal pregunta si instalarla (o mira en AJUSTES > SISTEMA >
-  Actualizaciones). Sí la descarga de GitHub, la desbloquea con tu juego y la instala; después el juego se
-  reinicia con ella. Se conservan tu icono, tus partidas y tus ajustes. La Switch tiene que estar conectada.
+ACTUALIZACIONES (desde el propio juego; la Switch conectada a internet, con unos 70 MB libres en la SD)
+  1. Abre el juego. Unos 20 segundos después pregunta a GitHub si hay una versión nueva.
+  2. Si la hay, el menú principal pregunta si instalarla: elige Sí.
+  3. Espera a que se descargue (el mensaje muestra el porcentaje). Deja el juego abierto.
+  4. "¿Reiniciar ahora para jugarla?": elige Sí, y el juego vuelve a abrirse con la versión nueva.
+  O míralo tú en AJUSTES > SISTEMA > Actualizaciones. SISTEMA > Buscar al iniciar apaga la búsqueda al
+  arrancar. Se conservan tu icono, tus partidas y tus ajustes; la versión anterior queda como
+  tbrb.nro.old (cámbiale el nombre a tbrb.nro para volver atrás).
 
-RELOJES
-  El port nunca cambia los relojes de la consola. Si las canciones van lentas, prueba primero con una
-  herramienta de relojes (sys-clk, hoc-clk) a CPU 1428 MHz y GPU 614,4 MHz; CPU 1785 MHz si no basta.
+RELOJES RECOMENDADOS (overclock)
+  El port nunca cambia los relojes de la consola. Se puede jugar con los relojes normales, pero así las
+  canciones empiezan lentas. Para canciones fluidas, pon con una herramienta de relojes (sys-clk, hoc-clk):
+    Recomendado:                     CPU 1428 MHz, GPU 614,4 MHz, la memoria como viene
+    Si una canción aún empieza lenta: CPU 1581 MHz, luego 1785 MHz (la probada), GPU 614,4 MHz
+  En el dock, o en la Switch original de 2017: sube solo la CPU.
+  El port corre con el ID de título del juego en el que mantuviste R: dale el perfil a ese juego.
   Nunca subas el reloj de la memoria. El overclock es bajo tu propio riesgo.
 
 PROBLEMAS

@@ -21,7 +21,7 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-26163f?style=for-the-badge)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support%20the%20port-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/santibros)
 
-**[⬇ Installer page](https://santibros.github.io/Pepperland-NX/)** · [What it is](#what-it-is) · [See it running](#see-it-running) · [Install](#how-to-install) · [Controls](#controls) · [Settings](#settings) · [Clocks](#clocks) · [FAQ](#faq) · [Credits](#credits) · [Changelog](CHANGELOG.md)
+**[⬇ Installer page](https://santibros.github.io/Pepperland-NX/)** · [What it is](#what-it-is) · [See it running](#see-it-running) · [Install](#how-to-install) · [Updating](#updating) · [Controls](#controls) · [Settings](#settings) · [Recommended clocks](#clocks) · [FAQ](#faq) · [Credits](#credits) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -142,15 +142,71 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 The first time a venue appears, its shaders are made while it plays, so it can stutter once. They are saved, and from
 then on prepared before the game's first frame.
 
-### Updating
+For songs to play smoothly, set the [recommended clocks](#clocks) with a clock tool.
 
-**From inside the game** (from 1.0.0): when a newer version is out, the main menu asks whether to install it; or open
-**SETTINGS > SYSTEM > Updates**. Yes downloads it from its GitHub release, unlocks it with your game on the console and
-installs it, then the game restarts with it. Your icon, game, settings (`tbrb.toml`), saves and saved shaders stay, and
-the old version is kept as `tbrb.nro.old`. The Switch needs to be online.
+## Updating
 
-**Or from the installer page:** make the new version's zip with **"I am updating: keep my settings"** ticked, and
-extract it over the old folder.
+### From inside the game
+
+From 1.0.0 on, Pepperland NX updates itself from this repository's [Releases](../../releases). The new version is
+downloaded straight from its GitHub release (so it counts as a download there), unlocked on your Switch with your own
+game and put in place of the old one. No computer, no installer page, no copying files.
+
+**You need:** the Switch connected to the internet, and about 70 MB free on the SD card.
+
+1. **Start Pepperland NX** as usual. About 20 seconds after it starts, it asks GitHub whether a newer version is out.
+2. **The main menu asks you.** If there is one, the next time you're in the main menu it says *"Pepperland NX x.y.z is
+   out! Download it from GitHub and install it now? Your saves and settings stay."* Choose **Yes**. With **No** the
+   message closes, and you can install it later from **SETTINGS > SYSTEM > Updates**.
+3. **Wait for the download.** The message shows how far it is, in percent. Keep the game open and the SD card in.
+4. **Restart.** At *"Pepperland NX x.y.z is installed. Restart now to play it?"* choose **Yes**: the game closes and
+   starts again with the new version. Anything you haven't saved is lost, so finish your song first. With **No** you
+   keep playing, and the new version starts the next time you open Pepperland NX.
+
+If your homebrew launcher can't start the game again by itself, the game just closes: open Pepperland NX again.
+
+**To look yourself,** open **SETTINGS > SYSTEM** in the main menu. **Updates** says where things stand; select it to
+look now, or to install a version it found:
+
+| Updates: | What it means |
+|---|---|
+| Check now | It hasn't looked yet: select it to ask GitHub |
+| Checking... | It's asking GitHub |
+| Up to date | You have the newest version |
+| New version! | A newer version is out: select it to install it |
+| Downloading... | It's downloading and unlocking the new version |
+| Restart to play it | The new version is installed: select it to restart with it |
+| Try again | The last try failed (see below): select it to try again |
+| Not available | The game wasn't started from its `.nro` in the Homebrew Menu |
+
+**Automatic Updates,** in the same SYSTEM menu, turns the look at start on or off (`tbrb_update_check` in
+`tbrb.toml`). **Updates** still works when it's off.
+
+**What stays:** your game, your settings (`tbrb.toml`), saves, saved shaders, logs and the icon you chose. The version
+you had stays next to it as `tbrb.nro.old`.
+
+**Going back:** in `switch/tbrb-nx/` on the SD card, delete `tbrb.nro` and rename `tbrb.nro.old` to `tbrb.nro`. The
+installer page also makes any earlier version.
+
+**If an update fails,** nothing is changed, and the message says why:
+
+| The message | What to do |
+|---|---|
+| The Switch isn't connected to the internet. | Connect to Wi-Fi (airplane mode off) and select **Updates** again. |
+| GitHub could not be reached. | Try again later. If you block Nintendo's servers with DNS (90DNS or an Atmosphère hosts file), keep `github.com`, `api.github.com` and `release-assets.githubusercontent.com` reachable. |
+| The download stopped before the end. | Select **Updates** to try again. If it keeps happening, the `update:` lines in the newest log in `switch/tbrb-nx/logs/` say why. |
+| The new version could not be written to the SD card (is it full?). | Free about 70 MB on the SD card and try again. |
+| Your game's default.xex could not be read, so the new version can't be unlocked. | Your game must still be in `switch/tbrb-nx/game/`. |
+
+> [!NOTE]
+> The updater was tested from start to finish on the port's PC build. The first real update on a console comes with
+> the first version after 1.0.0: if it doesn't work on yours, update from the installer page instead, and please open an
+> [issue](../../issues/new/choose) with your log.
+
+### From the installer page
+
+Make the new version's zip on the [installer page](https://santibros.github.io/Pepperland-NX/) with **"I am updating:
+keep my settings"** ticked, and extract it over the old folder.
 
 ## Controls
 
@@ -186,18 +242,77 @@ rumble motors, so on a Lite it needs a paired Pro Controller or Joy-Con.
 **TBRB**: controls, gameplay, picture and performance. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
 note on each.
 
-## Clocks
+<a name="clocks"></a>
 
-The port never changes the console's clocks. If songs run slow, raise them yourself with a clock tool such as sys-clk
-or hoc-clk (at your own risk):
+## Recommended clocks (overclock)
 
-| | CPU | GPU | Memory |
-|---|---|---|---|
-| **To try first** | **1428 MHz** | **614.4 MHz** | **leave it at the default** |
-| If that is not enough | 1581 MHz, then 1785 MHz | 614.4 MHz | leave it at the default |
+Pepperland NX **never changes the console's clocks by itself**: it runs at the clocks your Switch already has. It plays
+there, but on a Switch Lite at the normal clocks the first seconds of each song ran slow, and the stage moved at the
+game's own 15 updates a second for about the first minute. For songs to play smoothly from the first note, raise the
+clocks yourself with a clock tool such as [sys-clk](https://github.com/retronx-team/sys-clk) or hoc-clk. That is
+optional, and at your own risk.
 
-Never raise the memory clock: on a Switch Lite that crashed the system's clock service in testing. More in
-[docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+| | CPU | GPU | Memory | |
+|---|---|---|---|---|
+| **Recommended** | **1428 MHz** | **614.4 MHz** | **leave it at the default** | The setting to start with. 1.0.0 needs much less CPU than the build that was measured, so it should be enough, with less heat. Not measured on a console yet |
+| If a song still starts slow | 1581 MHz | 614.4 MHz | leave it at the default | One step up |
+| **Tested smooth** | 1785 MHz | 614.4 MHz | leave it at the default | Measured on a Switch Lite (test build 0.0.26): every song at 30 frames a second, the stage at the full rate in 98 % of its frames, the songs at their real speed. The hottest of the three |
+| Without an overclock | 1020 MHz | 460.8 MHz | the default | The console's own clocks, with the port's 460.8 MHz handheld GPU mode: 30 frames a second, but the slow start above |
+
+**For your console:**
+
+- **Switch Lite, Switch OLED and the 2019 Switch** (the newer "Mariko" chip): the values above. sys-clk allows the GPU
+  614 MHz in handheld on these.
+- **Docked** (Switch and Switch OLED): the GPU already runs at 768 MHz there; set only the CPU.
+- **The original 2017 Switch** (the older "Erista" chip): in handheld, sys-clk keeps the GPU at 460 MHz at most unless
+  the console is charging, and the port already asks for 460.8 MHz; set only the CPU.
+- **Never raise the memory clock.** A test build raised it, and on a Switch Lite that crashed the system's clock
+  service and froze the console.
+
+Only a Switch Lite was tested. Docked play and the original Switch weren't.
+
+### Setting them with sys-clk
+
+1. Install [sys-clk](https://github.com/retronx-team/sys-clk), and its overlay if you want to change clocks during a
+   game (the overlay needs the Tesla menu), following its own instructions. Restart the console.
+2. Start Pepperland NX as usual, holding **R** while you start a game. sys-clk chooses the clocks by the title ID of
+   the running game, and the port runs under the title ID of **the game you held R on** (the host game).
+3. Give the host game a profile, in one of two ways:
+   - **From the overlay,** while Pepperland NX is running: open the Tesla menu, then sys-clk, and set the running
+     app's profile to CPU 1428 and GPU 614 in handheld (CPU 1428 docked).
+   - **In `/config/sys-clk/config.ini`** on the SD card, with the host game's title ID as the section name (the sys-clk
+     overlay shows it while the port runs):
+
+     ```ini
+     [0100000000000000]
+     handheld_cpu=1428
+     handheld_gpu=614
+     docked_cpu=1428
+     ```
+
+     Put your host game's title ID in place of `0100000000000000`. Leave out the `_mem` lines, so the memory clock
+     stays at its default.
+
+   The profile also applies when you play the host game itself. Pick a host game you don't mind that for, or remove
+   the profile when you're done.
+4. Start Pepperland NX again. Its newest log (`switch/tbrb-nx/logs/tbrb_*.log`) has a line
+   `clocks: CPU ... MHz, GPU ... MHz at start` with the clocks it got.
+
+Other clock tools, such as hoc-clk, work the same way: a profile for the host game's title ID.
+
+### Is it enough?
+
+- **Smooth:** the song plays at its normal speed from the first note, and the band and the stage move smoothly.
+- **Not enough:** the first seconds of a song sound and scroll slow, or the band and the stage look choppy. Raise the
+  CPU one step (1581 MHz, then 1785 MHz). The GPU stays at 614.4 MHz.
+- **The log says it exactly:** `song clock: ... (1.000 of real time)` is a song at its real speed (below 1.000 is
+  slow), and `world rate: the full-rate venue did not fit` means the stage fell back to the game's own rhythm.
+- **To see the frame rate,** hold **L + R** (or **Minus + Plus**) and press **D-pad up**. Close it again for playing:
+  it costs a little speed while it's open.
+
+Overclocking makes the console run hotter and the battery last less, and not every console is stable at high clocks.
+If the game crashes or freezes only with an overclock, go back to the default clocks before reporting it. More details
+and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Status
 
@@ -208,6 +323,8 @@ Each change was also checked on a PC build of the same port.
 - **Help wanted:** how it runs on your console (model, docked or handheld, the clocks you use), with the newest files
   from `switch/tbrb-nx/logs/`, in an [issue](../../issues/new/choose).
 - HD Rumble and button mapping on detached Joy-Con are new in 1.0.0: reports on how they feel are welcome.
+- Also not measured on a console yet: songs at the recommended CPU 1428 MHz, docked play, the original Switch, and an
+  update from inside the game (the first one comes with the version after 1.0.0).
 - Only the Xbox 360 World edition is supported, and only offline: there are no online features.
 
 ## FAQ
@@ -224,6 +341,12 @@ it otherwise.
 **Can the icon be the game's own?** Yes: choose **Game icon** or **Game art** on the installer page. They are the Xbox
 360 dashboard's icon and art, read from your own copy (its `nxeart` file, on the disc and next to `default.xex`), so
 the repository holds no art from the game. Or choose a picture of your own.
+
+**Do I need to overclock?** No, it plays at the normal clocks. But the start of each song runs slow there, so for
+smooth songs set the [recommended clocks](#clocks): CPU 1428 MHz and GPU 614.4 MHz, memory left alone.
+
+**How do I update?** From the game: when a new version is out the main menu asks, or look in **SETTINGS > SYSTEM >
+Updates**. See [Updating](#updating).
 
 **Can I share my `tbrb.nro`?** No: it is made from your copy of the game. Point people to the installer page.
 

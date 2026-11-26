@@ -21,7 +21,7 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-26163f?style=for-the-badge)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-apoya%20el%20port-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/santibros)
 
-**[⬇ Página del instalador](https://santibros.github.io/Pepperland-NX/)** · [Qué es](#qué-es) · [Míralo funcionando](#míralo-funcionando) · [Instalación](#instalación) · [Controles](#controles) · [Ajustes](#ajustes) · [Relojes](#relojes) · [Preguntas frecuentes](#preguntas-frecuentes) · [Créditos](#créditos) · [Cambios](CHANGELOG.md)
+**[⬇ Página del instalador](https://santibros.github.io/Pepperland-NX/)** · [Qué es](#qué-es) · [Míralo funcionando](#míralo-funcionando) · [Instalación](#instalación) · [Actualizar](#actualizar) · [Controles](#controles) · [Ajustes](#ajustes) · [Relojes recomendados](#relojes) · [Preguntas frecuentes](#preguntas-frecuentes) · [Créditos](#créditos) · [Cambios](CHANGELOG.md)
 
 </div>
 
@@ -144,16 +144,75 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 La primera vez que aparece un escenario, sus shaders se crean mientras se juega, así que puede dar tirones una vez. Se
 guardan, y desde entonces se preparan antes del primer fotograma del juego.
 
-### Actualizar
+Para que las canciones vayan fluidas, pon los [relojes recomendados](#relojes) con una herramienta de relojes.
 
-**Desde el propio juego** (desde la 1.0.0): cuando hay una versión nueva, el menú principal pregunta si instalarla; o
-abre **AJUSTES > SISTEMA > Actualizaciones**. Sí la descarga de su versión en GitHub, la desbloquea con tu juego en la
-consola y la instala, y después el juego se reinicia con ella. Se conservan tu icono, tu juego, tus ajustes
-(`tbrb.toml`), tus partidas y los shaders guardados, y la versión anterior queda como `tbrb.nro.old`. La Switch tiene
-que estar conectada a internet.
+## Actualizar
 
-**O desde la página del instalador:** crea el zip de la nueva versión marcando **"Estoy actualizando: conservar mis
-ajustes"** y descomprímelo sobre la carpeta anterior.
+### Desde el propio juego
+
+Desde la 1.0.0, Pepperland NX se actualiza solo desde las [versiones publicadas](../../releases) de este repositorio. La
+versión nueva se descarga directamente de su publicación en GitHub (así cuenta como una descarga allí), se desbloquea en
+tu Switch con tu propio juego y ocupa el lugar de la anterior. Sin ordenador, sin la página del instalador y sin copiar
+archivos.
+
+**Necesitas:** la Switch conectada a internet y unos 70 MB libres en la tarjeta SD.
+
+1. **Abre Pepperland NX** como siempre. Unos 20 segundos después de arrancar, pregunta a GitHub si hay una versión
+   nueva.
+2. **El menú principal te pregunta.** Si la hay, la próxima vez que estés en el menú principal dice *"¡Ya salió
+   Pepperland NX x.y.z! ¿La descargas de GitHub y la instalas ahora? Tus partidas y ajustes se conservan."* Elige
+   **Sí**. Con **No** el mensaje se cierra, y puedes instalarla después desde **AJUSTES > SISTEMA > Actualizaciones**.
+3. **Espera a la descarga.** El mensaje muestra cuánto lleva, en porcentaje. Deja el juego abierto y la tarjeta SD
+   puesta.
+4. **Reinicia.** En *"Pepperland NX x.y.z está instalada. ¿Reiniciar ahora para jugarla?"* elige **Sí**: el juego se
+   cierra y vuelve a abrirse con la versión nueva. Lo que no hayas guardado se pierde, así que termina antes tu canción.
+   Con **No** sigues jugando, y la versión nueva arranca la próxima vez que abras Pepperland NX.
+
+Si tu lanzador de homebrew no puede volver a abrir el juego por sí solo, el juego simplemente se cierra: abre
+Pepperland NX otra vez.
+
+**Para mirarlo tú,** abre **AJUSTES > SISTEMA** en el menú principal. **Actualizaciones** dice cómo está todo;
+selecciónalo para buscar ahora o para instalar una versión que haya encontrado:
+
+| Actualizaciones: | Qué significa |
+|---|---|
+| Buscar ahora | Todavía no ha buscado: selecciónalo para preguntar a GitHub |
+| Buscando... | Está preguntando a GitHub |
+| Al día | Tienes la versión más reciente |
+| ¡Nueva versión! | Hay una versión nueva: selecciónalo para instalarla |
+| Descargando... | Está descargando y desbloqueando la versión nueva |
+| Reinicia para usarla | La versión nueva está instalada: selecciónalo para reiniciar con ella |
+| Reintentar | El último intento falló (mira abajo): selecciónalo para intentarlo de nuevo |
+| No disponibles | El juego no se abrió desde su `.nro` en el Homebrew Menu |
+
+**Buscar al iniciar,** en el mismo menú SISTEMA, activa o desactiva la búsqueda al arrancar (`tbrb_update_check` en
+`tbrb.toml`). **Actualizaciones** sigue funcionando aunque esté desactivado.
+
+**Lo que se conserva:** tu juego, tus ajustes (`tbrb.toml`), tus partidas, los shaders guardados, los registros y el
+icono que elegiste. La versión que tenías queda a su lado como `tbrb.nro.old`.
+
+**Para volver atrás:** en `switch/tbrb-nx/` en la tarjeta SD, borra `tbrb.nro` y cambia el nombre de `tbrb.nro.old` a
+`tbrb.nro`. La página del instalador también crea cualquier versión anterior.
+
+**Si una actualización falla,** no se cambia nada, y el mensaje dice por qué:
+
+| El mensaje | Qué hacer |
+|---|---|
+| La Switch no está conectada a internet. | Conéctala al wifi (sin el modo avión) y selecciona **Actualizaciones** otra vez. |
+| No se pudo conectar con GitHub. | Inténtalo más tarde. Si bloqueas los servidores de Nintendo con DNS (90DNS o un archivo hosts de Atmosphère), deja accesibles `github.com`, `api.github.com` y `release-assets.githubusercontent.com`. |
+| La descarga se cortó antes de terminar. | Selecciona **Actualizaciones** para intentarlo de nuevo. Si se repite, las líneas `update:` del registro más reciente en `switch/tbrb-nx/logs/` dicen por qué. |
+| No se pudo escribir la nueva versión en la tarjeta SD (¿está llena?). | Libera unos 70 MB en la tarjeta SD e inténtalo de nuevo. |
+| No se pudo leer el default.xex de tu juego, así que la nueva versión no se puede desbloquear. | Tu juego tiene que seguir en `switch/tbrb-nx/game/`. |
+
+> [!NOTE]
+> El actualizador se probó de principio a fin en la versión para PC del port. La primera actualización real en una
+> consola llegará con la primera versión después de la 1.0.0: si no funciona en la tuya, actualiza desde la página del
+> instalador y, por favor, abre un [issue](../../issues/new/choose) con tu registro.
+
+### Desde la página del instalador
+
+Crea el zip de la nueva versión en la [página del instalador](https://santibros.github.io/Pepperland-NX/) marcando
+**"Estoy actualizando: conservar mis ajustes"** y descomprímelo sobre la carpeta anterior.
 
 ## Controles
 
@@ -190,18 +249,80 @@ Switch Lite no tienen motores de vibración, así que en una Lite hace falta un 
 están en **TBRB**: controles, juego, imagen y rendimiento. Todos los ajustes están también en `tbrb.toml`, junto a
 `tbrb.nro`, con una nota sobre cada uno.
 
-## Relojes
+<a name="relojes"></a>
 
-El port nunca cambia los relojes de la consola. Si las canciones van lentas, súbelos tú con una herramienta de relojes
-como sys-clk o hoc-clk (bajo tu propio riesgo):
+## Relojes recomendados (overclock)
 
-| | CPU | GPU | Memoria |
-|---|---|---|---|
-| **Para probar primero** | **1428 MHz** | **614,4 MHz** | **déjala como está** |
-| Si no basta | 1581 MHz, luego 1785 MHz | 614,4 MHz | déjala como está |
+Pepperland NX **nunca cambia por sí solo los relojes de la consola**: funciona con los relojes que ya tiene tu Switch.
+Se puede jugar así, pero en una Switch Lite con los relojes normales los primeros segundos de cada canción iban lentos,
+y el escenario se movía al ritmo propio del juego, 15 actualizaciones por segundo, más o menos el primer minuto. Para
+que las canciones vayan fluidas desde la primera nota, sube los relojes tú con una herramienta de relojes como
+[sys-clk](https://github.com/retronx-team/sys-clk) o hoc-clk. Es opcional y bajo tu propio riesgo.
 
-Nunca subas el reloj de la memoria: en una Switch Lite eso hizo fallar el servicio de relojes del sistema en las
-pruebas. Más en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+| | CPU | GPU | Memoria | |
+|---|---|---|---|---|
+| **Recomendado** | **1428 MHz** | **614,4 MHz** | **déjala como está** | El ajuste con el que empezar. La 1.0.0 necesita mucha menos CPU que la versión que se midió, así que debería bastar, con menos calor. Todavía sin medir en una consola |
+| Si una canción aún empieza lenta | 1581 MHz | 614,4 MHz | déjala como está | Un paso más |
+| **Probado y fluido** | 1785 MHz | 614,4 MHz | déjala como está | Medido en una Switch Lite (versión de prueba 0.0.26): todas las canciones a 30 fotogramas por segundo, el escenario a ritmo completo en el 98 % de sus fotogramas y las canciones a su velocidad real. El que más calienta de los tres |
+| Sin overclock | 1020 MHz | 460,8 MHz | la del sistema | Los relojes propios de la consola, con el modo de GPU a 460,8 MHz en portátil del port: 30 fotogramas por segundo, pero con el inicio lento de arriba |
+
+**Según tu consola:**
+
+- **Switch Lite, Switch OLED y la Switch de 2019** (el chip más nuevo, "Mariko"): los valores de arriba. sys-clk permite
+  la GPU a 614 MHz en portátil en estas.
+- **En el dock** (Switch y Switch OLED): ahí la GPU ya va a 768 MHz; pon solo la CPU.
+- **La Switch original de 2017** (el chip anterior, "Erista"): en portátil, sys-clk deja la GPU a 460 MHz como mucho
+  salvo que la consola esté cargando, y el port ya pide 460,8 MHz; pon solo la CPU.
+- **Nunca subas el reloj de la memoria.** Una versión de prueba lo subía, y en una Switch Lite eso hizo fallar el
+  servicio de relojes del sistema y congeló la consola.
+
+Solo se probó una Switch Lite. Ni el dock ni la Switch original se han probado.
+
+### Cómo ponerlos con sys-clk
+
+1. Instala [sys-clk](https://github.com/retronx-team/sys-clk), y su overlay si quieres cambiar los relojes durante una
+   partida (el overlay necesita el menú Tesla), siguiendo sus propias instrucciones. Reinicia la consola.
+2. Abre Pepperland NX como siempre, manteniendo **R** al abrir un juego. sys-clk elige los relojes por el ID de título
+   del juego que está corriendo, y el port corre con el ID de título **del juego en el que mantuviste R** (el juego
+   anfitrión).
+3. Dale un perfil al juego anfitrión, de una de estas dos formas:
+   - **Desde el overlay,** con Pepperland NX abierto: abre el menú Tesla, luego sys-clk, y pon en el perfil de la
+     aplicación que está corriendo CPU 1428 y GPU 614 en portátil (CPU 1428 en el dock).
+   - **En `/config/sys-clk/config.ini`** en la tarjeta SD, con el ID de título del juego anfitrión como nombre de la
+     sección (el overlay de sys-clk lo muestra mientras el port está abierto):
+
+     ```ini
+     [0100000000000000]
+     handheld_cpu=1428
+     handheld_gpu=614
+     docked_cpu=1428
+     ```
+
+     Pon el ID de título de tu juego anfitrión en lugar de `0100000000000000`. No pongas líneas `_mem`, para que el
+     reloj de la memoria se quede como viene.
+
+   El perfil también se aplica cuando juegas al propio juego anfitrión. Elige un juego anfitrión al que no te importe
+   eso, o quita el perfil cuando termines.
+4. Abre Pepperland NX otra vez. Su registro más reciente (`switch/tbrb-nx/logs/tbrb_*.log`) tiene una línea
+   `clocks: CPU ... MHz, GPU ... MHz at start` con los relojes que recibió.
+
+Otras herramientas de relojes, como hoc-clk, funcionan igual: un perfil para el ID de título del juego anfitrión.
+
+### ¿Basta?
+
+- **Fluido:** la canción va a su velocidad normal desde la primera nota, y la banda y el escenario se mueven con
+  fluidez.
+- **No basta:** los primeros segundos de una canción suenan y bajan lentos, o la banda y el escenario van a saltos. Sube
+  la CPU un paso (1581 MHz, luego 1785 MHz). La GPU se queda en 614,4 MHz.
+- **El registro lo dice con exactitud:** `song clock: ... (1.000 of real time)` es una canción a su velocidad real (por
+  debajo de 1.000 va lenta), y `world rate: the full-rate venue did not fit` significa que el escenario volvió al ritmo
+  propio del juego.
+- **Para ver los fotogramas por segundo,** mantén **L + R** (o **Menos + Más**) y pulsa **cruceta arriba**. Ciérralo
+  para jugar: mientras está abierto cuesta algo de velocidad.
+
+El overclock hace que la consola se caliente más y que la batería dure menos, y no todas las consolas son estables con
+relojes altos. Si el juego se cierra o se congela solo con overclock, vuelve a los relojes normales antes de reportarlo.
+Más detalles y mediciones en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Estado
 
@@ -213,6 +334,8 @@ capturas de arriba). Cada cambio se comprobó también en una versión para PC d
   más recientes de `switch/tbrb-nx/logs/`, en un [issue](../../issues/new/choose).
 - El HD Rumble y la asignación de botones con los Joy-Con separados son nuevos en la 1.0.0: los comentarios sobre cómo
   se sienten son bienvenidos.
+- Tampoco se ha medido todavía en una consola: las canciones con la CPU recomendada a 1428 MHz, el dock, la Switch
+  original y una actualización desde el propio juego (la primera llegará con la versión siguiente a la 1.0.0).
 - Solo es compatible la edición World de Xbox 360, y solo sin conexión: no hay funciones online.
 
 ## Preguntas frecuentes
@@ -229,6 +352,13 @@ programa del juego (`default.xex`, SHA-256 arriba). Otra versión necesitaría s
 **¿Puede el icono ser el del propio juego?** Sí: elige **Icono del juego** o **Arte del juego** en la página del
 instalador. Son el icono y el arte del panel de la Xbox 360, leídos de tu propia copia (su archivo `nxeart`, que está
 en el disco y junto a `default.xex`), así que el repositorio no contiene arte del juego. O elige una imagen tuya.
+
+**¿Tengo que hacer overclock?** No, se puede jugar con los relojes normales. Pero así el inicio de cada canción va
+lento, de modo que para canciones fluidas pon los [relojes recomendados](#relojes): CPU a 1428 MHz y GPU a 614,4 MHz,
+sin tocar la memoria.
+
+**¿Cómo actualizo?** Desde el juego: cuando hay una versión nueva el menú principal pregunta, o mira en **AJUSTES >
+SISTEMA > Actualizaciones**. Mira [Actualizar](#actualizar).
 
 **¿Puedo compartir mi `tbrb.nro`?** No: está hecho a partir de tu copia del juego. Indica a la gente la página del
 instalador.
