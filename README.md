@@ -3,11 +3,13 @@
 [![English](https://img.shields.io/badge/lang-English-f57c1f?style=for-the-badge)](README.md)
 [![Español](https://img.shields.io/badge/idioma-Espa%C3%B1ol-26163f?style=for-the-badge)](README.es.md)
 
-<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band for Nintendo Switch, beside a real screenshot of the port: the band on a TV studio stage, on a Switch Lite" width="100%">
+<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band for Nintendo Switch, a homebrew port by SantiBros, beside a real capture of the port on a Switch Lite: the band recording a song in a studio, with the note highway" width="100%">
 
 # Pepperland NX
 
 ### The Beatles: Rock Band for Nintendo Switch
+
+**A homebrew port by [SantiBros](https://github.com/SantiBros)**
 
 **Pepperland NX is an unofficial Nintendo Switch port of *The Beatles: Rock Band*, the 2009 music game by Harmonix, made from its Xbox 360 version.**<br>
 The game's own code, translated ahead of time for the Switch's processor and drawn by a native Vulkan renderer. Bring
@@ -36,6 +38,7 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 
 | | |
 |---|---|
+| **The port** | Made by **[SantiBros](https://github.com/SantiBros)**, building on the projects in [Credits](#credits) |
 | **The game** | *The Beatles: Rock Band* (Harmonix, MTV Games, 2009), the Rock Band game made with the band's music |
 | **The version it's made from** | The **Xbox 360** release, *The Beatles: Rock Band (World)* in English, French, German, Spanish and Italian |
 | **Where it runs** | A **Nintendo Switch** with custom firmware (Atmosphère), as homebrew from the Homebrew Menu |
@@ -53,28 +56,32 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 <table>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/studio.jpg" alt="The whole band playing on a TV studio stage, behind the guitar's note highway"></td>
+    <td width="50%"><img src="docs/images/screenshots/abbey-road.jpg" alt="The band recording in a studio: one at a grand piano, one with an acoustic guitar, one at the drums, behind the note highway"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The 1960s TV show stage</sub></td>
+    <td align="center"><sub>The recording studio of the later years</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/drums.jpg" alt="The drummer at his kit in the TV studio, notes hit with sparks"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>The band on a TV studio stage</sub></td>
-    <td align="center"><sub>Behind the drums</sub></td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/images/screenshots/guitar.jpg" alt="A guitarist in a suit, close up, in the studio's warm light"></td>
-    <td width="50%"><img src="docs/images/screenshots/club.jpg" alt="The band on a small club stage lit by spotlights"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Close cameras in the studio's warm light</sub></td>
-    <td align="center"><sub>A small club stage under the spotlights</sub></td>
+    <td align="center"><sub>Behind the drums</sub></td>
+    <td align="center"><sub>Close cameras in the stage's warm light</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>All captured on a Switch Lite while the port was tested; in the club shot, the small box at the top left is the port's frame-rate counter.</sub></p>
+<p align="center"><sub>All captured on a Switch Lite while the port was tested.</sub></p>
 
 ## Features
 
 - **The game's real code, not an emulator**, translated to ARM64, built for the Switch and drawn by its GPU through a
-  native Vulkan renderer.
+  native Vulkan renderer. In 1.0.0 the translation keeps more of the game's processor state in the Switch's own
+  registers: 6 % less code, and less work for the CPU on every game thread.
+- **30 frames a second, with a smoother stage than the original.** The band and the venue move at 30 updates a second,
+  where the game itself moves them 15 times a second, whenever the frame has room for it (91 % of the frames at the
+  [recommended clocks](#clocks) in a Switch Lite test of 0.0.27).
 - **Guitar and bass on a controller.** The frets on the shoulder buttons and B, Auto Strum (press a fret on time and
   the note plays), whammy on the right stick, or strum with the D-pad yourself.
 - **Your own button layout.** In the game's own menu, choose a fret (or Overdrive) and press the button you want for
@@ -317,7 +324,7 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 ## Status
 
 1.0.0 is the first public release. It was developed and tested on a Switch Lite (Mariko, Atmosphère 1.11.2, firmware
-22.5.0) with a CPU overclock, where songs played at about 30 frames a second (the counter in the screenshots above).
+22.5.0) with a CPU overclock, where songs played at about 30 frames a second.
 Each change was also checked on a PC build of the same port.
 
 - **Help wanted:** how it runs on your console (model, docked or handheld, the clocks you use), with the newest files
@@ -367,7 +374,10 @@ If you enjoy the port, you can support it on [Ko-fi](https://ko-fi.com/santibros
 
 ## Credits
 
-Pepperland NX stands on the work of many people: thank you to every project below. [NOTICE](NOTICE) lists the licenses
+**Pepperland NX is made by [SantiBros](https://github.com/SantiBros):** the port, its changes to the renderer and the
+game, the settings menu, HD Rumble, the installer page and the in-game updater.
+
+It stands on the work of many people: thank you to every project below. [NOTICE](NOTICE) lists the licenses
 and exactly which files come from where.
 
 **The foundation**
@@ -411,7 +421,8 @@ And to **Harmonix** and **The Beatles**, for the game.
 
 ## License
 
-GPL-3.0-or-later (see [LICENSE](LICENSE)); third-party parts keep their own licenses (see [NOTICE](NOTICE)).
+Pepperland NX © 2026 SantiBros. GPL-3.0-or-later (see [LICENSE](LICENSE)); third-party parts keep their own licenses
+(see [NOTICE](NOTICE)).
 
 ## Disclaimer
 

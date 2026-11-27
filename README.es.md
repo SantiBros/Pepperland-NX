@@ -3,11 +3,13 @@
 [![English](https://img.shields.io/badge/lang-English-26163f?style=for-the-badge)](README.md)
 [![Español](https://img.shields.io/badge/idioma-Espa%C3%B1ol-f57c1f?style=for-the-badge)](README.es.md)
 
-<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band para Nintendo Switch, junto a una captura real del port: la banda en un plató de televisión, en una Switch Lite" width="100%">
+<img src="docs/images/banner.jpg" alt="Pepperland NX: The Beatles: Rock Band para Nintendo Switch, un port homebrew de SantiBros, junto a una captura real del port en una Switch Lite: la banda grabando una canción en un estudio, con la autopista de notas" width="100%">
 
 # Pepperland NX
 
 ### The Beatles: Rock Band para Nintendo Switch
+
+**Un port homebrew de [SantiBros](https://github.com/SantiBros)**
 
 **Pepperland NX es un port no oficial para Nintendo Switch de *The Beatles: Rock Band*, el juego musical de Harmonix de 2009, hecho a partir de su versión de Xbox 360.**<br>
 El propio código del juego, traducido de antemano para el procesador de la Switch y dibujado por un renderizador Vulkan
@@ -37,6 +39,7 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 
 | | |
 |---|---|
+| **El port** | Hecho por **[SantiBros](https://github.com/SantiBros)**, sobre los proyectos de los [Créditos](#créditos) |
 | **El juego** | *The Beatles: Rock Band* (Harmonix, MTV Games, 2009), el Rock Band hecho con la música de la banda |
 | **La versión de la que sale** | La de **Xbox 360**, *The Beatles: Rock Band (World)* en inglés, francés, alemán, español e italiano |
 | **Dónde funciona** | En una **Nintendo Switch** con firmware personalizado (Atmosphère), como homebrew desde el Homebrew Menu |
@@ -54,28 +57,33 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 <table>
   <tr>
     <td width="50%"><img src="docs/images/screenshots/studio.jpg" alt="Toda la banda tocando en un plató de televisión, detrás de la autopista de notas de la guitarra"></td>
+    <td width="50%"><img src="docs/images/screenshots/abbey-road.jpg" alt="La banda grabando en un estudio: uno al piano de cola, otro con una guitarra acústica y otro a la batería, detrás de la autopista de notas"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>El plató del programa de televisión de los años 60</sub></td>
+    <td align="center"><sub>El estudio de grabación de los últimos años</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/images/screenshots/drums.jpg" alt="El batería en su batería en el plató de televisión, notas acertadas con chispas"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>La banda en un plató de televisión</sub></td>
-    <td align="center"><sub>Detrás de la batería</sub></td>
-  </tr>
-  <tr>
     <td width="50%"><img src="docs/images/screenshots/guitar.jpg" alt="Un guitarrista de traje, de cerca, con la luz cálida del plató"></td>
-    <td width="50%"><img src="docs/images/screenshots/club.jpg" alt="La banda en el escenario de un club pequeño iluminado por focos"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Cámaras cercanas con la luz cálida del plató</sub></td>
-    <td align="center"><sub>El escenario de un club pequeño bajo los focos</sub></td>
+    <td align="center"><sub>Detrás de la batería</sub></td>
+    <td align="center"><sub>Cámaras cercanas con la luz cálida del escenario</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port; en la captura del club, el recuadro pequeño de arriba a la izquierda es el contador de fotogramas del port.</sub></p>
+<p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port.</sub></p>
 
 ## Características
 
 - **El código real del juego, no un emulador**, traducido a ARM64, compilado para la Switch y dibujado por su GPU con
-  un renderizador Vulkan nativo.
+  un renderizador Vulkan nativo. En la 1.0.0 la traducción guarda más del estado del procesador del juego en los
+  registros de la propia Switch: un 6 % menos de código y menos trabajo para la CPU en todos los hilos del juego.
+- **30 fotogramas por segundo, con un escenario más fluido que el original.** La banda y el escenario se mueven a 30
+  actualizaciones por segundo, donde el juego los mueve 15 veces por segundo, siempre que el fotograma tenga sitio
+  para ello (el 91 % de los fotogramas con los [relojes recomendados](#relojes) en una prueba de la 0.0.27 en una
+  Switch Lite).
 - **Guitarra y bajo con el mando.** Los trastes en los botones superiores y B, Rasgueo automático (pulsa un traste a
   tiempo y la nota suena), palanca de trémolo en el stick derecho, o rasguea tú con la cruceta.
 - **Tus propios botones.** En el propio menú del juego, elige un traste (o el Overdrive) y pulsa el botón que quieras
@@ -327,8 +335,7 @@ Más detalles y mediciones en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 ## Estado
 
 La 1.0.0 es la primera versión publicada. Se desarrolló y probó en una Switch Lite (Mariko, Atmosphère 1.11.2, firmware
-22.5.0) con la CPU con overclock, donde las canciones iban a unos 30 fotogramas por segundo (el contador de las
-capturas de arriba). Cada cambio se comprobó también en una versión para PC del mismo port.
+22.5.0) con la CPU con overclock, donde las canciones iban a unos 30 fotogramas por segundo. Cada cambio se comprobó también en una versión para PC del mismo port.
 
 - **Se buscan pruebas:** cómo va en tu consola (modelo, en el dock o portátil, los relojes que uses), con los archivos
   más recientes de `switch/tbrb-nx/logs/`, en un [issue](../../issues/new/choose).
@@ -380,7 +387,10 @@ Si te gusta el port, puedes apoyarlo en [Ko-fi](https://ko-fi.com/santibros).
 
 ## Créditos
 
-Pepperland NX se apoya en el trabajo de mucha gente: gracias a cada uno de estos proyectos. [NOTICE](NOTICE) enumera
+**Pepperland NX está hecho por [SantiBros](https://github.com/SantiBros):** el port, sus cambios al renderizador y al
+juego, el menú de ajustes, el HD Rumble, la página del instalador y el actualizador del juego.
+
+Se apoya en el trabajo de mucha gente: gracias a cada uno de estos proyectos. [NOTICE](NOTICE) enumera
 las licencias y de dónde sale exactamente cada archivo.
 
 **La base**
@@ -424,8 +434,8 @@ Y a **Harmonix** y a **The Beatles**, por el juego.
 
 ## Licencia
 
-GPL-3.0 o posterior (mira [LICENSE](LICENSE)); las partes de terceros conservan sus propias licencias (mira
-[NOTICE](NOTICE)).
+Pepperland NX © 2026 SantiBros. GPL-3.0 o posterior (mira [LICENSE](LICENSE)); las partes de terceros conservan sus
+propias licencias (mira [NOTICE](NOTICE)).
 
 ## Aviso
 
