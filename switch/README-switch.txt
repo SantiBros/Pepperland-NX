@@ -36,8 +36,9 @@ UPDATES
   stay; the old version stays as tbrb.nro.old. The Switch needs to be online.
 
 CLOCKS
-  The port never changes the console's clocks. If songs slow down, a clock tool (sys-clk, hoc-clk)
-  at CPU 1428 MHz and GPU 614.4 MHz is the setting to try first; CPU 1785 MHz if that is not enough.
+  The port never changes the console's clocks. For smooth songs, set a clock tool (sys-clk, hoc-clk)
+  to CPU 1581 MHz and GPU 614.4 MHz; CPU 1428 MHz runs cooler but the stage may move unevenly, and
+  CPU 1785 MHz if 1581 is not enough.
   Never raise the memory clock. Overclocking is at your own risk.
 
 PROBLEMS
@@ -84,8 +85,9 @@ ACTUALIZACIONES
   partidas y tus ajustes; la versión anterior queda como tbrb.nro.old. La Switch tiene que estar conectada.
 
 RELOJES
-  El port nunca cambia los relojes de la consola. Si las canciones van lentas, prueba primero con una
-  herramienta de relojes (sys-clk, hoc-clk) a CPU 1428 MHz y GPU 614,4 MHz; CPU 1785 MHz si no basta.
+  El port nunca cambia los relojes de la consola. Para canciones fluidas, pon una herramienta de
+  relojes (sys-clk, hoc-clk) a CPU 1581 MHz y GPU 614,4 MHz; a CPU 1428 MHz calienta menos, pero el
+  escenario puede moverse de forma desigual, y CPU 1785 MHz si 1581 no basta.
   Nunca subas el reloj de la memoria. El overclock es bajo tu propio riesgo.
 
 PROBLEMAS

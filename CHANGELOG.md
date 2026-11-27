@@ -30,6 +30,19 @@ switch/tbrb-nx/.
   Switch (the first 1.0.0 test build stayed on a black screen at the start). The updater and HD Rumble
   keep one worker thread each, joined when the game closes; tools/check_switch_threads.sh checks the
   Switch executable, and the PC test build can answer like libnx (TBRB_TEST_SWITCH_LIMITS=1).
+- Faster translated code: the game's PowerPC code is now translated with its condition, count and
+  fixed-point exception registers (CR, CTR, XER) as local variables instead of fields of the shared
+  guest context (ctr_as_local, xer_as_local and cr_as_local in config/tbrb_manifest.toml, as in the
+  PC port of this game and the GH3 Switch port), so the compiler keeps them in ARM registers. The
+  executable's code is 6% smaller (62.9 MB to 58.8 MB) and six busy main-thread functions that were
+  compared run 1-22% fewer instructions; it helps every game thread (the main thread, the music
+  decoder and refill threads). Checked on the PC build (a whole song at its real speed, the same
+  warnings as before, the update, rumble and language tests); not measured on a console yet.
+- Recommended clocks: CPU 1581 MHz, GPU 614.4 MHz (was 1428 MHz). In a Switch Lite's 0.0.27 logs,
+  12 minutes of songs at 1581 MHz held 30 frames a second with the venue at the full rate in 91% of
+  its frames; at 1428 MHz the songs still held 30 a second but the venue fell back to the game's 15
+  updates a second in about 30% of its frames, which looks uneven. 1428 MHz stays as the lower, cooler
+  choice (README, docs/PERFORMANCE.md).
 - The installer page (GitHub Pages): choose your game (default.xex or a disc image, whole or split),
   the icon (Sunburst, Flower, the game's own dashboard icon or art read from your copy's nxeart, or a
   picture of your own) and the version, and it makes the SD card folder in your browser. The releases carry the port locked: it opens only with the game's own

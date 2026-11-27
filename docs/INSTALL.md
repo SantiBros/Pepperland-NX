@@ -49,6 +49,21 @@ English below, español más abajo.
     the main menu, plays a song with 173 note vibrations and 97 strums with no note, and runs the
     whole update. `tools/check_switch_threads.sh` reads the Switch executable itself: it finds the
     three detaches in the first build and none in this one, and the release script runs it.
+- **Less CPU work in every game thread.** The game's PowerPC code is now translated with its
+  condition, count and carry registers (CR, CTR, XER) kept in local variables, which the compiler
+  keeps in ARM registers, instead of in the shared guest context in memory (`ctr_as_local`,
+  `xer_as_local` and `cr_as_local` in `config/tbrb_manifest.toml`; the PC port of this game and the
+  GH3 Switch port translate the same way). The executable's code is 6% smaller (62.9 MB to 58.8 MB),
+  and six busy functions of the main thread that were compared run 1-22% fewer instructions.
+  - Checked on the PC build: a whole song at its real speed (song clock 1.005-1.009), the same
+    warnings as the old build, and the update, HD Rumble and Spanish start tests with the Switch's
+    thread limits. **Not measured on a console yet:** how much faster songs run there.
+- **Recommended clocks: CPU 1581 MHz, GPU 614.4 MHz.** Your 0.0.27 logs (about 14 minutes of songs)
+  show 30 frames a second at every clock you used. At 1581 MHz the venue ran at the full rate in 91%
+  of its frames; at 1428 MHz it fell back to the game's 15 updates a second in about 30% of them,
+  switching every few seconds, which shows as uneven movement. The GPU took the same 14 ms per
+  frame at both, so the CPU is the limit. The song clock only dropped while the game was paused, and
+  nothing crashed. 1428 MHz stays as the cooler choice; see docs/PERFORMANCE.md.
 
 ## What changed in 0.0.27
 
@@ -526,6 +541,24 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
     principal, toca una canción con 173 vibraciones de notas y 97 rasgueos sin nota, y hace la
     actualización entera. `tools/check_switch_threads.sh` lee el ejecutable de la Switch: encuentra los
     tres detach de la primera versión y ninguno en esta, y el script de publicación lo ejecuta.
+- **Menos trabajo de CPU en todos los hilos del juego.** El código PowerPC del juego ahora se traduce
+  con sus registros de condición, de cuenta y de acarreo (CR, CTR, XER) en variables locales, que el
+  compilador guarda en registros de ARM, en lugar de en el contexto compartido en memoria
+  (`ctr_as_local`, `xer_as_local` y `cr_as_local` en `config/tbrb_manifest.toml`; el port de PC de
+  este juego y el port de GH3 para Switch lo traducen igual). El código del ejecutable es un 6% más
+  pequeño (de 62,9 MB a 58,8 MB), y seis funciones muy usadas del hilo principal que se compararon
+  ejecutan entre un 1% y un 22% menos instrucciones.
+  - Comprobado en la versión de PC: una canción entera a su velocidad real (reloj de la canción entre
+    1,005 y 1,009), los mismos avisos que la versión anterior, y las pruebas de actualización, HD
+    Rumble y arranque en español con los límites de hilos de la Switch. **Todavía sin medir en una
+    consola:** cuánto más rápido van ahí las canciones.
+- **Relojes recomendados: CPU 1581 MHz, GPU 614,4 MHz.** Tus registros de la 0.0.27 (unos 14 minutos
+  de canciones) muestran 30 fotogramas por segundo con todos los relojes que usaste. A 1581 MHz el
+  escenario fue a ritmo completo en el 91% de sus fotogramas; a 1428 MHz volvió al ritmo del juego,
+  15 actualizaciones por segundo, en cerca del 30% de ellos, cambiando cada pocos segundos, y eso se
+  ve como un movimiento desigual. La GPU tardó los mismos 14 ms por fotograma con los dos, así que el
+  límite es la CPU. El reloj de la canción solo bajó con el juego en pausa, y nada se cerró. 1428 MHz
+  queda como opción más fresca; mira docs/PERFORMANCE.md.
 
 ## Cambios en la 0.0.27
 

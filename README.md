@@ -253,9 +253,9 @@ optional, and at your own risk.
 
 | | CPU | GPU | Memory | |
 |---|---|---|---|---|
-| **Recommended** | **1428 MHz** | **614.4 MHz** | **leave it at the default** | The setting to start with. 1.0.0 needs much less CPU than the build that was measured, so it should be enough, with less heat. Not measured on a console yet |
-| If a song still starts slow | 1581 MHz | 614.4 MHz | leave it at the default | One step up |
-| **Tested smooth** | 1785 MHz | 614.4 MHz | leave it at the default | Measured on a Switch Lite (test build 0.0.26): every song at 30 frames a second, the stage at the full rate in 98 % of its frames, the songs at their real speed. The hottest of the three |
+| **Recommended** | **1581 MHz** | **614.4 MHz** | **leave it at the default** | Measured on a Switch Lite with test build 0.0.27, 12 minutes of songs: 30 frames a second, the stage at the full rate in 91 % of its frames, the songs at their real speed. 1.0.0 runs the game's code with fewer instructions than 0.0.27, so it should have a little room to spare (not measured on a console yet) |
+| Lower, less heat | 1428 MHz | 614.4 MHz | leave it at the default | In the same 0.0.27 test the songs held 30 frames a second, but the stage fell back to the game's own 15 updates a second in about 30 % of its frames, which looks uneven. 1.0.0 may do better here; not measured yet |
+| **Tested smooth** | 1785 MHz | 614.4 MHz | leave it at the default | Measured on a Switch Lite (test build 0.0.26): every song at 30 frames a second, the stage at the full rate in 98 % of its frames, the songs at their real speed. The hottest of these |
 | Without an overclock | 1020 MHz | 460.8 MHz | the default | The console's own clocks, with the port's 460.8 MHz handheld GPU mode: 30 frames a second, but the slow start above |
 
 **For your console:**
@@ -278,15 +278,15 @@ Only a Switch Lite was tested. Docked play and the original Switch weren't.
    the running game, and the port runs under the title ID of **the game you held R on** (the host game).
 3. Give the host game a profile, in one of two ways:
    - **From the overlay,** while Pepperland NX is running: open the Tesla menu, then sys-clk, and set the running
-     app's profile to CPU 1428 and GPU 614 in handheld (CPU 1428 docked).
+     app's profile to CPU 1581 and GPU 614 in handheld (CPU 1581 docked).
    - **In `/config/sys-clk/config.ini`** on the SD card, with the host game's title ID as the section name (the sys-clk
      overlay shows it while the port runs):
 
      ```ini
      [0100000000000000]
-     handheld_cpu=1428
+     handheld_cpu=1581
      handheld_gpu=614
-     docked_cpu=1428
+     docked_cpu=1581
      ```
 
      Put your host game's title ID in place of `0100000000000000`. Leave out the `_mem` lines, so the memory clock
@@ -303,7 +303,8 @@ Other clock tools, such as hoc-clk, work the same way: a profile for the host ga
 
 - **Smooth:** the song plays at its normal speed from the first note, and the band and the stage move smoothly.
 - **Not enough:** the first seconds of a song sound and scroll slow, or the band and the stage look choppy. Raise the
-  CPU one step (1581 MHz, then 1785 MHz). The GPU stays at 614.4 MHz.
+  CPU to 1785 MHz. The GPU stays at 614.4 MHz.
+- **Want less heat?** Try CPU 1428 MHz. If the band and the stage move unevenly there, go back to 1581 MHz.
 - **The log says it exactly:** `song clock: ... (1.000 of real time)` is a song at its real speed (below 1.000 is
   slow), and `world rate: the full-rate venue did not fit` means the stage fell back to the game's own rhythm.
 - **To see the frame rate,** hold **L + R** (or **Minus + Plus**) and press **D-pad up**. Close it again for playing:
@@ -322,7 +323,7 @@ Each change was also checked on a PC build of the same port.
 - **Help wanted:** how it runs on your console (model, docked or handheld, the clocks you use), with the newest files
   from `switch/tbrb-nx/logs/`, in an [issue](../../issues/new/choose).
 - HD Rumble and button mapping on detached Joy-Con are new in 1.0.0: reports on how they feel are welcome.
-- Also not measured on a console yet: songs at the recommended CPU 1428 MHz, docked play, the original Switch, and an
+- Also not measured on a console yet: 1.0.0's faster translated code, docked play, the original Switch, and an
   update from inside the game (the first one comes with the version after 1.0.0).
 - Only the Xbox 360 World edition is supported, and only offline: there are no online features.
 
@@ -342,7 +343,7 @@ it otherwise.
 the repository holds no art from the game. Or choose a picture of your own.
 
 **Do I need to overclock?** No, it plays at the normal clocks. But the start of each song runs slow there, so for
-smooth songs set the [recommended clocks](#clocks): CPU 1428 MHz and GPU 614.4 MHz, memory left alone.
+smooth songs set the [recommended clocks](#clocks): CPU 1581 MHz and GPU 614.4 MHz, memory left alone.
 
 **How do I update?** From the game: when a new version is out the main menu asks, or look in **SETTINGS > SYSTEM >
 Updates**. See [Updating](#updating).

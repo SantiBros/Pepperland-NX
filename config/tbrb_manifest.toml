@@ -9,6 +9,14 @@ game_root = "../../game"
 file_path = "../../game/default.xex"
 out_directory_path = "../generated/default"
 includes = []
+# PowerPC CTR, XER and the CR fields as local variables of each translated function instead of
+# fields of the shared context: the compiler keeps them in ARM registers, so compares and branches
+# stop going through memory (busy main-thread functions compile to 1-22% fewer instructions, the
+# executable's code is 6% smaller). No hand-written code reads them from the context, and The
+# Beatles: Rock Band's PC port (same default.xex, also ReXGlue) generates with these same three on.
+ctr_as_local = true
+xer_as_local = true
+cr_as_local = true
 
 # 4-byte thunk (`b 0x8264E060`), target of a `b` at 0x8264E7BC; automatic analysis did not recognize it.
 [entrypoint.functions]

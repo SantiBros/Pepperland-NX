@@ -259,9 +259,9 @@ que las canciones vayan fluidas desde la primera nota, sube los relojes tú con 
 
 | | CPU | GPU | Memoria | |
 |---|---|---|---|---|
-| **Recomendado** | **1428 MHz** | **614,4 MHz** | **déjala como está** | El ajuste con el que empezar. La 1.0.0 necesita mucha menos CPU que la versión que se midió, así que debería bastar, con menos calor. Todavía sin medir en una consola |
-| Si una canción aún empieza lenta | 1581 MHz | 614,4 MHz | déjala como está | Un paso más |
-| **Probado y fluido** | 1785 MHz | 614,4 MHz | déjala como está | Medido en una Switch Lite (versión de prueba 0.0.26): todas las canciones a 30 fotogramas por segundo, el escenario a ritmo completo en el 98 % de sus fotogramas y las canciones a su velocidad real. El que más calienta de los tres |
+| **Recomendado** | **1581 MHz** | **614,4 MHz** | **déjala como está** | Medido en una Switch Lite con la versión de prueba 0.0.27, 12 minutos de canciones: 30 fotogramas por segundo, el escenario a ritmo completo en el 91 % de sus fotogramas y las canciones a su velocidad real. La 1.0.0 ejecuta el código del juego con menos instrucciones que la 0.0.27, así que debería sobrarle un poco (todavía sin medir en una consola) |
+| Más bajo, menos calor | 1428 MHz | 614,4 MHz | déjala como está | En esa misma prueba de la 0.0.27 las canciones se mantuvieron a 30 fotogramas por segundo, pero el escenario volvió al ritmo propio del juego, 15 actualizaciones por segundo, en cerca del 30 % de sus fotogramas, y eso se ve desigual. Puede que la 1.0.0 vaya mejor aquí; todavía sin medir |
+| **Probado y fluido** | 1785 MHz | 614,4 MHz | déjala como está | Medido en una Switch Lite (versión de prueba 0.0.26): todas las canciones a 30 fotogramas por segundo, el escenario a ritmo completo en el 98 % de sus fotogramas y las canciones a su velocidad real. El que más calienta de estos |
 | Sin overclock | 1020 MHz | 460,8 MHz | la del sistema | Los relojes propios de la consola, con el modo de GPU a 460,8 MHz en portátil del port: 30 fotogramas por segundo, pero con el inicio lento de arriba |
 
 **Según tu consola:**
@@ -285,15 +285,15 @@ Solo se probó una Switch Lite. Ni el dock ni la Switch original se han probado.
    anfitrión).
 3. Dale un perfil al juego anfitrión, de una de estas dos formas:
    - **Desde el overlay,** con Pepperland NX abierto: abre el menú Tesla, luego sys-clk, y pon en el perfil de la
-     aplicación que está corriendo CPU 1428 y GPU 614 en portátil (CPU 1428 en el dock).
+     aplicación que está corriendo CPU 1581 y GPU 614 en portátil (CPU 1581 en el dock).
    - **En `/config/sys-clk/config.ini`** en la tarjeta SD, con el ID de título del juego anfitrión como nombre de la
      sección (el overlay de sys-clk lo muestra mientras el port está abierto):
 
      ```ini
      [0100000000000000]
-     handheld_cpu=1428
+     handheld_cpu=1581
      handheld_gpu=614
-     docked_cpu=1428
+     docked_cpu=1581
      ```
 
      Pon el ID de título de tu juego anfitrión en lugar de `0100000000000000`. No pongas líneas `_mem`, para que el
@@ -311,7 +311,9 @@ Otras herramientas de relojes, como hoc-clk, funcionan igual: un perfil para el 
 - **Fluido:** la canción va a su velocidad normal desde la primera nota, y la banda y el escenario se mueven con
   fluidez.
 - **No basta:** los primeros segundos de una canción suenan y bajan lentos, o la banda y el escenario van a saltos. Sube
-  la CPU un paso (1581 MHz, luego 1785 MHz). La GPU se queda en 614,4 MHz.
+  la CPU a 1785 MHz. La GPU se queda en 614,4 MHz.
+- **¿Quieres menos calor?** Prueba la CPU a 1428 MHz. Si la banda y el escenario se mueven de forma desigual, vuelve a
+  1581 MHz.
 - **El registro lo dice con exactitud:** `song clock: ... (1.000 of real time)` es una canción a su velocidad real (por
   debajo de 1.000 va lenta), y `world rate: the full-rate venue did not fit` significa que el escenario volvió al ritmo
   propio del juego.
@@ -332,7 +334,7 @@ capturas de arriba). Cada cambio se comprobó también en una versión para PC d
   más recientes de `switch/tbrb-nx/logs/`, en un [issue](../../issues/new/choose).
 - El HD Rumble y la asignación de botones con los Joy-Con separados son nuevos en la 1.0.0: los comentarios sobre cómo
   se sienten son bienvenidos.
-- Tampoco se ha medido todavía en una consola: las canciones con la CPU recomendada a 1428 MHz, el dock, la Switch
+- Tampoco se ha medido todavía en una consola: el código traducido más rápido de la 1.0.0, el dock, la Switch
   original y una actualización desde el propio juego (la primera llegará con la versión siguiente a la 1.0.0).
 - Solo es compatible la edición World de Xbox 360, y solo sin conexión: no hay funciones online.
 
@@ -352,7 +354,7 @@ instalador. Son el icono y el arte del panel de la Xbox 360, leídos de tu propi
 en el disco y junto a `default.xex`), así que el repositorio no contiene arte del juego. O elige una imagen tuya.
 
 **¿Tengo que hacer overclock?** No, se puede jugar con los relojes normales. Pero así el inicio de cada canción va
-lento, de modo que para canciones fluidas pon los [relojes recomendados](#relojes): CPU a 1428 MHz y GPU a 614,4 MHz,
+lento, de modo que para canciones fluidas pon los [relojes recomendados](#relojes): CPU a 1581 MHz y GPU a 614,4 MHz,
 sin tocar la memoria.
 
 **¿Cómo actualizo?** Desde el juego: cuando hay una versión nueva el menú principal pregunta, o mira en **AJUSTES >

@@ -35,7 +35,8 @@ The log says which clocks the console had when the port started: look for
 |---|---|---|---|
 | Handheld, with the port's GPU 460 MHz mode | 1020 MHz | 460.8 MHz | system default |
 | Docked, system default | 1020 MHz | 768 MHz | system default |
-| **Medium overclock, to try first** (since 0.0.27, not tested yet) | **1428 MHz** | **614.4 MHz** | **leave at default** |
+| **Recommended** (since 1.0.0; measured with 0.0.27) | **1581 MHz** | **614.4 MHz** | **leave at default** |
+| Lower, less heat (measured with 0.0.27) | 1428 MHz | 614.4 MHz | leave at default |
 | Tested overclock (0.0.26) | 1785 MHz | 614.4 MHz | leave at default |
 | Earlier tests (0.0.12 to 0.0.24) | 1785 MHz | 768 MHz | leave at default |
 
@@ -51,10 +52,26 @@ What the 0.0.26 logs say:
   frames a second, but the first 10 s of the song ran slow (0.6 of real time, then 1.000) and the
   venue stayed at the game's rhythm for about the first minute, then mostly ran at the full rate.
 
-0.0.27 takes work off the CPU (above), not off the GPU. That is why the medium setting keeps the
-GPU at 614.4 MHz and lowers the CPU. Whether CPU 1428 MHz is enough is **not measured on a console
-yet**. If the venue keeps falling back (`world rate: the full-rate venue did not fit` in the log),
-try CPU 1581 MHz.
+What the 0.0.27 logs say (the same Switch Lite, about 14 minutes of songs; the time the game was
+suspended in the HOME Menu left out):
+
+- **CPU 1581 MHz, GPU 614.4 MHz** (12 minutes): 30 frames a second, the venue at the full rate in 91%
+  of its frames, the songs at their real speed. The GPU took about 14 ms of each 33 ms frame.
+- **CPU 1428 MHz, GPU 614.4 MHz** (about a minute): still 30 frames a second, but the venue fell back
+  to the game's rhythm in about 30% of its frames, switching every few seconds, which shows as uneven
+  movement. The CPU is the limit there, not the GPU (the same 14 ms of GPU time per frame).
+- The song clock went below 1.000 only while the game was paused (no notes played, silent audio), as
+  when the clocks were changed from the overlay. No crash; the log's only errors are harmless (the Xbox
+  360 update partition that the port doesn't have, and one system message the port doesn't answer,
+  right after coming back from the HOME Menu).
+
+So since 1.0.0 the recommended clocks are **CPU 1581 MHz, GPU 614.4 MHz**, and 1428 MHz is the lower
+choice for less heat. 1.0.0 also takes CPU work off every game thread: the game's code is translated
+with its condition, count and carry registers kept in ARM registers instead of memory, and the
+executable's code is 6% smaller (62.9 MB to 58.8 MB); six busy functions of the main thread that
+were compared run 1-22% fewer instructions. That should help most at 1428 MHz, but it is **not
+measured on a console yet**. If the venue keeps falling back (`world rate: the full-rate venue did
+not fit` in the log), go up one step.
 
 ## Setting the clocks with sys-clk or hoc-clk
 
@@ -66,7 +83,7 @@ try CPU 1581 MHz.
      normally), or
    - set the clocks from the tool's overlay while the port is running, or
    - use the tool's global profile.
-3. Set CPU 1428 MHz and GPU 614.4 MHz (see above). Do not change the memory clock: test build 0.0.13
+3. Set CPU 1581 MHz and GPU 614.4 MHz (see above). Do not change the memory clock: test build 0.0.13
    raised it, and on a Switch Lite that crashed the system's clock service and froze the console.
 4. Start the port and check the `clocks:` line in the log.
 
@@ -121,7 +138,8 @@ El registro dice qué relojes tenía la consola al arrancar el port: busca
 |---|---|---|---|
 | Portátil, con el modo GPU 460 MHz del port | 1020 MHz | 460,8 MHz | la del sistema |
 | En el dock, la del sistema | 1020 MHz | 768 MHz | la del sistema |
-| **Overclock medio, el primero que probar** (desde la 0.0.27, aún sin probar) | **1428 MHz** | **614,4 MHz** | **no tocarla** |
+| **Recomendado** (desde la 1.0.0; medido con la 0.0.27) | **1581 MHz** | **614,4 MHz** | **no tocarla** |
+| Más bajo, menos calor (medido con la 0.0.27) | 1428 MHz | 614,4 MHz | no tocarla |
 | Overclock probado (0.0.26) | 1785 MHz | 614,4 MHz | no tocarla |
 | Pruebas anteriores (de la 0.0.12 a la 0.0.24) | 1785 MHz | 768 MHz | no tocarla |
 
@@ -138,10 +156,29 @@ Lo que dicen los registros de la 0.0.26:
   real, luego 1,000) y el escenario se quedó al ritmo del juego más o menos el primer minuto; después
   fue casi siempre a ritmo completo.
 
-La 0.0.27 quita trabajo a la CPU (arriba), no a la GPU. Por eso el ajuste medio deja la GPU a
-614,4 MHz y baja la CPU. Si CPU 1428 MHz alcanza **todavía no se ha medido en una consola**. Si el
-escenario sigue volviendo al ritmo del juego (`world rate: the full-rate venue did not fit` en el
-registro), prueba CPU 1581 MHz.
+Lo que dicen los registros de la 0.0.27 (la misma Switch Lite, unos 14 minutos de canciones; sin
+contar el tiempo en que el juego estuvo suspendido en el menú HOME):
+
+- **CPU 1581 MHz, GPU 614,4 MHz** (12 minutos): 30 fotogramas por segundo, el escenario a ritmo
+  completo en el 91% de sus fotogramas y las canciones a su velocidad real. La GPU tardó unos 14 ms de
+  cada fotograma de 33 ms.
+- **CPU 1428 MHz, GPU 614,4 MHz** (más o menos un minuto): seguía a 30 fotogramas por segundo, pero el
+  escenario volvió al ritmo del juego en cerca del 30% de sus fotogramas, cambiando cada pocos
+  segundos, y eso se ve como un movimiento desigual. Ahí el límite es la CPU, no la GPU (los mismos
+  14 ms de GPU por fotograma).
+- El reloj de la canción bajó de 1,000 solo mientras el juego estaba en pausa (sin notas tocadas y con
+  el audio en silencio), como al cambiar los relojes desde el overlay. Ningún cierre; los únicos
+  errores del registro son inofensivos (la partición de actualizaciones de Xbox 360, que el port no
+  tiene, y un mensaje del sistema que el port no contesta, justo al volver del menú HOME).
+
+Por eso desde la 1.0.0 los relojes recomendados son **CPU 1581 MHz, GPU 614,4 MHz**, y 1428 MHz queda
+como opción más baja, con menos calor. La 1.0.0 además quita trabajo de CPU a todos los hilos del
+juego: el código del juego se traduce con sus registros de condición, de cuenta y de acarreo en
+registros de ARM en lugar de en memoria, y el código del ejecutable es un 6% más pequeño (de 62,9 MB a
+58,8 MB); seis funciones muy usadas del hilo principal que se compararon ejecutan entre un 1% y un
+22% menos instrucciones. Eso debería ayudar sobre todo a 1428 MHz, pero **todavía no se ha medido en una
+consola**. Si el escenario sigue volviendo al ritmo del juego (`world rate: the full-rate venue did
+not fit` en el registro), sube un paso.
 
 ## Cómo poner los relojes con sys-clk o hoc-clk
 
@@ -154,7 +191,7 @@ registro), prueba CPU 1581 MHz.
      juego normalmente), o
    - poner los relojes desde el overlay de la herramienta mientras el port está abierto, o
    - usar el perfil global de la herramienta.
-3. Pon CPU 1428 MHz y GPU 614,4 MHz (ver arriba). No cambies el reloj de la memoria: la versión de
+3. Pon CPU 1581 MHz y GPU 614,4 MHz (ver arriba). No cambies el reloj de la memoria: la versión de
    prueba 0.0.13 lo subía, y en una Switch Lite eso hizo fallar el servicio de relojes del sistema y
    congeló la consola.
 4. Abre el port y revisa la línea `clocks:` del registro.
