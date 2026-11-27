@@ -49,31 +49,79 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 
 ## Míralo funcionando
 
-<p align="center">
-  <img src="docs/images/clips/studio.webp" alt="Ocho segundos de una canción en guitarra: la banda toca en un plató de televisión mientras las notas bajan por la autopista y se aciertan" width="720">
-</p>
-<p align="center"><sub>Ocho segundos de una canción en guitarra en el plató de televisión, capturados en una Switch Lite (sin sonido; <a href="docs/images/clips/studio.mp4">MP4</a>)</sub></p>
-
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/studio.jpg" alt="Toda la banda tocando en un plató de televisión, detrás de la autopista de notas de la guitarra"></td>
-    <td width="50%"><img src="docs/images/screenshots/abbey-road.jpg" alt="La banda grabando en un estudio: uno al piano de cola, otro con una guitarra acústica y otro a la batería, detrás de la autopista de notas"></td>
+    <td width="50%"><img src="docs/images/clips/cavern.webp" alt="Unos segundos de una canción en un club pequeño de paredes de ladrillo: la banda en un escenario bajo, el público delante y las notas bajando por la autopista"></td>
+    <td width="50%"><img src="docs/images/clips/studio.webp" alt="Unos segundos de una canción con guitarra: la banda toca en un plató de televisión mientras las notas bajan por la autopista y se aciertan"></td>
   </tr>
   <tr>
-    <td align="center"><sub>El plató del programa de televisión de los años 60</sub></td>
-    <td align="center"><sub>El estudio de grabación de los últimos años</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/drums.jpg" alt="El batería en su batería en el plató de televisión, notas acertadas con chispas"></td>
-    <td width="50%"><img src="docs/images/screenshots/guitar.jpg" alt="Un guitarrista de traje, de cerca, con la luz cálida del plató"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Detrás de la batería</sub></td>
-    <td align="center"><sub>Cámaras cercanas con la luz cálida del escenario</sub></td>
+    <td align="center"><sub>The Cavern Club (sin sonido; <a href="docs/images/clips/cavern.mp4">MP4</a>)</sub></td>
+    <td align="center"><sub>The Ed Sullivan Show (sin sonido; <a href="docs/images/clips/studio.mp4">MP4</a>)</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port.</sub></p>
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/ed-sullivan-band.jpg" alt="Los cuatro miembros tocando en el escenario del Ed Sullivan Show, detrás de la autopista de notas de la guitarra" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>The Ed Sullivan Show: la banda completa</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/ed-sullivan-drums.jpg" alt="El batería en su tarima entre las grandes flechas blancas del escenario, notas acertadas con chispas"></td>
+    <td width="50%"><img src="docs/images/screenshots/ed-sullivan-vocals.jpg" alt="Un guitarrista cantando en su micrófono, con el bombo con el nombre de la banda detrás"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Detrás de la batería en el Ed Sullivan Show</sub></td>
+    <td align="center"><sub>Cámaras cercanas a los cantantes</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/cavern-band.jpg" alt="La banda en el escenario bajo del Cavern Club, bajo los focos, contra la pared de ladrillo y con el público delante" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>The Cavern Club, en Liverpool</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/cavern-front.jpg" alt="Tres guitarristas en la parte delantera del escenario del Cavern, con el batería detrás"></td>
+    <td width="50%"><img src="docs/images/screenshots/cavern-guitars.jpg" alt="Un mástil de guitarra y un bajo con forma de violín de cerca en el Cavern, notas acertadas con chispas"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>En primera fila en el Cavern</sub></td>
+    <td align="center"><sub>Guitarra y bajo de cerca</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/cavern-duet.jpg" alt="Dos miembros compartiendo un micrófono en el Cavern"></td>
+    <td width="50%"><img src="docs/images/screenshots/cavern-singer.jpg" alt="Un guitarrista cantando en el Cavern, con la pared de ladrillo iluminada detrás"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Compartiendo micrófono</sub></td>
+    <td align="center"><sub>Una canción junto a la pared de ladrillo</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/budokan-drums.jpg" alt="El batería delante de un enorme letrero de bombillas sobre un fondo morado, con la autopista de notas delante" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>El escenario del Budokan y su pared de luces</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/abbey-road.jpg" alt="La banda grabando en un estudio: uno al piano de cola, otro con una guitarra acústica y otro a la batería, detrás de la autopista de notas"></td>
+    <td width="50%"><img src="docs/images/screenshots/abbey-road-band.jpg" alt="El batería y un guitarrista con camisas de colores vivos en el estudio, con las notas bajando por la autopista"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>El estudio de grabación de los últimos años</sub></td>
+    <td align="center"><sub>Los coloridos últimos años</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/ed-sullivan-guitar.jpg" alt="Un guitarrista de traje, de cerca, con la luz cálida del escenario del Ed Sullivan"></td>
+    <td width="50%"><img src="docs/images/screenshots/cavern-close.jpg" alt="Tres miembros muy juntos en el Cavern, cantando una frase a tiempo"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Guitarra solista en el Ed Sullivan Show</sub></td>
+    <td align="center"><sub>Armonías en el Cavern</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port. Las capturas del Budokan y del estudio son de versiones de prueba tempranas, de antes de los arreglos de iluminación.</sub></p>
 
 ## Características
 

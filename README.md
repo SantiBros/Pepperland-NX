@@ -48,31 +48,79 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 
 ## See it running
 
-<p align="center">
-  <img src="docs/images/clips/studio.webp" alt="Eight seconds of a song on guitar: the band plays on a TV studio stage while notes come down the highway and are hit" width="720">
-</p>
-<p align="center"><sub>Eight seconds of a song on guitar in the TV studio, captured on a Switch Lite (silent; <a href="docs/images/clips/studio.mp4">MP4</a>)</sub></p>
-
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/screenshots/studio.jpg" alt="The whole band playing on a TV studio stage, behind the guitar's note highway"></td>
-    <td width="50%"><img src="docs/images/screenshots/abbey-road.jpg" alt="The band recording in a studio: one at a grand piano, one with an acoustic guitar, one at the drums, behind the note highway"></td>
+    <td width="50%"><img src="docs/images/clips/cavern.webp" alt="A few seconds of a song in a small brick-walled club: the band on a low stage, the crowd in front, notes coming down the highway"></td>
+    <td width="50%"><img src="docs/images/clips/studio.webp" alt="A few seconds of a song on guitar: the band plays on a TV studio stage while notes come down the highway and are hit"></td>
   </tr>
   <tr>
-    <td align="center"><sub>The 1960s TV show stage</sub></td>
-    <td align="center"><sub>The recording studio of the later years</sub></td>
-  </tr>
-  <tr>
-    <td width="50%"><img src="docs/images/screenshots/drums.jpg" alt="The drummer at his kit in the TV studio, notes hit with sparks"></td>
-    <td width="50%"><img src="docs/images/screenshots/guitar.jpg" alt="A guitarist in a suit, close up, in the studio's warm light"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub>Behind the drums</sub></td>
-    <td align="center"><sub>Close cameras in the stage's warm light</sub></td>
+    <td align="center"><sub>The Cavern Club (silent; <a href="docs/images/clips/cavern.mp4">MP4</a>)</sub></td>
+    <td align="center"><sub>The Ed Sullivan Show (silent; <a href="docs/images/clips/studio.mp4">MP4</a>)</sub></td>
   </tr>
 </table>
 
-<p align="center"><sub>All captured on a Switch Lite while the port was tested.</sub></p>
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/ed-sullivan-band.jpg" alt="All four members playing on the Ed Sullivan Show's stage, behind the guitar's note highway" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>The Ed Sullivan Show: the whole band</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/ed-sullivan-drums.jpg" alt="The drummer on his riser among the stage's big white arrows, notes hit with sparks"></td>
+    <td width="50%"><img src="docs/images/screenshots/ed-sullivan-vocals.jpg" alt="A guitarist singing at his microphone, the bass drum with the band's name behind him"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Behind the drums at the Ed Sullivan Show</sub></td>
+    <td align="center"><sub>Close cameras on the singers</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/cavern-band.jpg" alt="The band on the Cavern Club's low stage, under spotlights, against the brick wall, the crowd in front" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>The Cavern Club in Liverpool</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/cavern-front.jpg" alt="Three guitarists at the front of the Cavern's stage, the drummer behind them"></td>
+    <td width="50%"><img src="docs/images/screenshots/cavern-guitars.jpg" alt="A close view of a guitar neck and a violin-shaped bass at the Cavern, notes hit with sparks"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Up front at the Cavern</sub></td>
+    <td align="center"><sub>Guitar and bass up close</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/cavern-duet.jpg" alt="Two members sharing a microphone at the Cavern"></td>
+    <td width="50%"><img src="docs/images/screenshots/cavern-singer.jpg" alt="A guitarist singing at the Cavern, the brick wall lit behind him"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Sharing a microphone</sub></td>
+    <td align="center"><sub>A song at the brick wall</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/budokan-drums.jpg" alt="The drummer in front of a huge sign of light bulbs on a purple backdrop, a guitar note highway in front" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>The Budokan stage and its wall of lights</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/abbey-road.jpg" alt="The band recording in a studio: one at a grand piano, one with an acoustic guitar, one at the drums, behind the note highway"></td>
+    <td width="50%"><img src="docs/images/screenshots/abbey-road-band.jpg" alt="The drummer and a guitarist in bright patterned shirts in the studio, notes coming down the highway"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The recording studio of the later years</sub></td>
+    <td align="center"><sub>The colourful later years</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/ed-sullivan-guitar.jpg" alt="A guitarist in a suit, close up, in the Ed Sullivan stage's warm light"></td>
+    <td width="50%"><img src="docs/images/screenshots/cavern-close.jpg" alt="Three members close together at the Cavern, a vocal phrase sung in time"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Lead guitar at the Ed Sullivan Show</sub></td>
+    <td align="center"><sub>Harmonies at the Cavern</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>All captured on a Switch Lite while the port was tested. The Budokan and studio shots come from early test builds, before later fixes to the lighting.</sub></p>
 
 ## Features
 

@@ -3,7 +3,10 @@
 who made it on a 1960s sunburst, beside a real capture of the port running on a Switch Lite
 (docs/images/screenshots/abbey-road.jpg unless another is given).
 
-    python3 tools/art/make_banner.py [capture.jpg]
+    python3 tools/art/make_banner.py [capture.jpg [x0 y0 x1 y1]]
+
+x0 y0 x1 y1 is the part of the 1280x720 capture to show (default: below the song title and score,
+right of the game's meter).
 
 Writes docs/images/banner.jpg (1600x525) and docs/images/social-preview.jpg (1280x640, for the
 repository's Settings > Social preview). Renders in headless Chrome (pip install playwright pillow).
@@ -16,7 +19,7 @@ import sys
 
 R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ART = os.path.join(R, "tools", "art")
-SHOT = os.path.join(R, "docs", "images", "screenshots", "abbey-road.jpg")
+SHOT = os.path.join(R, "docs", "images", "screenshots", "ed-sullivan-band.jpg")
 
 
 def data(path, mime):
@@ -29,7 +32,7 @@ CROP = (150, 115, 1280, 720)   # of a 1280x720 capture: no song title, score or 
 def cropped(path):
     from PIL import Image
     im = Image.open(path).convert("RGB")
-    im = im.resize((1280, 720)).crop(CROP)
+    im = im.resize((1280, 720)).crop(CROP if len(sys.argv) < 6 else tuple(int(v) for v in sys.argv[2:6]))
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=94)
     return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode(), im.size
@@ -44,7 +47,7 @@ def page(w, h, shot, stacked):
     if stacked:   # social preview: the text sits on the sunburst over the capture's left part
         panel, ts = int(w * 0.56), int(74 * s)
     else:
-        panel, ts = shot_left + 120, int(70 * s)
+        panel, ts = shot_left + 60, int(70 * s)
     css = dict(font=font, shot=url, w=w, h=h, pw=panel, sl=shot_left,
                ts=ts, h2=int(ts * 0.36), ps=int(ts * 0.235), by=int(ts * 0.26), ch=int(ts * 0.2),
                pad=int(56 * s), gap=int(18 * s), band=max(8, int(10 * s)), note=int(15 * s))
@@ -56,12 +59,12 @@ body { width: %(w)dpx; height: %(h)dpx; overflow: hidden; position: relative; ba
 /* the capture: cropped below the song title and score, a touch brighter, darker towards the edges */
 .shot { position: absolute; top: 0; bottom: 0; left: %(sl)dpx; right: 0;
   background: url(%(shot)s) no-repeat 0 0 / 100%% 100%%; filter: brightness(1.12) contrast(1.06) saturate(1.1); }
-.shot { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 140px); }
+.shot { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 90px); }
 .vig { position: absolute; top: 0; bottom: 0; left: %(sl)dpx; right: 0;
   background: radial-gradient(120%% 95%% at 62%% 45%%, rgba(0,0,0,0) 55%%, rgba(10,4,24,.55) 100%%); }
 /* the sunburst panel */
 .panel { position: absolute; left: 0; top: 0; bottom: 0; width: %(pw)dpx; overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100%% - 240px), transparent 100%%); }
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100%% - 170px), transparent 100%%); }
 .rays { position: absolute; left: -60%%; top: 40%%; width: 220%%; aspect-ratio: 1; transform: translateY(-50%%);
   background: repeating-conic-gradient(from 0deg, #f5821f 0deg 9deg, #e8406b 9deg 18deg, #f6c21c 18deg 27deg, #8a2be2 27deg 36deg); }
 .shade { position: absolute; inset: 0;
