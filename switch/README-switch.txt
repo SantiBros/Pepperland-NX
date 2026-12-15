@@ -93,3 +93,7 @@ RELOJES
 PROBLEMAS
   Los registros están en switch/tbrb-nx/logs/. Adjúntalos a un issue en GitHub. Nunca compartas el
   juego ni este tbrb.nro: está hecho a partir de tu copia del juego.
+
+SUPPORT / APOYO
+  The port is free. If you enjoy it, you can support its development at https://ko-fi.com/santibros
+  El port es gratis. Si te gusta, puedes apoyar su desarrollo en https://ko-fi.com/santibros

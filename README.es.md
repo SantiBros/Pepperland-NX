@@ -25,6 +25,8 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 
 **[⬇ Página del instalador](https://santibros.github.io/Pepperland-NX/)** · [Qué es](#qué-es) · [Míralo funcionando](#míralo-funcionando) · [Instalación](#instalación) · [Actualizar](#actualizar) · [Controles](#controles) · [Ajustes](#ajustes) · [Relojes recomendados](#relojes) · [Preguntas frecuentes](#preguntas-frecuentes) · [Créditos](#créditos) · [Cambios](CHANGELOG.md)
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/santibros)
+
 </div>
 
 > [!IMPORTANT]
@@ -426,6 +428,16 @@ Controller); otros mandos están sin probar.
 Mira [docs/BUILDING.md](docs/BUILDING.md). Necesitas tu propio `default.xex`; el código traducido se crea en tu
 ordenador y se queda ahí. El icono es una opción de compilación: `-DTBRB_ICON=switch/icons/flower.jpg`, el de tu juego
 (`tools/game_icon.py` lo crea a partir de tu `nxeart`) o cualquier JPEG propio de 256×256.
+
+## Más de SantiBros
+
+Otros proyectos homebrew gratuitos para Nintendo Switch del mismo autor:
+
+- 🏎️ **[NFS Most Wanted 2012 (Android)](https://github.com/SantiBros/NFSMostWanted2012-Android-Switch/blob/main/README.es.md)**: las carreras en Fairhaven, con ajustes en el juego, logros y estados guardados
+- 🕷️ **[Spider-Man 2 (Xbox, 2004)](https://github.com/SantiBros/SpiderMan2-2004-NX/blob/main/README.es.md)**: balancéate por Nueva York en modo Original o Remaster, con modo foto y logros
+- 🃏 **[Compendium](https://github.com/SantiBros/Compendium-NX/blob/main/README.es.md)**: un gestor de mods de Persona 5 Royal que arma el CPK del juego en la consola, sin PC
+
+Todos en [mi perfil de GitHub](https://github.com/SantiBros).
 
 ## Apoyo
 

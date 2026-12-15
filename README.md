@@ -25,6 +25,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 
 **[⬇ Installer page](https://santibros.github.io/Pepperland-NX/)** · [What it is](#what-it-is) · [See it running](#see-it-running) · [Install](#how-to-install) · [Updating](#updating) · [Controls](#controls) · [Settings](#settings) · [Recommended clocks](#clocks) · [FAQ](#faq) · [Credits](#credits) · [Changelog](CHANGELOG.md)
 
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/santibros)
+
 </div>
 
 > [!IMPORTANT]
@@ -413,6 +415,16 @@ other controllers are untested.
 See [docs/BUILDING.md](docs/BUILDING.md). You need your own `default.xex`; the translated code is made on your computer
 and stays there. The icon is a build option: `-DTBRB_ICON=switch/icons/flower.jpg`, your game's own
 (`tools/game_icon.py` makes it from your `nxeart`), or any 256×256 JPEG of your own.
+
+## More from SantiBros
+
+Other free homebrew projects for Nintendo Switch by the same author:
+
+- 🏎️ **[NFS Most Wanted 2012 (Android)](https://github.com/SantiBros/NFSMostWanted2012-Android-Switch)**: racing in Fairhaven, with Game Settings, achievements and save states
+- 🕷️ **[Spider-Man 2 (Xbox, 2004)](https://github.com/SantiBros/SpiderMan2-2004-NX)**: swinging through New York, in Original or Remaster mode, with photo mode and achievements
+- 🃏 **[Compendium](https://github.com/SantiBros/Compendium-NX)**: a Persona 5 Royal mod manager that builds the game's CPK on the console, no PC
+
+All of them on [my GitHub profile](https://github.com/SantiBros).
 
 ## Support
 
