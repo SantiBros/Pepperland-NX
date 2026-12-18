@@ -8,11 +8,13 @@ NRO built from it.
 ## What you need
 
 - A Linux PC (the steps below were run on Ubuntu 24.04), CMake 3.25 or newer, Ninja, Python 3,
-  Git and Clang 18 or newer (for the host tools).
+  Git and Clang 20 or newer (for the host tools, which use C++23's `std::expected`: on Ubuntu 24.04
+  Clang 18 doesn't offer it).
 - devkitPro's devkitA64 and libnx (`dkp-pacman -S switch-dev`) and zlib (`dkp-pacman -S
-  switch-zlib`; Mesa needs it too). The test builds used a devkitA64-equivalent GCC built from source
-  (`tools/build-toolchain-from-source.sh`). For the PC test build, zlib's headers (`zlib1g-dev` on
-  Ubuntu).
+  switch-zlib`; Mesa needs it too). 1.1.0 was built with all of it built from source on a plain
+  Linux machine: `tools/build-toolchain-from-source.sh` (GCC 16.1, binutils 2.46, newlib, libnx
+  4.12.0, zlib 1.3.1, devkitPro's rules and tools; the sources and versions are in the script). For
+  the PC test build, zlib's headers (`zlib1g-dev` on Ubuntu).
 - The ReXGlue SDK at commit `f5337cdc` with this port's changes:
 
   ```sh
@@ -22,7 +24,9 @@ NRO built from it.
 
 - Mesa's NVK for the Switch: [mesa-switch](https://github.com/danfromtico/mesa-switch) at commit
   `d4a00ea0ab3` with `patches/mesa-switch-d4a00ea0ab3.diff`, built with that tree's own Switch build
-  script into a folder with `lib/libvulkan.a` (the "Mesa Horizon SDK").
+  script into a folder with `lib/libvulkan.a` (the "Mesa Horizon SDK"). Without its Docker image,
+  `tools/build-mesa-switch.sh` does the same on a plain Linux machine (what it needs is in the
+  script, including Rust's aarch64 standard library built from source).
 - Your extracted game: `default.xex` (the code generator only reads this one), from *The Beatles:
   Rock Band (World) (En,Fr,De,Es,It)*, SHA-256 `a47cbafb...898b`.
 

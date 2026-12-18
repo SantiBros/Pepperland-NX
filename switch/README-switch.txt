@@ -10,7 +10,10 @@ INSTALL
   1. This folder goes in switch/tbrb-nx/ on the SD card.
   2. Put your game in switch/tbrb-nx/game/: the extracted files (default.xex and the gen folder), a
      disc image (.iso, or split .iso.001, .iso.002, ...) or the Games on Demand folder (454108B1).
-  3. Hold R while starting any game, and choose Pepperland NX in the Homebrew Menu (not from the Album:
+  3. Downloadable content, if you have it: the DLC packages from your Xbox 360 (the 42-character files
+     in Content/0000000000000000/454108B1/00000002/, or that whole 454108B1 folder) go in
+     switch/tbrb-nx/dlc/.
+  4. Hold R while starting any game, and choose Pepperland NX in the Homebrew Menu (not from the Album:
      it doesn't have enough memory).
 
 CONTROLS (the default "Triggers" layout; guitar and bass)
@@ -19,10 +22,23 @@ CONTROLS (the default "Triggers" layout; guitar and bass)
   Right stick: whammy. In menus: A selects, B goes back.
   Change any of it in the game: SETTINGS > CONTROLS (Layout, Button Mapping, Auto Strum, Vibration).
 
+DRUMS (SETTINGS > CONTROLS > Instrument: Drums)
+  Triggers layout: ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down kick.
+  Letters layout: A green, B red, X blue, Y yellow, any shoulder button kick.
+
+VOCALS (SETTINGS > CONTROLS > Instrument: Vocals)
+  Plug a headset with a microphone into the 3.5 mm jack. Bluetooth headsets (AirPods...) can't be used
+  as a microphone: the Switch's Bluetooth has no microphone audio. SETTINGS > CONTROLS > Microphone.
+
+THEATER MODE
+  QUICKPLAY > THEATER MODE: watch a song with nobody playing, the track and HUD hidden. Leave with +.
+
 SETTINGS
   In the game's main menu, SETTINGS: frame rate, 3D resolution, brightness, volume, language, player
-  name and controls. Every setting is also in tbrb.toml, next to tbrb.nro, with notes on each.
-  The full settings overlay: L + R + D-pad right (or Minus + Plus + D-pad right).
+  name, controls, instrument, microphone, DLC and Discord status. Every setting is also in tbrb.toml,
+  next to tbrb.nro, with notes on each.
+  The debug menu (performance, graphics, audio, controls, game, diagnostics, all settings):
+  L + R + D-pad right (or Minus + Plus + D-pad right).
 
 HD RUMBLE
   A light tick when you hit a note, a duller double buzz for a wrong press. Joy-Con and Pro Controller
@@ -59,7 +75,10 @@ INSTALACIÓN
   2. Pon tu juego en switch/tbrb-nx/game/: los archivos extraídos (default.xex y la carpeta gen),
      una imagen de disco (.iso, o dividida .iso.001, .iso.002, ...) o la carpeta Games on Demand
      (454108B1).
-  3. Mantén R al abrir cualquier juego y elige Pepperland NX en el Homebrew Menu (no desde el Álbum: ahí
+  3. El contenido descargable, si lo tienes: los paquetes DLC de tu Xbox 360 (los archivos de 42
+     caracteres de Content/0000000000000000/454108B1/00000002/, o toda esa carpeta 454108B1) van en
+     switch/tbrb-nx/dlc/.
+  4. Mantén R al abrir cualquier juego y elige Pepperland NX en el Homebrew Menu (no desde el Álbum: ahí
      no hay memoria suficiente).
 
 CONTROLES (la disposición "Gatillos" por defecto; guitarra y bajo)
@@ -68,10 +87,25 @@ CONTROLES (la disposición "Gatillos" por defecto; guitarra y bajo)
   Stick derecho: palanca de trémolo. En los menús: A elige, B vuelve atrás.
   Cámbialo en el juego: AJUSTES > CONTROLES (Botones, Asignar botones, Rasgueo automático, Vibración).
 
+BATERÍA (AJUSTES > CONTROLES > Instrumento: Batería)
+  Esquema Gatillos: ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o cruceta abajo pedal.
+  Esquema Letras: A verde, B rojo, X azul, Y amarillo, cualquier botón superior pedal.
+
+VOZ (AJUSTES > CONTROLES > Instrumento: Voz)
+  Conecta unos auriculares con micrófono al conector de 3,5 mm. Los auriculares Bluetooth (AirPods...)
+  no se pueden usar como micrófono: el Bluetooth de la Switch no lleva audio de micrófono.
+  AJUSTES > CONTROLES > Micrófono.
+
+MODO CINE
+  JUEGO RÁPIDO > MODO CINE: mira una canción sin que nadie toque, con la pista y la interfaz ocultas.
+  Se sale con +.
+
 AJUSTES
   En el menú principal del juego, AJUSTES: fotogramas, resolución 3D, brillo, volumen, idioma, nombre
-  del jugador y controles. Todos los ajustes están también en tbrb.toml, junto a tbrb.nro, con notas.
-  El menú completo de ajustes: L + R + cruceta derecha (o Menos + Más + cruceta derecha).
+  del jugador, controles, instrumento, micrófono, DLC y estado en Discord. Todos los ajustes están
+  también en tbrb.toml, junto a tbrb.nro, con notas.
+  El menú de depuración (rendimiento, gráficos, audio, controles, juego, diagnóstico, todos los
+  ajustes): L + R + cruceta derecha (o Menos + Más + cruceta derecha).
 
 HD RUMBLE
   Un toque suave al acertar una nota y una vibración doble más sorda al fallar. Solo Joy-Con y Pro

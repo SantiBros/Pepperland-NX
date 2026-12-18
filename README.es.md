@@ -136,12 +136,27 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   Switch Lite).
 - **Guitarra y bajo con el mando.** Los trastes en los botones superiores y B, Rasgueo automático (pulsa un traste a
   tiempo y la nota suena), palanca de trémolo en el stick derecho, o rasguea tú con la cruceta.
+- **Batería y voz** *(nuevo en la 1.1.0)*. La batería con botones, como la tocan los mods de mando del juego de PS3
+  (parches en los gatillos y botones superiores, el pedal en B), o con las letras. Canta con unos auriculares con
+  micrófono en el conector de 3,5 mm: la entrada de audio de la Switch es el micrófono USB del juego, con la detección
+  de tono y la Ganancia del micrófono del propio juego.
+- **Contenido descargable** *(nuevo en la 1.1.0)*. Copia en la carpeta `dlc` las canciones que compraste para el juego
+  en la Xbox 360 y estarán en la lista de canciones, leídas de sus paquetes tal como son.
+- **Botones de Switch en las indicaciones del juego** *(nuevo en la 1.1.0)*. La barra de ayuda y cada dibujo de botón
+  muestran el botón de Switch que pulsas (B, A, +, -, los botones superiores), con el estilo brillante del juego.
+- **Modo Cine (Theater Mode)** *(nuevo en la 1.1.0)*. En Juego Rápido: mira la actuación de una canción y escucha su
+  música sin que nadie toque, con la pista de notas y la interfaz ocultas. Nada queda registrado como tocado.
+- **Estado en Discord** *(nuevo en la 1.1.0)*. Con Switch Discord Activity, Discord muestra *The Beatles: Rock Band* y
+  lo que estás haciendo en vez de "Homebrew" (necesita un pequeño cambio en ese módulo, en `tools/discord/`).
 - **Tus propios botones.** En el propio menú del juego, elige un traste (o el Overdrive) y pulsa el botón que quieras
   para él: botones frontales, superiores, gatillos o los lados de la cruceta.
 - **HD Rumble.** Un toque suave al acertar una nota y una vibración doble más sorda al fallar, sutil por defecto, con
   su intensidad del 20 % al 100 % o apagada. En los Joy-Con y el Pro Controller.
 - **Un menú de Ajustes en el menú principal del juego**, con el estilo del propio juego y en sus cinco idiomas:
-  fotogramas, resolución 3D, brillo, volumen, idioma, nombre del jugador (con el teclado de la Switch) y controles.
+  fotogramas, resolución 3D, brillo, volumen, idioma, nombre del jugador (con el teclado de la Switch), controles,
+  instrumento, micrófono, contenido descargable y estado en Discord.
+- **Un menú de depuración con categorías** *(rediseñado en la 1.1.0)*: rendimiento (fps, relojes, memoria), gráficos,
+  audio, controles, juego, diagnóstico y todos los ajustes avanzados, con L + R + cruceta derecha.
 - **Menús sin las funciones online.** Se quitan las partes de Xbox LIVE, las clasificaciones y la Music Store, y el
   resto de cada menú se cierra.
 - **En tu idioma.** El texto del juego en inglés, francés, alemán, español o italiano, según el idioma de la Switch, y
@@ -195,6 +210,9 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
    | Una imagen de disco | un `.iso` (una imagen completa del disco o una XISO recortada) |
    | Una imagen dividida | `game.iso.001`, `game.iso.002`, … (como divide 7-Zip un archivo) |
    | Games on Demand | la carpeta `454108B1` (`454108B1/00007000/…`) |
+
+   El contenido descargable, si lo tienes, va en `switch/tbrb-nx/dlc/`: los paquetes DLC de tu Xbox 360 (los archivos
+   de 42 caracteres de `Content/0000000000000000/454108B1/00000002/`, o toda esa carpeta `454108B1`).
 
 4. **A tocar.** Mantén **R** mientras abres cualquier juego para abrir el Homebrew Menu y elige **Pepperland NX**. No
    desde el Álbum: ahí no hay memoria suficiente.
@@ -290,20 +308,32 @@ En los menús, **A** elige y **B** vuelve atrás. Cambia la disposición, asigna
 quieras, o apaga el Rasgueo automático en **AJUSTES > CONTROLES**. Con el Rasgueo automático apagado, mantén los trastes
 y rasguea con la cruceta, como se toca Rock Band con un mando de guitarra.
 
+**Batería** (AJUSTES > CONTROLES > Instrumento: Batería): con el esquema **Gatillos** (por defecto), ZL rojo, L (o Y)
+amarillo, R (o X) azul, ZR (o A) verde, y B o cruceta abajo el pedal; con **Letras**, A verde, B rojo, X azul,
+Y amarillo y cualquier botón superior el pedal.
+
+**Voz** (AJUSTES > CONTROLES > Instrumento: Voz): conecta unos auriculares con micrófono al conector de 3,5 mm; el mando
+se mueve por los menús. Los auriculares Bluetooth (AirPods y similares) no se pueden usar como micrófono: el Bluetooth
+de la Switch no lleva el audio de un micrófono. Otras entradas que el sistema ofrezca a las aplicaciones, como un
+micrófono USB en el dock, se usan si las lista (sin probar).
+
 ## Ajustes
 
 **En el juego:** **AJUSTES** en el menú principal, después de OPCIONES. Fotogramas, resolución 3D, brillo, volumen,
 idioma, **CONTROLES** (botones, asignar botones, Rasgueo automático, **Vibración** activada o desactivada e
-**Intensidad**, del 20 % al 100 %, 40 % por defecto; al cambiarla da una vibración corta con la nueva intensidad) y
-**SISTEMA** (nombre del jugador, **Actualizaciones** y **Buscar al iniciar**: si el juego busca una versión nueva al
-arrancar). Cada elección se guarda en `tbrb.toml` en el acto.
+**Intensidad**, del 20 % al 100 %, 40 % por defecto; al cambiarla da una vibración corta con la nueva intensidad;
+**Instrumento**: guitarra, bajo, batería o voz; **Botones de batería**; **Micrófono**) y **SISTEMA** (nombre del
+jugador, **Actualizaciones** y **Buscar al iniciar**: si el juego busca una versión nueva al arrancar; **Estado en
+Discord**; **Contenido descargable**). Cada elección se guarda en `tbrb.toml` en el acto, cambiando solo su línea.
 
 **La vibración** funciona en los Joy-Con (puestos o separados) y en el Pro Controller. Los controles propios de una
 Switch Lite no tienen motores de vibración, así que en una Lite hace falta un Pro Controller o unos Joy-Con emparejados.
 
-**Todos los ajustes:** mantén **L + R** (o **Menos + Más**) y pulsa **cruceta derecha**. Las opciones propias del port
-están en **TBRB**: controles, juego, imagen y rendimiento. Todos los ajustes están también en `tbrb.toml`, junto a
-`tbrb.nro`, con una nota sobre cada uno.
+**El menú de depuración:** mantén **L + R** (o **Menos + Más**) y pulsa **cruceta derecha**. Sus pestañas: Performance
+(fps, los relojes de CPU, GPU y memoria, la memoria en uso), Graphics, Audio (con el micrófono), Controls, Game (DLC,
+Discord), Diagnostics, Advanced y All settings, donde las opciones propias del port están en **TBRB**: controles,
+juego, imagen y rendimiento. L y R cambian de pestaña, B lo cierra. Todos los ajustes están también en `tbrb.toml`,
+junto a `tbrb.nro`, con una nota sobre cada uno.
 
 <a name="relojes"></a>
 
@@ -384,11 +414,18 @@ Más detalles y mediciones en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Estado
 
-La 1.0.0 es la primera versión publicada. Se desarrolló y probó en una Switch Lite (Mariko, Atmosphère 1.11.2, firmware
-22.5.0) con la CPU con overclock, donde las canciones iban a unos 30 fotogramas por segundo. Cada cambio se comprobó también en una versión para PC del mismo port.
+La 1.1.0 añade DLC, botones de Switch en las indicaciones, batería, voz, Modo Cine, estado en Discord y un menú de
+depuración nuevo, y arregla botones no leídos en las canciones y ajustes perdidos al reiniciar. Sus cambios se
+comprobaron en una versión para PC del mismo port; **todavía no se han probado en una Switch**, y
+[docs/INSTALL.md](docs/INSTALL.md) dice lo que le falta a cada uno. La 1.0.0 se desarrolló y probó en una Switch Lite
+(Mariko, Atmosphère 1.11.2, firmware 22.5.0) con la CPU con overclock, donde las canciones iban a unos 30 fotogramas por
+segundo.
 
 - **Se buscan pruebas:** cómo va en tu consola (modelo, en el dock o portátil, los relojes que uses), con los archivos
   más recientes de `switch/tbrb-nx/logs/`, en un [issue](../../issues/new/choose).
+- Nuevo en la 1.1.0 y a la espera de pruebas en consola: el micrófono con unos auriculares reales (y qué entradas
+  lista tu Switch, en el log), cómo se siente la batería, el Modo Cine en pantalla y los botones de Switch en las
+  indicaciones.
 - El HD Rumble y la asignación de botones con los Joy-Con separados son nuevos en la 1.0.0: los comentarios sobre cómo
   se sienten son bienvenidos.
 - Tampoco se ha medido todavía en una consola: el código traducido más rápido de la 1.0.0, el dock, la Switch
@@ -422,6 +459,12 @@ instalador.
 
 **¿Puedo usar un mando de guitarra?** El port está hecho para los controles propios de la Switch (los Joy-Con y el Pro
 Controller); otros mandos están sin probar.
+
+**¿Puedo cantar con unos AirPods u otros auriculares Bluetooth?** No. El Bluetooth de la Switch les envía sonido pero no
+recibe el audio de su micrófono, en ningún juego, y un homebrew no puede añadirlo. Usa unos auriculares con micrófono
+en el conector de 3,5 mm.
+
+**¿Dónde van las canciones DLC?** En `switch/tbrb-nx/dlc/`, como los paquetes de tu Xbox 360. Se leen tal como son.
 
 ## Compilar desde el código
 

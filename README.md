@@ -134,12 +134,26 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   [recommended clocks](#clocks) in a Switch Lite test of 0.0.27).
 - **Guitar and bass on a controller.** The frets on the shoulder buttons and B, Auto Strum (press a fret on time and
   the note plays), whammy on the right stick, or strum with the D-pad yourself.
+- **Drums and vocals** *(new in 1.1.0)*. Drums on buttons, as the PS3 game's controller mods play them (pads on the
+  triggers and shoulders, the kick on B), or on the letters. Sing with a headset that has a microphone on the 3.5 mm
+  jack: the Switch's audio input is the game's USB microphone, with the game's own pitch detection and Mic Gain.
+- **Downloadable content** *(new in 1.1.0)*. Copy the songs you bought for the game on the Xbox 360 into the `dlc`
+  folder and they are in the song list, read from their packages as they are.
+- **Switch buttons in the game's prompts** *(new in 1.1.0)*. The help bar and every button picture show the Switch
+  button you press (B, A, +, -, the shoulder buttons), drawn in the game's own glossy style.
+- **Theater Mode** *(new in 1.1.0)*. In Quickplay: watch a song's performance and hear its music with nobody playing,
+  the note track and HUD hidden. Nothing is recorded as played.
+- **Discord status** *(new in 1.1.0)*. With Switch Discord Activity, Discord shows *The Beatles: Rock Band* and what you
+  are doing instead of "Homebrew" (it needs a small change to that module, in `tools/discord/`).
 - **Your own button layout.** In the game's own menu, choose a fret (or Overdrive) and press the button you want for
   it: face buttons, shoulder buttons, triggers or the D-pad's sides.
 - **HD Rumble.** A light tick when you hit a note, a duller double buzz when you press wrong, subtle by default, with
   its strength from 20 % to 100 % or off. On Joy-Con and the Pro Controller.
 - **A Settings menu in the game's main menu**, in the game's own style and its five languages: frame rate, 3D
-  resolution, brightness, volume, language, player name (with the Switch's keyboard) and controls.
+  resolution, brightness, volume, language, player name (with the Switch's keyboard), controls, instrument,
+  microphone, downloadable content and Discord status.
+- **A debug menu with categories** *(redesigned in 1.1.0)*: performance (frame rate, clocks, memory), graphics, audio,
+  controls, game, diagnostics and every advanced setting, opened with L + R + D-pad right.
 - **Menus without the online features.** The Xbox LIVE parts, leaderboards and the Music Store are taken out and the
   rest of each menu closes up.
 - **In your language.** The game's text in English, French, German, Spanish or Italian, following the Switch's
@@ -192,6 +206,9 @@ your own copy of the game, unlock the port with it in your browser (on your phon
    | A disc image | one `.iso` (a whole disc image or a trimmed XISO) |
    | A split image | `game.iso.001`, `game.iso.002`, … (as 7-Zip splits a file) |
    | Games on Demand | the `454108B1` folder (`454108B1/00007000/…`) |
+
+   Downloadable content, if you have it, goes in `switch/tbrb-nx/dlc/`: the DLC packages from your Xbox 360 (the
+   42-character files in `Content/0000000000000000/454108B1/00000002/`, or that whole `454108B1` folder).
 
 4. **Play.** Hold **R** while you start any game to open the Homebrew Menu, then choose **Pepperland NX**. Not from the
    Album: it doesn't have enough memory.
@@ -284,18 +301,31 @@ In menus, **A** selects and **B** goes back. Change the layout, map each fret an
 turn Auto Strum off in **SETTINGS > CONTROLS**. With Auto Strum off, hold the frets and strum with the D-pad, as Rock
 Band is played on a guitar controller.
 
+**Drums** (SETTINGS > CONTROLS > Instrument: Drums): with the default **Triggers** layout, ZL red, L (or Y) yellow,
+R (or X) blue, ZR (or A) green, and B or D-pad down the kick pedal; with **Letters**, A green, B red, X blue, Y yellow
+and any shoulder button the kick.
+
+**Vocals** (SETTINGS > CONTROLS > Instrument: Vocals): plug a headset with a microphone into the 3.5 mm jack; the
+controller moves in the menus. Bluetooth headsets (AirPods and the like) can't be used as a microphone: the Switch's
+Bluetooth carries no microphone audio. Other inputs the system offers to applications, such as a USB microphone in
+the dock, are used if it lists them (untested).
+
 ## Settings
 
 **In the game:** **SETTINGS** in the main menu, after OPTIONS. Frame rate, 3D resolution, brightness, volume, language,
 **CONTROLS** (layout, button mapping, Auto Strum, **Vibration** on or off and **Vibration Strength**, 20 % to 100 %, 40 %
-by default; changing it gives a short buzz at the new strength) and **SYSTEM** (player name, **Updates** and **Automatic
-Updates**: whether the game looks for a newer version when it starts). A choice is saved in `tbrb.toml` at once.
+by default; changing it gives a short buzz at the new strength; **Instrument**: guitar, bass, drums or vocals; **Drums
+Layout**; **Microphone**) and **SYSTEM** (player name, **Updates** and **Automatic Updates**: whether the game looks for
+a newer version when it starts; **Discord Status**; **Downloadable Content**). A choice is saved in `tbrb.toml` at once,
+changing only its own line.
 
 **Vibration** works on Joy-Con (attached or detached) and the Pro Controller. A Switch Lite's own controls have no
 rumble motors, so on a Lite it needs a paired Pro Controller or Joy-Con.
 
-**All the settings:** hold **L + R** (or **Minus + Plus**) and press **D-pad right**. The port's own options are under
-**TBRB**: controls, gameplay, picture and performance. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
+**The debug menu:** hold **L + R** (or **Minus + Plus**) and press **D-pad right**. Its tabs: Performance (frame rate,
+the CPU, GPU and memory clocks, memory in use), Graphics, Audio (with the microphone), Controls, Game (DLC, Discord),
+Diagnostics, Advanced, and All settings, where the port's own options are under **TBRB**: controls, gameplay, picture
+and performance. L and R change tabs, B closes it. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
 note on each.
 
 <a name="clocks"></a>
@@ -373,12 +403,16 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Status
 
-1.0.0 is the first public release. It was developed and tested on a Switch Lite (Mariko, Atmosphère 1.11.2, firmware
-22.5.0) with a CPU overclock, where songs played at about 30 frames a second.
-Each change was also checked on a PC build of the same port.
+1.1.0 adds DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status and a new debug menu, and fixes
+buttons not read in songs and settings lost after a restart. Its changes were checked on a PC build of the same port;
+**they have not been tested on a Switch yet**, and [docs/INSTALL.md](docs/INSTALL.md) says what each still needs.
+1.0.0 was developed and tested on a Switch Lite (Mariko, Atmosphère 1.11.2, firmware 22.5.0) with a CPU overclock,
+where songs played at about 30 frames a second.
 
 - **Help wanted:** how it runs on your console (model, docked or handheld, the clocks you use), with the newest files
   from `switch/tbrb-nx/logs/`, in an [issue](../../issues/new/choose).
+- New in 1.1.0 and waiting for console reports: the microphone with a real headset (and which inputs your Switch
+  lists, in the log), how drums feel, Theater Mode on screen, and the Switch buttons in the prompts.
 - HD Rumble and button mapping on detached Joy-Con are new in 1.0.0: reports on how they feel are welcome.
 - Also not measured on a console yet: 1.0.0's faster translated code, docked play, the original Switch, and an
   update from inside the game (the first one comes with the version after 1.0.0).
@@ -409,6 +443,12 @@ Updates**. See [Updating](#updating).
 
 **Can I use a guitar controller?** The port is made for the Switch's own controllers (Joy-Con and the Pro Controller);
 other controllers are untested.
+
+**Can I sing with AirPods or another Bluetooth headset?** No. The Switch's Bluetooth sends sound to them but has no
+microphone audio from them, for any game, and a homebrew can't add it. Use a headset with a microphone on the 3.5 mm
+jack.
+
+**Where do the DLC songs go?** In `switch/tbrb-nx/dlc/`, as the packages from your Xbox 360. They are read as they are.
 
 ## Building from source
 

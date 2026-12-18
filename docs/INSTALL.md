@@ -1,6 +1,111 @@
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.0.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.1.0
 
 English below, español más abajo.
+
+## What changed in 1.1.0
+
+How it was checked: on the PC build of the port, with the game, its DLC and the Switch's thread
+limits, by its logs and the game's own state (no console was used). **Nothing of 1.1.0 has been
+tested on a Switch yet**; what needs the console is said under each item. The PC here draws a song
+at about one frame a second (software graphics), so the song tests check that things start and
+reach the game, not whole songs.
+
+- **Downloadable content.** Copy each DLC package into `sdmc:/switch/tbrb-nx/dlc/`: the
+  42-character file from the Xbox's `Content/0000000000000000/454108B1/00000002/`, or the whole
+  `454108B1` folder (folders up to five levels down are searched). The packages are read where they
+  are (STFS), never extracted or changed; the game lists them as on the Xbox 360 and reads their
+  `songs.dta`. Only packages of this game (title 454108B1, marketplace content) are taken; the log
+  says what was taken or left out and why, and the debug menu's Game tab lists them. SETTINGS >
+  SYSTEM > Downloadable Content (`tbrb_dlc`, on by default); another folder with `tbrb_dlc_folder`.
+  - Checked on the PC build with "All You Need Is Love": found, mounted and its song list read by
+    the game. **Not checked:** playing a DLC song to its end (on the console it plays as any song).
+- **Switch buttons in the prompts.** The game draws its button pictures (the help bar, "press A",
+  the lobby, the pause menu) from one icon font; the port now draws Switch buttons into it when the
+  game loads it: A, B, X and Y in the colours they have on the help bar (green, red, blue, yellow),
+  +, -, L, R, ZL, ZR and the sticks in cream, and the guitar's fret marks and the drums' pads as the
+  Switch button that plays each one in your layout. They are drawn in the game's own glossy style
+  (a rim, a highlight and a shadow), the port's own art (`tools/art/make_button_glyphs.py`). They
+  follow the layout chosen when the game starts; `tbrb_switch_prompts = false` keeps the Xbox ones.
+  - Checked: the new icon font is read back from the patched file and shows the Switch buttons in
+    every cell, at every size the game uses. **Not seen in the game yet** (on a console screen).
+- **Drums on buttons.** SETTINGS > CONTROLS > Instrument: Drums, then Drums Layout:
+  - **Triggers** (default): ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down
+    the kick pedal, the way the PS3 game's controller mods play drums.
+  - **Letters**: the Switch letters as the Xbox ones (A green, B red, X blue, Y yellow) and any
+    shoulder button the kick.
+  Saved as `tbrb_drum_controls`. In menus the buttons are the usual ones.
+  - Checked on the PC build: a Quickplay song on drums; every button reached the game as its pad,
+    and the game judged them (hits and misses, through HD Rumble's events). **Not tested on a
+    console:** how it feels to play.
+- **Microphone for vocals.** The Switch's audio input is now the game's USB microphone. SETTINGS >
+  CONTROLS > Instrument: **Vocals** (a controller for the menus), and **Microphone**: Headset/USB
+  (default) or Off. Saved as `tbrb_mic`.
+  - What can be used: a headset with a microphone on the 3.5 mm jack (the Switch Lite's jack takes
+    one), or any other input the system offers to applications; the log lists what it offers
+    ("inputs listed by the system"). A USB microphone in the dock is used if the system lists it.
+  - **Bluetooth headsets and earbuds (AirPods and the like) can't be used as a microphone.** The
+    Switch's Bluetooth only sends sound to them: it has no microphone profile (hands-free), and an
+    application can't add one. Their sound output still works as for any game.
+  - How: the game looks for USB microphones with a thread per USB port, through the Xbox 360's
+    microphone driver, which no emulator or port has. The port takes over the first port's thread
+    and gives the game the Switch's input exactly as that driver gave it (16-bit samples at
+    48000 Hz) with the game's own calls, so the game's mic handling, pitch detection and options
+    are its own. The game sees a microphone while the input gives sound, and loses it after 3
+    seconds of complete silence (nothing plugged in gives zeros). OPTIONS > Vocal > Mic Gain works:
+    the default is the input as it comes, the top of the slider up to 4 times louder.
+  - Checked on the PC build with a test tone as the input: the game takes it as a connected
+    microphone (a player joins as vocalist without "connect a microphone", and the vocals and
+    harmony parts are offered), starts it in the song, and its analysis buffer holds the tone at
+    its full level. **Not tested on a console:** the Switch's audio input itself (audin), with a
+    real headset, and how well the game follows your singing.
+- **Theater Mode** (QUICKPLAY > THEATER MODE). The band, the stage, its effects and the song play
+  as in Quickplay, with nobody playing: every part plays itself (the game's autoplay, which its
+  tutorials use), and the note track, score and crowd meter are hidden. Choose players and parts as
+  in Quickplay (any part: vocals need no microphone here). Leave with + and the pause menu, as any
+  song; at its end it goes back to the song list, with no results screen, and the song is not
+  recorded as played (no scores, stars or unlocks). It is a game mode of its own, a copy of local
+  Quickplay that cannot fail and sends nothing to leaderboards.
+  - Checked on the PC build: the mode, the menu entry, every player on autoplay (its share of notes
+    hit rises with no input), the track hidden and still hidden 20 seconds in, the end of the song
+    back to the song list, and the save file unchanged. **Not seen on a screen yet:** how it looks
+    with the HUD hidden.
+- **Discord status.** With [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity)
+  a homebrew shows as "Homebrew". The port now writes what it is in `sdmc:/config/switchrpc_presence`
+  (its name, "In the menus", "Playing a song" or "Watching a song in Theater Mode", the port's
+  icon, and its process number so it is not mistaken for another homebrew), and deletes it when it
+  closes. **That module needs a change to read it**, which is in
+  `tools/discord/switch-discord-activity-homebrew-presence.patch`; it works with hbmenu and with a
+  forwarder. SETTINGS > SYSTEM > Discord Status (`tbrb_discord`), icon `tbrb_discord_icon`.
+  - Checked: the file on the PC build, in the menus and in Theater Mode; the module with the change
+    builds.
+    **Not tested on a console:** the module reading it and Discord showing it.
+- **Debug menu, redesigned** (L + R + D-pad right, or Minus + Plus + D-pad right): tabs for
+  Performance (frame rate, the venue's full-rate share, the CPU, GPU and memory clocks the system
+  reports, memory in use; Status Monitor for the frame rate without the menu open), Graphics,
+  Audio (with the microphone's state and level), Controls, Game (DLC found, Discord), Diagnostics,
+  Advanced (every other port setting) and All settings (the full list as before). L and R change
+  tabs, B or + closes it. Player options stay in the game's SETTINGS menu.
+  - Checked on the PC build: it opens, goes through every tab and closes. **Not seen on a console.**
+- **Fixes from a player's logs.**
+  - **Buttons not read in a song.** The port knew that a song was on from the stage's update rate,
+    which is 0 for the first seconds of a song and in some songs. Then B went back as in menus and
+    the frets were not set up: the logs show 198 B presses taken as "back" in one session. It now
+    goes by the game's own song screen, from the moment it opens to the moment it closes.
+    Checked on the PC build: in a song B is the orange fret and the frets are frets from the start.
+  - **Button settings lost or wrong after a restart.** "Save to config" in the settings list
+    rewrote `tbrb.toml` with only the values that differ from the defaults (the rest of the file,
+    and every note, went away), wrote names without escaping (one quote and the file could not be
+    read, so every setting went back to default) and could be cut short. Now a save changes only
+    its own lines and keeps every other line and note, escapes text, and writes a temporary file
+    first; a save cut short is taken back at the next start, and a line that can't be read is
+    skipped (and logged) instead of losing the whole file. The SETTINGS menu saves the same way.
+    Checked on the PC build: a save changes nothing when nothing changed, a custom layout is the
+    same after a restart, a broken line is skipped with the rest kept, and a lost `tbrb.toml` comes
+    back from its temporary file.
+  - **The venue's full rate.** It gave up for the whole session when a scene's first seconds
+    (loading) didn't fit. Those 25 seconds no longer count, and it tries again later (after 45
+    seconds, then up to every 3 minutes). Checked with the simulations in `tools/checks/`.
+- **Performance:** everything from 1.0.0 is kept; the renderer is unchanged.
 
 ## What changed in 1.0.0
 
@@ -414,9 +519,12 @@ it shows the frame rate, every dynamic 3D resolution change and the song's speed
    first, then an ISO, then Games on Demand. The port checks `default.xex`
    (SHA-256 a47cbafb...898b, title 454108B1, XEX 0.0.0.1), whatever the form, and refuses any
    other.
-3. Start the Homebrew Menu in title takeover mode: hold R while starting any installed game.
+3. Downloadable content (since 1.1.0), if you have it: the DLC packages from your Xbox 360 (the
+   42-character files in `Content/0000000000000000/454108B1/00000002/`, or that whole `454108B1`
+   folder) in `sdmc:/switch/tbrb-nx/dlc/`.
+4. Start the Homebrew Menu in title takeover mode: hold R while starting any installed game.
    Applet mode (the Album) does not have enough memory.
-4. Start "Pepperland (The Beatles: Rock Band)".
+5. Start "Pepperland (The Beatles: Rock Band)".
 
 The first time a venue, camera or Dreamscape appears, its shaders are compiled while it plays: the
 game can stutter and parts of the picture can be missing for a few seconds. They are saved to the
@@ -455,15 +563,40 @@ a song is played B is the orange fret. Use the D-pad to move: the fret buttons a
 moves the menu cursor down. B in the pause menu returns to the song, as do + and RESUME; after any
 of them B is the orange fret again.
 
+## Controls (drums, since 1.1.0)
+
+SETTINGS > CONTROLS > Instrument: Drums. Drums Layout:
+
+| Switch | Triggers (default) | Letters |
+| --- | --- | --- |
+| ZL | red pad | kick pedal |
+| L | yellow pad | kick pedal |
+| R | blue pad | kick pedal |
+| ZR | green pad | kick pedal |
+| A | green pad | green pad |
+| B | kick pedal | red pad |
+| X | blue pad | blue pad |
+| Y | yellow pad | yellow pad |
+| D-pad down | kick pedal | — |
+| Plus | pause | pause |
+
+## Vocals (since 1.1.0)
+
+SETTINGS > CONTROLS > Instrument: Vocals, with a headset that has a microphone on the 3.5 mm jack
+(or another input the system offers). The controller moves in the menus; you sing into the
+microphone. SETTINGS > CONTROLS > Microphone turns it off. Bluetooth headsets can't be used as a
+microphone on the Switch.
+
 Overlays, as in the other Xbox 360 ports: hold L + R (or Minus + Plus) and press the D-pad: up for
-the frame rate and debug overlay, down for the console, right for the settings, left for
+the frame rate and debug overlay, down for the console, right for the port's debug menu, left for
 achievements.
 
-Settings menu (L + R + D-pad right): the port's own settings are under TBRB:
+Debug menu (L + R + D-pad right, since 1.1.0): tabs for Performance, Graphics, Audio, Controls,
+Game, Diagnostics, Advanced and All settings. The port's settings are under TBRB in All settings:
 Controls (layout, or your own button for each fret), Gameplay (auto strum, whammy stick,
 instrument, language, player name), Picture (gamma, colour saturation, sharpness, texture filtering) and Performance
 (GPU 460 MHz mode, anti-aliasing, 3D resolution, dynamic 3D resolution, frame cap, precompile
-shaders before the game starts, venue at the full frame rate). "Save to config" keeps them.
+shaders before the game starts, venue at the full frame rate). "Save to tbrb.toml" keeps them.
 
 Clocks: the port does not change them (since 0.0.25; 0.0.12-0.0.24 had an automatic overclock). In
 handheld it asks the system for its own 460.8 MHz GPU mode, one Nintendo lets games use (not an
@@ -485,7 +618,121 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ---
 
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.0.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.1.0
+
+## Cambios en la 1.1.0
+
+Cómo se comprobó: en la versión de PC del port, con el juego, su DLC y los límites de hilos de la
+Switch, por sus logs y el estado del propio juego (no se usó ninguna consola). **Nada de la 1.1.0
+se ha probado todavía en una Switch**; lo que necesita la consola se dice en cada punto. Aquí el PC
+dibuja una canción a cerca de un fotograma por segundo (gráficos por software), así que las pruebas
+de canciones comprueban que las cosas empiezan y llegan al juego, no canciones enteras.
+
+- **Contenido descargable.** Copia cada paquete DLC en `sdmc:/switch/tbrb-nx/dlc/`: el archivo de
+  42 caracteres de `Content/0000000000000000/454108B1/00000002/` de la Xbox, o toda la carpeta
+  `454108B1` (se buscan carpetas hasta cinco niveles más abajo). Los paquetes se leen donde están
+  (STFS), nunca se extraen ni se cambian; el juego los lista como en la Xbox 360 y lee su
+  `songs.dta`. Solo se toman paquetes de este juego (título 454108B1, contenido de la tienda); el
+  log dice qué se tomó o se dejó y por qué, y la pestaña Game del menú de depuración los lista.
+  AJUSTES > SISTEMA > Contenido descargable (`tbrb_dlc`, activado por defecto); otra carpeta con
+  `tbrb_dlc_folder`.
+  - Comprobado en PC con "All You Need Is Love": encontrado, montado y su lista de canciones leída
+    por el juego. **Sin comprobar:** tocar una canción DLC hasta el final (en la consola se toca
+    como cualquier canción).
+- **Botones de Switch en las indicaciones.** El juego dibuja sus botones (la barra de ayuda,
+  "pulsa A", la sala de la banda, el menú de pausa) con una fuente de iconos; ahora el port dibuja
+  en ella botones de Switch cuando el juego la carga: A, B, X e Y con los colores que tienen en la
+  barra de ayuda (verde, rojo, azul, amarillo), +, -, L, R, ZL, ZR y los sticks en crema, y las
+  marcas de los trastes de la guitarra y los parches de la batería como el botón de Switch que toca
+  cada uno en tu esquema. Están dibujados con el estilo brillante del propio juego (un borde, un
+  brillo y una sombra), arte propio del port (`tools/art/make_button_glyphs.py`). Siguen el esquema
+  elegido al arrancar el juego; `tbrb_switch_prompts = false` deja los de Xbox.
+  - Comprobado: la nueva fuente de iconos se vuelve a leer del archivo modificado y muestra los
+    botones de Switch en cada celda, en cada tamaño que usa el juego. **Todavía no visto en el juego**
+    (en una pantalla de consola).
+- **Batería con botones.** AJUSTES > CONTROLES > Instrumento: Batería, y luego Botones de batería:
+  - **Gatillos** (por defecto): ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o
+    cruceta abajo el pedal, como tocan la batería los mods de mando del juego de PS3.
+  - **Letras**: las letras de Switch como las de Xbox (A verde, B rojo, X azul, Y amarillo) y
+    cualquier botón de hombro el pedal.
+  Se guarda como `tbrb_drum_controls`. En los menús los botones son los de siempre.
+  - Comprobado en PC: una canción de Juego Rápido con batería; cada botón llegó al juego como su
+    parche, y el juego los juzgó (aciertos y fallos, por los eventos de HD Rumble). **Sin probar en
+    consola:** cómo se siente al tocar.
+- **Micrófono para la voz.** La entrada de audio de la Switch es ahora el micrófono USB del juego.
+  AJUSTES > CONTROLES > Instrumento: **Voz** (un mando para los menús), y **Micrófono**:
+  Auriculares/USB (por defecto) o No. Se guarda como `tbrb_mic`.
+  - Qué se puede usar: unos auriculares con micrófono en el conector de 3,5 mm (el de la Switch Lite
+    lo admite), o cualquier otra entrada que el sistema ofrezca a las aplicaciones; el log lista lo
+    que ofrece ("inputs listed by the system"). Un micrófono USB en el dock se usa si el sistema lo
+    lista.
+  - **Los auriculares Bluetooth (AirPods y similares) no se pueden usar como micrófono.** El
+    Bluetooth de la Switch solo les envía sonido: no tiene perfil de micrófono (manos libres), y una
+    aplicación no puede añadirlo. Su salida de sonido sigue funcionando como en cualquier juego.
+  - Cómo: el juego busca micrófonos USB con un hilo por puerto USB, a través del controlador de
+    micrófono de la Xbox 360, que ningún emulador ni port tiene. El port toma el hilo del primer
+    puerto y le da al juego la entrada de la Switch tal como se la daba ese controlador (muestras de
+    16 bits a 48000 Hz) con las propias llamadas del juego, así que el manejo del micrófono, la
+    detección del tono y las opciones son las del juego. El juego ve un micrófono mientras la entrada
+    da sonido, y lo pierde tras 3 segundos de silencio total (sin nada conectado llegan ceros).
+    OPCIONES > Voz > Ganancia del micrófono funciona: por defecto es la entrada tal cual, y lo más
+    alto del control hasta 4 veces más fuerte.
+  - Comprobado en PC con un tono de prueba como entrada: el juego lo toma como micrófono conectado
+    (un jugador entra como vocalista sin "conecta un micrófono" y se ofrecen las partes de voz y
+    armonía), lo inicia en la canción, y su búfer de análisis tiene el tono a su nivel completo.
+    **Sin probar en consola:** la propia entrada de audio de la Switch (audin) con unos auriculares
+    reales, y lo bien que el juego sigue tu canto.
+- **Modo Cine** (Theater Mode; JUEGO RÁPIDO > MODO CINE). La banda, el escenario, sus efectos y la canción se ven
+  como en Juego Rápido, sin que nadie toque: cada parte se toca sola (el autoplay del juego, que usan
+  sus tutoriales), y la pista de notas, la puntuación y el medidor del público están ocultos. Elige
+  jugadores y partes como en Juego Rápido (cualquier parte: la voz no necesita micrófono aquí). Se
+  sale con + y el menú de pausa, como en cualquier canción; al terminar vuelve a la lista de
+  canciones, sin pantalla de resultados, y la canción no queda registrada como tocada (sin
+  puntuaciones, estrellas ni desbloqueos). Es un modo de juego propio, una copia del Juego Rápido
+  local que no se puede perder y no envía nada a las clasificaciones.
+  - Comprobado en PC: el modo, la entrada del menú, todos los jugadores en autoplay (su parte de
+    notas acertadas sube sin tocar nada), la pista oculta y todavía oculta a los 20 segundos, el
+    final de la canción de vuelta a la lista, y el archivo de guardado sin cambios. **Todavía no visto
+    en una pantalla:** cómo se ve con la interfaz oculta.
+- **Estado en Discord.** Con [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity)
+  un homebrew aparece como "Homebrew". Ahora el port escribe qué es en
+  `sdmc:/config/switchrpc_presence` (su nombre, "In the menus", "Playing a song" o "Watching a song
+  in Theater Mode", el icono del port y su número de proceso para no confundirse con otro homebrew),
+  y lo borra al cerrarse. **Ese módulo necesita un cambio para leerlo**, que está en
+  `tools/discord/switch-discord-activity-homebrew-presence.patch`; funciona con hbmenu y con un
+  forwarder. AJUSTES > SISTEMA > Estado en Discord (`tbrb_discord`), icono `tbrb_discord_icon`.
+  - Comprobado: el archivo en PC, en los menús y en el Modo Teatro; el módulo con el cambio compila.
+    **Sin probar en consola:** que el módulo lo lea y Discord lo muestre.
+- **Menú de depuración rediseñado** (L + R + cruceta derecha, o Menos + Más + cruceta derecha):
+  pestañas de Performance (fps, la parte del escenario a velocidad completa, las velocidades de CPU,
+  GPU y memoria que informa el sistema, la memoria en uso; Status Monitor para ver los fps sin el
+  menú abierto), Graphics, Audio (con el estado y el nivel del micrófono), Controls, Game (DLC
+  encontrado, Discord), Diagnostics, Advanced (todos los demás ajustes del port) y All settings (la
+  lista completa de antes). L y R cambian de pestaña, B o + lo cierran. Las opciones del jugador
+  siguen en el menú AJUSTES del juego.
+  - Comprobado en PC: se abre, recorre todas las pestañas y se cierra. **Sin ver en consola.**
+- **Arreglos a partir de los logs de un jugador.**
+  - **Botones no leídos en una canción.** El port sabía que había una canción por la velocidad de
+    actualización del escenario, que es 0 los primeros segundos de una canción y en algunas
+    canciones. Entonces B volvía atrás como en los menús y los trastes no se preparaban: los logs
+    muestran 198 pulsaciones de B tomadas como "atrás" en una sesión. Ahora se guía por la propia
+    pantalla de canción del juego, desde que se abre hasta que se cierra. Comprobado en PC: en una
+    canción B es el traste naranja y los trastes son trastes desde el principio.
+  - **Ajustes de botones perdidos o mal puestos tras reiniciar.** "Save to config" de la lista de
+    ajustes reescribía `tbrb.toml` solo con los valores distintos de los de por defecto (el resto del
+    archivo y todas sus notas desaparecían), escribía los nombres sin escapar (una comilla y el
+    archivo no se podía leer, así que todo volvía a los valores por defecto) y podía quedar a medias.
+    Ahora un guardado cambia solo sus propias líneas y conserva todas las demás y sus notas, escapa
+    el texto y escribe primero un archivo temporal; un guardado a medias se recupera en el siguiente
+    arranque, y una línea que no se puede leer se salta (y queda en el log) en vez de perder todo el
+    archivo. El menú AJUSTES guarda igual. Comprobado en PC: un guardado no cambia nada cuando nada
+    cambió, un esquema propio sigue igual tras reiniciar, una línea rota se salta conservando el
+    resto, y un `tbrb.toml` perdido vuelve desde su archivo temporal.
+  - **La velocidad completa del escenario.** Se rendía para toda la sesión cuando los primeros
+    segundos de una escena (la carga) no cabían. Esos 25 segundos ya no cuentan, y lo vuelve a
+    intentar más tarde (a los 45 segundos, y luego hasta cada 3 minutos). Comprobado con las
+    simulaciones de `tools/checks/`.
+- **Rendimiento:** se conserva todo lo de la 1.0.0; el renderizador no cambia.
 
 ## Cambios en la 1.0.0
 
@@ -951,9 +1198,12 @@ canción: muestra los fps, cada cambio de la resolución 3D dinámica y la veloc
    primero el disco extraído, luego una ISO y luego Games on Demand. El port
    comprueba `default.xex` (SHA-256 a47cbafb...898b, título 454108B1, XEX 0.0.0.1) sea cual sea la
    forma, y rechaza cualquier otro.
-3. Abre el Homebrew Menu en modo title takeover: mantén R al abrir cualquier juego instalado.
+3. Contenido descargable (desde la 1.1.0), si lo tienes: los paquetes DLC de tu Xbox 360 (los
+   archivos de 42 caracteres de `Content/0000000000000000/454108B1/00000002/`, o toda esa carpeta
+   `454108B1`) en `sdmc:/switch/tbrb-nx/dlc/`.
+4. Abre el Homebrew Menu en modo title takeover: mantén R al abrir cualquier juego instalado.
    El modo applet (el Álbum) no tiene memoria suficiente.
-4. Abre "Pepperland (The Beatles: Rock Band)".
+5. Abre "Pepperland (The Beatles: Rock Band)".
 
 La primera vez que aparece un escenario, una cámara o un Dreamscape, sus shaders se compilan
 mientras se juega: el juego puede dar tirones y partes de la imagen pueden faltar unos segundos.
@@ -993,15 +1243,41 @@ para volver; mientras se toca una canción, B es el traste naranja. Usa la cruce
 también rasguean, y eso baja el cursor del menú. B en el menú de pausa vuelve a la canción, igual que
 + y RESUME; después de cualquiera de ellos, B vuelve a ser el traste naranja.
 
-Menús superpuestos, como en los otros ports de Xbox 360: mantén L + R (o Menos + Más) y pulsa la
-cruceta: arriba para los fps y el overlay de depuración, abajo para la consola, derecha para los
-ajustes, izquierda para los logros.
+## Controles (batería, desde la 1.1.0)
 
-Menú de ajustes (L + R + cruceta derecha): los ajustes del port están en TBRB:
-Controls (disposición, o tu propio botón para cada traste), Gameplay (rasgueo automático, stick de la
-palanca, instrumento, idioma, nombre del jugador), Picture (gamma, saturación, nitidez, filtrado de texturas) y Performance
-(modo de GPU a 460 MHz, antialiasing, resolución 3D, resolución 3D dinámica, límite de fps,
-precompilar shaders antes de empezar, escenario a la tasa completa de fotogramas). "Save to config" los guarda.
+AJUSTES > CONTROLES > Instrumento: Batería. Botones de batería:
+
+| Switch | Gatillos (por defecto) | Letras |
+| --- | --- | --- |
+| ZL | parche rojo | pedal |
+| L | parche amarillo | pedal |
+| R | parche azul | pedal |
+| ZR | parche verde | pedal |
+| A | parche verde | parche verde |
+| B | pedal | parche rojo |
+| X | parche azul | parche azul |
+| Y | parche amarillo | parche amarillo |
+| cruceta abajo | pedal | — |
+| Más | pausa | pausa |
+
+## Voz (desde la 1.1.0)
+
+AJUSTES > CONTROLES > Instrumento: Voz, con unos auriculares con micrófono en el conector de 3,5 mm
+(u otra entrada que ofrezca el sistema). El mando se mueve por los menús; se canta al micrófono.
+AJUSTES > CONTROLES > Micrófono lo desactiva. En la Switch los auriculares Bluetooth no se pueden
+usar como micrófono.
+
+Menús superpuestos, como en los otros ports de Xbox 360: mantén L + R (o Menos + Más) y pulsa la
+cruceta: arriba para los fps y el overlay de depuración, abajo para la consola, derecha para el menú
+de depuración del port, izquierda para los logros.
+
+Menú de depuración (L + R + cruceta derecha, desde la 1.1.0): pestañas Performance, Graphics, Audio,
+Controls, Game, Diagnostics, Advanced y All settings. Los ajustes del port están en TBRB dentro de All
+settings: Controls (disposición, o tu propio botón para cada traste), Gameplay (rasgueo automático,
+stick de la palanca, instrumento, idioma, nombre del jugador), Picture (gamma, saturación, nitidez,
+filtrado de texturas) y Performance (modo de GPU a 460 MHz, antialiasing, resolución 3D, resolución
+3D dinámica, límite de fps, precompilar shaders antes de empezar, escenario a la tasa completa de
+fotogramas). "Save to tbrb.toml" los guarda.
 
 Relojes: el port no los cambia (desde la 0.0.25; de la 0.0.12 a la 0.0.24 tenía un overclock
 automático). En modo portátil pide al sistema su propio modo de GPU a 460,8 MHz, uno que Nintendo

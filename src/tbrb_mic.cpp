@@ -240,6 +240,72 @@ Result ReleasedBuffers(InBuffer** out, u32 max, u32& count) {
                             .buffers = {{out, max * sizeof(InBuffer*)}}, );
 }
 
+// One input opened and capturing; false when it doesn't open, or opens but gives no audio within
+// 2 seconds (an input that needs another way to be fed), so the next one can be tried.
+constexpr int kBuffers = 4;
+
+struct Capture {
+  InBuffer buffers[kBuffers] = {};
+  u32 channels = 0;
+  std::string name;
+};
+
+bool StartInput(const std::string& want, Capture& cap) {
+  std::string opened;
+  u32 rate = 0, channels = 0, format = 0;
+  Result rc = OpenInput(want, opened, rate, channels, format);
+  REXLOG_INFO("mic: open '{}': {:#x} (got '{}', {} Hz, {} channels, format {})", want, rc, opened,
+              rate, channels, format);
+  if (R_FAILED(rc)) return false;
+  if (format != PcmFormat_Int16 || rate != u32(kRate) || channels < 1 || channels > 2) {
+    serviceClose(&g_audin);  // a format this code doesn't convert
+    return false;
+  }
+  Handle event = INVALID_HANDLE;
+  rc = serviceDispatch(&g_audin, 4, .out_handle_attrs = {SfOutHandleAttr_HipcCopy},
+                       .out_handles = &event, );
+  if (R_FAILED(rc)) {
+    REXLOG_WARN("mic: '{}': no buffer event ({:#x})", opened, rc);
+    serviceClose(&g_audin);
+    return false;
+  }
+  eventLoadRemote(&g_buffer_event, event, true);
+  // Buffers of 1024 frames (21 ms each): the smallest the service takes (0x1000 bytes).
+  const size_t bytes = 1024 * channels * sizeof(int16_t);
+  const size_t size = (bytes + 0xFFF) & ~size_t(0xFFF);
+  for (InBuffer& b : cap.buffers) {
+    b = {};
+    b.buffer = memalign(0x1000, size);
+    b.buffer_size = size;
+    b.data_size = bytes;
+    std::memset(b.buffer, 0, size);
+  }
+  cap.channels = channels;
+  cap.name = opened.empty() ? (want.empty() ? "default input" : want) : opened;
+  rc = serviceDispatch(&g_audin, 1);  // Start
+  for (InBuffer& b : cap.buffers) {
+    if (R_SUCCEEDED(rc)) rc = AppendBuffer(&b);
+  }
+  bool flowing = false;
+  if (R_SUCCEEDED(rc) && R_SUCCEEDED(eventWait(&g_buffer_event, 2'000'000'000ULL))) {
+    InBuffer* released[kBuffers] = {};
+    u32 count = 0;
+    flowing = R_SUCCEEDED(ReleasedBuffers(released, kBuffers, count)) && count > 0;
+    for (u32 i = 0; i < count && i < u32(kBuffers); ++i) {
+      if (released[i]) AppendBuffer(released[i]);
+    }
+  }
+  if (!flowing) {
+    REXLOG_WARN("mic: '{}' gave no audio ({:#x}): trying the next input", cap.name, rc);
+    serviceDispatch(&g_audin, 2);  // Stop
+    eventClose(&g_buffer_event);
+    serviceClose(&g_audin);
+    for (InBuffer& b : cap.buffers) free(b.buffer);
+    return false;
+  }
+  return true;
+}
+
 void CaptureSwitch() {
   Result rc = smGetService(&g_audin_srv, "audin:u");
   if (R_FAILED(rc)) {
@@ -266,55 +332,21 @@ void CaptureSwitch() {
     if (n == "BuiltInHeadset") order.push_back(n);
   }
   order.push_back("");
-  std::string opened;
-  u32 rate = 0, channels = 0, format = 0;
+  Capture cap;
   bool open = false;
   for (const std::string& n : order) {
-    rc = OpenInput(n, opened, rate, channels, format);
-    REXLOG_INFO("mic: open '{}': {:#x} (got '{}', {} Hz, {} channels, format {})", n, rc, opened,
-                rate, channels, format);
-    if (R_SUCCEEDED(rc)) {
-      if (format == PcmFormat_Int16 && rate == u32(kRate) && channels >= 1 && channels <= 2) {
-        open = true;
-        break;
-      }
-      serviceClose(&g_audin);  // a format this code doesn't convert
-    }
+    if ((open = StartInput(n, cap))) break;
   }
   if (!open) {
     SetStatus("no usable audio input");
     serviceClose(&g_audin_srv);
     return;
   }
-  Handle event = INVALID_HANDLE;
-  rc = serviceDispatch(&g_audin, 4, .out_handle_attrs = {SfOutHandleAttr_HipcCopy},
-                       .out_handles = &event, );
-  if (R_FAILED(rc)) {
-    SetStatus(fmt::format("audio input event failed ({:#x})", rc));
-    serviceClose(&g_audin);
-    serviceClose(&g_audin_srv);
-    return;
-  }
-  eventLoadRemote(&g_buffer_event, event, true);
-
-  // Four buffers of 1024 frames (21 ms each): the smallest the service takes (0x1000 bytes).
-  constexpr int kBuffers = 4;
-  const size_t bytes = 0x1000 * channels / 2 * 2;  // 1024 frames of 16-bit samples
-  const size_t size = (bytes + 0xFFF) & ~size_t(0xFFF);
-  InBuffer buffers[kBuffers] = {};
-  for (InBuffer& b : buffers) {
-    b.buffer = memalign(0x1000, size);
-    b.buffer_size = size;
-    b.data_size = 1024 * channels * sizeof(int16_t);
-    std::memset(b.buffer, 0, size);
-  }
-  serviceDispatch(&g_audin, 1);  // Start
-  for (InBuffer& b : buffers) AppendBuffer(&b);
   {
     std::lock_guard<std::mutex> lock(g_state_mutex);
-    g_device = opened.empty() ? "default input" : opened;
+    g_device = cap.name;
   }
-  SetStatus(fmt::format("capturing from '{}'", opened));
+  SetStatus(fmt::format("capturing from '{}'", cap.name));
   g_capture_running = true;
   while (g_capture_running) {
     if (R_FAILED(eventWait(&g_buffer_event, 100'000'000ULL))) continue;
@@ -324,8 +356,8 @@ void CaptureSwitch() {
     for (u32 i = 0; i < count && i < u32(kBuffers); ++i) {
       InBuffer* b = released[i];
       if (!b) continue;
-      const size_t frames = b->data_size / (channels * sizeof(int16_t));
-      Deliver(static_cast<const int16_t*>(b->buffer), frames, int(channels));
+      const size_t frames = b->data_size / (cap.channels * sizeof(int16_t));
+      Deliver(static_cast<const int16_t*>(b->buffer), frames, int(cap.channels));
       AppendBuffer(b);
     }
   }
@@ -333,7 +365,7 @@ void CaptureSwitch() {
   eventClose(&g_buffer_event);
   serviceClose(&g_audin);
   serviceClose(&g_audin_srv);
-  for (InBuffer& b : buffers) free(b.buffer);
+  for (InBuffer& b : cap.buffers) free(b.buffer);
 }
 #endif
 

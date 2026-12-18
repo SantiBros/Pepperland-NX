@@ -1,0 +1,230 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index adb75f1..6476a50 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,10 @@
+ # Changelog
+ 
++## [Unreleased]
++
++### Added
++- **A homebrew can say what it is** ([homebrew presence](docs/homebrew-presence.md)). While it runs it keeps `sdmc:/config/switchrpc_presence` with its process id, name, second line and picture; the module then shows that instead of *Homebrew* (Homebrew Menu) or the name of the forwarder or game it runs as. The file is only used while that exact process runs, so one left behind never labels anything else. First used by Pepperland NX (The Beatles: Rock Band).
++
+ ## [1.1.10] - 2026-11-23
+ 
+ ### Fixed
+diff --git a/README.md b/README.md
+index 0379cc0..7b235e0 100644
+--- a/README.md
++++ b/README.md
+@@ -12,7 +12,7 @@ Based on [llsc12/SwitchRPC](https://github.com/llsc12/SwitchRPC). See [what's di
+ - **Icon:**
+   - official icon from the eShop (or tinfoil);
+   - forwarders and installed homebrew get their **own** icon, uploaded once;
+-  - `.nro` from the Homebrew Menu shows as *Homebrew*.
++  - `.nro` from the Homebrew Menu shows as *Homebrew*, unless it says what it is: a homebrew can give its own name, second line and picture ([homebrew presence](docs/homebrew-presence.md)), from the Homebrew Menu or from a forwarder.
+ - **Elapsed time** starts right away, even when the console clock is wrong.
+ - **Paused when the game isn't in front.** HOME Menu, eShop, user page, sleep mode → `Paused · HOME Menu · 1:23:45`, and the timer stops.
+ - **No game open:** shows `HOME Menu`, `Nintendo eShop`, `Album`… (optional).
+diff --git a/docs/homebrew-presence.md b/docs/homebrew-presence.md
+new file mode 100644
+index 0000000..60ac6d5
+--- /dev/null
++++ b/docs/homebrew-presence.md
+@@ -0,0 +1,28 @@
++# Homebrew presence: a homebrew says what it is
++
++The module can tell a game from the HOME Menu, but not *which* homebrew runs: an `.nro` from the Homebrew Menu shows as **Homebrew**, and an `.nro` started as a title (a forwarder, or the Homebrew Menu opened over a game with R held) shows as that title. A homebrew can fix that itself by keeping one small file on the SD card while it runs:
++
++```
++sdmc:/config/switchrpc_presence
++```
++
++```ini
++# Switch Discord Activity: what this homebrew is
++version=1
++pid=126
++name=The Beatles: Rock Band
++state=on Nintendo Switch · Pepperland NX
++icon=https://santibros.github.io/Pepperland-NX/icons/sunburst.jpg
++```
++
++| key | |
++|---|---|
++| `version` | `1` |
++| `pid` | the homebrew's own process id, in decimal (`svcGetProcessId(&pid, CUR_PROCESS_HANDLE)`). The module only uses the file while that process is the one running: as the album applet (Homebrew Menu) or as the application (forwarder, R held over a game). A file left behind by a crash never labels anything else |
++| `name` | the name Discord shows, up to 128 bytes of UTF-8 |
++| `state` | optional: the second line, up to 128 bytes (default `on Nintendo Switch`). The module's own extras (`· Docked`, total playtime) are added after it, as for games |
++| `icon` | optional: an `https://` link to a square picture (PNG or JPEG). Without it, no picture |
++
++Lines starting with `#` and unknown keys are ignored. Write the file again whenever the second line changes (the module looks every couple of seconds) and delete it when the homebrew closes.
++
++Everything else stays as it is for any title: the elapsed time, *Paused · HOME Menu*, sleep mode, and every setting in the menu (with **Game name** off the name and picture are hidden as for a game; with **Game icon** off, no picture). There is no eShop button for a homebrew.
+diff --git a/sysmodule/source/main.cpp b/sysmodule/source/main.cpp
+index 25253cb..7c07cb7 100644
+--- a/sysmodule/source/main.cpp
++++ b/sysmodule/source/main.cpp
+@@ -172,9 +172,15 @@ struct Want {
+     Screen screen = Screen_Game;
+     bool docked = false;      // only tracked when "Docked / Handheld" is on
+     char name[513] = {0};
++    // a homebrew that said what it is (sdmc:/config/switchrpc_presence): its own
++    // second line and icon instead of the defaults
++    bool hb = false;
++    char hbState[129] = {0};
++    char hbIcon[257] = {0};
+ 
+     bool operator==(const Want& o) const {
+-        return mode == o.mode && tid == o.tid && screen == o.screen && docked == o.docked && !strcmp(name, o.name);
++        return mode == o.mode && tid == o.tid && screen == o.screen && docked == o.docked && !strcmp(name, o.name) &&
++               hb == o.hb && !strcmp(hbState, o.hbState) && !strcmp(hbIcon, o.hbIcon);
+     }
+     bool operator!=(const Want& o) const { return !(*this == o); }
+ };
+@@ -319,6 +325,11 @@ int main(int argc, char* argv[])
+         ActivityOpts opts;
+         opts.homebrewTag = cfg.homebrewTag;
+         opts.eshopButton = cfg.eshopButton;
++        if (w.hb) {
++            // the homebrew's own icon (or none), never an eShop button
++            opts.icon = w.hbIcon;
++            opts.eshopButton = false;
++        }
+         if (!cfg.icon)
+             opts.icon = "";
+         // "Game name" off: say *that* you play, not *what* (no icon / button either)
+@@ -342,6 +353,9 @@ int main(int argc, char* argv[])
+             if (anon) {
+                 state = "Playing a game" + extra;
+                 opts.state = state.c_str();
++            } else if (w.hb) {
++                state = std::string(w.hbState[0] ? w.hbState : "on Nintendo Switch") + extra;
++                opts.state = state.c_str();
+             } else {
+                 opts.extra = extra;
+             }
+@@ -474,12 +488,20 @@ int main(int argc, char* argv[])
+             Want w;
+             AppInfo info = {0};
+             AlbumState album = getAlbumState();
++            HomebrewPresence hp;
+             if (album == Album_Homebrew) {
+                 // hbmenu / .nro in the foreground (album applet) - hbloader
+-                // doesn't tell us which .nro, so it's just "Homebrew"
++                // doesn't tell us which .nro, so it's just "Homebrew", unless
++                // the .nro said what it is
+                 w.mode = Want_Play;
+                 w.tid = HOMEBREW_TID;
+                 strcpy(w.name, "Homebrew");
++                if (readHomebrewPresence(albumProcessId(), &hp)) {
++                    w.hb = true;
++                    snprintf(w.name, sizeof(w.name), "%s", hp.name);
++                    snprintf(w.hbState, sizeof(w.hbState), "%s", hp.state);
++                    snprintf(w.hbIcon, sizeof(w.hbIcon), "%s", hp.icon);
++                }
+             } else if (R_SUCCEEDED(get_app_tid(&info)) && info.tid != 0) {
+                 // a game is open - in front, or suspended behind HOME / eShop / ...
+                 if (info.tid != appNameTid) {
+@@ -494,6 +516,14 @@ int main(int argc, char* argv[])
+                 w.tid = info.tid;
+                 w.screen = sc;
+                 memcpy(w.name, appName, sizeof(w.name));
++                // a homebrew running as this title (a forwarder, or hbmenu over a
++                // game with R held) that said what it is
++                if (readHomebrewPresence(info.pid, &hp)) {
++                    w.hb = true;
++                    snprintf(w.name, sizeof(w.name), "%s", hp.name);
++                    snprintf(w.hbState, sizeof(w.hbState), "%s", hp.state);
++                    snprintf(w.hbIcon, sizeof(w.hbIcon), "%s", hp.icon);
++                }
+                 // only one game runs at a time: forget banked time of closed ones
+                 for (auto it = bank.begin(); it != bank.end();)
+                     it = it->first != info.tid ? bank.erase(it) : std::next(it);
+@@ -587,8 +617,10 @@ int main(int argc, char* argv[])
+                 sleepW.mode = Want_Paused;
+                 sleepW.tid = gameTid;
+                 sleepW.screen = Screen_Sleep;
+-                memcpy(sleepW.name, appName, sizeof(sleepW.name));
+-                if (gameTid == HOMEBREW_TID) strcpy(sleepW.name, "Homebrew");
++                if (!cur.hb) {
++                    memcpy(sleepW.name, appName, sizeof(sleepW.name));
++                    if (gameTid == HOMEBREW_TID) strcpy(sleepW.name, "Homebrew");
++                }
+                 post(sleepW, false);
+                 if (!postOk)
+                     discordDeleteHeadlessSession();
+diff --git a/sysmodule/source/utilities.cpp b/sysmodule/source/utilities.cpp
+index 2e06c6c..2d941c6 100644
+--- a/sysmodule/source/utilities.cpp
++++ b/sysmodule/source/utilities.cpp
+@@ -718,6 +718,43 @@ AlbumState getAlbumState() {
+     return st;
+ }
+ 
++u64 albumProcessId() {
++    u64 pid = 0;
++    return R_SUCCEEDED(pmdmntGetProcessId(&pid, HOMEBREW_TID)) ? pid : 0;
++}
++
++#define PRESENCE_PATH "sdmc:/config/switchrpc_presence"
++
++// key=value lines; text after the value's end of line ignored. The file is small (a few hundred
++// bytes) and read at most once per poll, only while a homebrew or a game runs.
++bool readHomebrewPresence(u64 pid, HomebrewPresence* out) {
++    if (!pid) return false;
++    FILE* f = fopen(PRESENCE_PATH, "r");
++    if (!f) return false;
++    HomebrewPresence p = {};
++    u64 filePid = 0;
++    int version = 0;
++    char line[320];
++    while (fgets(line, sizeof(line), f)) {
++        line[strcspn(line, "\r\n")] = '\0';
++        char* eq = strchr(line, '=');
++        if (line[0] == '#' || !eq) continue;
++        *eq = '\0';
++        const char* key = line;
++        const char* value = eq + 1;
++        if (!strcmp(key, "version")) version = atoi(value);
++        else if (!strcmp(key, "pid")) filePid = strtoull(value, NULL, 10);
++        else if (!strcmp(key, "name")) snprintf(p.name, sizeof(p.name), "%s", value);
++        else if (!strcmp(key, "state")) snprintf(p.state, sizeof(p.state), "%s", value);
++        else if (!strcmp(key, "icon") && !strncmp(value, "https://", 8))
++            snprintf(p.icon, sizeof(p.icon), "%s", value);
++    }
++    fclose(f);
++    if (version != 1 || filePid != pid || !p.name[0]) return false;
++    *out = p;
++    return true;
++}
++
+ bool isHomebrewRunning() {
+     return getAlbumState() == Album_Homebrew;
+ }
+diff --git a/sysmodule/source/utilities.hpp b/sysmodule/source/utilities.hpp
+index b3758a9..17f7074 100644
+--- a/sysmodule/source/utilities.hpp
++++ b/sysmodule/source/utilities.hpp
+@@ -95,6 +95,22 @@ extern bool g_ldrReady;
+  */
+ AlbumState getAlbumState();
+ 
++/**
++ * A homebrew that says what it is: while it runs it keeps sdmc:/config/switchrpc_presence
++ * (see docs/homebrew-presence.md) with its own process id, so Discord shows its name instead
++ * of "Homebrew" or the name of the title it runs as. Only taken when the file's pid is `pid`,
++ * so a file left behind by a crash never labels anything else.
++ */
++struct HomebrewPresence {
++    char name[129];
++    char state[129];
++    char icon[257];
++};
++bool readHomebrewPresence(u64 pid, HomebrewPresence* out);
++
++/** The process id of the album applet's process (hbmenu / an .nro), 0 if none. */
++u64 albumProcessId();
++
+ /**
+  * True while hbmenu / a .nro is running from the album applet.
+  */

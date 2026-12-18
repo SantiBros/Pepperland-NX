@@ -3,6 +3,52 @@
 The full notes of the recent versions, with what was measured and what was not, are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
+## 1.1.0
+
+- Downloadable content: the songs bought for the game on the Xbox 360. Copy each DLC package (the
+  42-character file from the Xbox's Content/0000000000000000/454108B1/00000002/, or the whole 454108B1
+  folder) into switch/tbrb-nx/dlc/. The packages are read where they are, never extracted or changed,
+  and their songs are in the game's song list as on the Xbox 360. SETTINGS > SYSTEM > Downloadable
+  Content (tbrb_dlc); another folder with tbrb_dlc_folder.
+- Switch buttons in the game's prompts: the help bar and the game's other button pictures show the
+  Switch buttons of your controls (B, A, +, -, the shoulder buttons and sticks), drawn in the game's own
+  glossy, coloured style, instead of the Xbox 360 buttons and the guitar's fret colours. They follow
+  the layout chosen when the game starts (tbrb_switch_prompts).
+- Drums on buttons, as the PS3 game's controller mods play them: "Triggers" (ZL red, L yellow, R blue,
+  ZR green, B or D-pad down the kick pedal; A, Y and X also green, yellow and blue) or "Letters" (the
+  Switch letters as the Xbox ones, any shoulder button the kick). SETTINGS > CONTROLS > Instrument:
+  Drums, and Drums Layout (tbrb_drum_controls).
+- Microphone for vocals: the Switch's audio input is the game's USB microphone: a headset with a
+  microphone on the 3.5 mm jack, or another input the system offers to applications. SETTINGS >
+  CONTROLS > Instrument: Vocals, and Microphone (Headset/USB or Off; tbrb_mic). The game's Mic Gain
+  option works on it. Bluetooth headsets (AirPods and the like) can't be used: the Switch's Bluetooth
+  carries no microphone audio.
+- Theater Mode, in Quickplay: watch a song's performance and hear its music with nobody playing. The
+  band, the stage and its effects play as in Quickplay while every part plays itself, with the note
+  track, score and crowd meter hidden. Pause and leave as in any song; at its end it goes back to the
+  song list, without results, and nothing is recorded as played.
+- Discord status with Switch Discord Activity: Discord shows "The Beatles: Rock Band" and whether you
+  are in the menus, playing a song or watching one in Theater Mode, instead of "Homebrew", with the
+  port's icon. It needs a version of that module that reads homebrew status files (the change is in
+  docs/INSTALL.md). SETTINGS > SYSTEM > Discord Status (tbrb_discord, tbrb_discord_icon).
+- Debug menu redesigned (L + R + D-pad right, or F4): tabs for Performance (the frame rate, the
+  venue's full-rate share, the clocks and memory; FPS in Status Monitor), Graphics, Audio (with the
+  microphone's state), Controls, Game (DLC found, Discord), Diagnostics, Advanced and All settings.
+  Every option it had is still there.
+- Fixes from a player's logs:
+  - Buttons not read during a song: the port knew a song was on from the stage's frame rate, which is
+    0 for the first seconds of a song and in some songs; there it treated B as "back" and the fret
+    buttons as in menus. It now goes by the game's own song screen, from the moment it opens.
+  - Button settings lost or wrong after a restart: saving from the settings list rewrote tbrb.toml with
+    only the changed values, wrote names unescaped (one quote made the file unreadable) and could be
+    cut short. Saves now change only their own lines, keep every comment, escape text and are written
+    to a temporary file first; a save cut short is taken back at the next start, and a broken line is
+    skipped instead of losing the whole file.
+  - The stage's full-rate rule no longer counts the first 25 seconds of a scene (loading) against it,
+    and tries the full rate again later instead of giving up for the session.
+- Build: the toolchain (devkitA64, libnx, zlib, Mesa NVK) can be built from source on a plain Linux
+  machine (docs/BUILDING.md).
+
 ## 1.0.0
 
 The first public release, as **Pepperland NX** (github.com/SantiBros/Pepperland-NX): The Beatles: Rock Band for
