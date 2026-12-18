@@ -75,6 +75,17 @@ REXCVAR_DEFINE_BOOL(tbrb_offline_menus, true, "TBRB/Gameplay",
                     "disc")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
+// Theater Mode's sounds (SETTINGS > SOUND): the main menu's THEATER MODE picks the theater's mode
+// with or without them (tbrb_menu_patch.cpp, TheaterModes).
+REXCVAR_DEFINE_BOOL(tbrb_theater_sfx, false, "TBRB/Audio",
+                    "Theater Mode sound effects|Theater Mode plays the gameplay sounds as Quickplay "
+                    "does: Overdrive (Beatlemania), streaks, the track's and the song's end sounds. "
+                    "Off: none of them. Applies when THEATER MODE is chosen in the main menu");
+REXCVAR_DEFINE_BOOL(tbrb_theater_crowd, false, "TBRB/Audio",
+                    "Theater Mode crowd sounds|Theater Mode plays the venue's crowd as Quickplay "
+                    "does: its noise, its cheers and its reactions. Off: no crowd. Applies when "
+                    "THEATER MODE is chosen in the main menu");
+
 REXCVAR_DEFINE_UINT32(tbrb_volume, 100, "TBRB/Audio",
                       "Volume|The game's own volume, apart from the console's: 100 is the game's "
                       "full level (its loudest songs already reach the top, so it does not go "
@@ -102,6 +113,9 @@ REXCVAR_DEFINE_BOOL(tbrb_switch_prompts, true, "TBRB/Controls",
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DECLARE(std::string, tbrb_drum_controls);
 REXCVAR_DECLARE(bool, tbrb_discord);
+REXCVAR_DECLARE(std::string, tbrb_discord_icon);
+REXCVAR_DECLARE(double, tbrb_display_saturation);
+REXCVAR_DECLARE(double, tbrb_display_sharpness);
 REXCVAR_DECLARE(std::string, tbrb_mic);
 REXCVAR_DECLARE(bool, tbrb_dlc);
 REXCVAR_DECLARE(std::string, tbrb_cpu_cores);
@@ -342,28 +356,83 @@ int UpdateCheckSelect(size_t choice) {
   return 0;
 }
 
-int RumbleCurrent() { return REXCVAR_GET(tbrb_rumble) ? 0 : 1; }
-
-int RumbleSelect(size_t choice) {
-  REXCVAR_SET(tbrb_rumble, choice == 0);
-  SaveSettings({{"tbrb_rumble", choice == 0 ? "true" : "false"}});
-  TbrbRumbleSample();  // nothing when off
-  return kNow;
-}
-
+// Vibration: Off, or on at a strength (tbrb_rumble and tbrb_rumble_strength in one list).
 const uint32_t kStrengths[] = {20, 40, 60, 80, 100};
 
-int StrengthCurrent() {
+int RumbleCurrent() {
+  if (!REXCVAR_GET(tbrb_rumble)) return 0;
   for (int k = 0; k < 5; ++k) {
-    if (REXCVAR_GET(tbrb_rumble_strength) == kStrengths[k]) return k;
+    if (REXCVAR_GET(tbrb_rumble_strength) == kStrengths[k]) return k + 1;
   }
   return -1;
 }
 
-int StrengthSelect(size_t choice) {
-  REXCVAR_SET(tbrb_rumble_strength, kStrengths[choice]);
-  SaveSettings({{"tbrb_rumble_strength", std::to_string(kStrengths[choice])}});
-  TbrbRumbleSample();  // a tick at the new strength
+int RumbleSelect(size_t choice) {
+  const bool on = choice > 0;
+  REXCVAR_SET(tbrb_rumble, on);
+  std::vector<std::pair<std::string, std::string>> values = {{"tbrb_rumble", on ? "true" : "false"}};
+  if (on) {
+    REXCVAR_SET(tbrb_rumble_strength, kStrengths[choice - 1]);
+    values.push_back({"tbrb_rumble_strength", std::to_string(kStrengths[choice - 1])});
+  }
+  SaveSettings(values);
+  TbrbRumbleSample();  // a tick at the new strength; nothing when off
+  return kNow;
+}
+
+// Picture (1.1.0): colour saturation and sharpening of the final picture, read every frame.
+const double kSaturations[] = {1.0, 1.15, 1.3};
+
+int SaturationCurrent() {
+  for (int k = 0; k < 3; ++k) {
+    if (Near(REXCVAR_GET(tbrb_display_saturation), kSaturations[k])) return k;
+  }
+  return -1;
+}
+
+int SaturationSelect(size_t choice) {
+  REXCVAR_SET(tbrb_display_saturation, kSaturations[choice]);
+  SaveSettings({{"tbrb_display_saturation", TomlDouble(kSaturations[choice])}});
+  return kNow;
+}
+
+const double kSharpness[] = {0.0, 0.2, 0.4, 0.6};
+
+int SharpnessCurrent() {
+  for (int k = 0; k < 4; ++k) {
+    if (Near(REXCVAR_GET(tbrb_display_sharpness), kSharpness[k])) return k;
+  }
+  return -1;
+}
+
+int SharpnessSelect(size_t choice) {
+  REXCVAR_SET(tbrb_display_sharpness, kSharpness[choice]);
+  SaveSettings({{"tbrb_display_sharpness", TomlDouble(kSharpness[choice])}});
+  return kNow;
+}
+
+// The game's button prompts: Switch buttons or the Xbox 360 ones (drawn when the game loads them).
+int PromptsCurrent() { return REXCVAR_GET(tbrb_switch_prompts) ? 0 : 1; }
+
+int PromptsSelect(size_t choice) {
+  REXCVAR_SET(tbrb_switch_prompts, choice == 0);
+  SaveSettings({{"tbrb_switch_prompts", choice == 0 ? "true" : "false"}});
+  return kNextStart;
+}
+
+const char* const kWhammy[] = {"right stick", "left stick", "off"};
+
+int WhammyCurrent() {
+  const std::string v = REXCVAR_GET(tbrb_whammy);
+  for (int k = 0; k < 3; ++k) {
+    if (v == kWhammy[k]) return k;
+  }
+  return -1;
+}
+
+int WhammySelect(size_t choice) {
+  REXCVAR_SET(tbrb_whammy, std::string(kWhammy[choice]));
+  SaveSettings({{"tbrb_whammy", TomlString(kWhammy[choice])}});
   return kNow;
 }
 
@@ -505,12 +574,45 @@ int DiscordSelect(size_t choice) {
   return kNow;  // tbrb_discord.cpp writes or removes its file within 2 s
 }
 
+const char* const kDiscordIcons[] = {"sunburst", "flower", "none"};
+
+int DiscordIconCurrent() {
+  const std::string v = REXCVAR_GET(tbrb_discord_icon);
+  for (int k = 0; k < 3; ++k) {
+    if (v == kDiscordIcons[k]) return k;
+  }
+  return -1;
+}
+
+int DiscordIconSelect(size_t choice) {
+  REXCVAR_SET(tbrb_discord_icon, std::string(kDiscordIcons[choice]));
+  SaveSettings({{"tbrb_discord_icon", TomlString(kDiscordIcons[choice])}});
+  return kNow;  // tbrb_discord.cpp writes the file again within 2 s
+}
+
 int DlcCurrent() { return REXCVAR_GET(tbrb_dlc) ? 0 : 1; }
 
 int DlcSelect(size_t choice) {
   REXCVAR_SET(tbrb_dlc, choice == 0);
   SaveSettings({{"tbrb_dlc", choice == 0 ? "true" : "false"}});
   return kNextStart;  // the packages are handed to the game before it starts
+}
+
+// Theater Mode's gameplay sounds and crowd: read when THEATER MODE is chosen in the main menu.
+int TheaterSfxCurrent() { return REXCVAR_GET(tbrb_theater_sfx) ? 0 : 1; }
+
+int TheaterSfxSelect(size_t choice) {
+  REXCVAR_SET(tbrb_theater_sfx, choice == 0);
+  SaveSettings({{"tbrb_theater_sfx", choice == 0 ? "true" : "false"}});
+  return kNow;
+}
+
+int TheaterCrowdCurrent() { return REXCVAR_GET(tbrb_theater_crowd) ? 0 : 1; }
+
+int TheaterCrowdSelect(size_t choice) {
+  REXCVAR_SET(tbrb_theater_crowd, choice == 0);
+  SaveSettings({{"tbrb_theater_crowd", choice == 0 ? "true" : "false"}});
+  return kNow;
 }
 
 // Three or four cores (tbrb_cores.cpp): the threads are placed when they start.
@@ -533,7 +635,6 @@ const Actions kActions[] = {
     {"tbrb_controls", ControlsCurrent, ControlsSelect, true},
     {"tbrb_strum", StrumCurrent, StrumSelect, true},
     {"tbrb_rumble", RumbleCurrent, RumbleSelect, true},
-    {"tbrb_rumble_strength", StrengthCurrent, StrengthSelect, true},
     {"tbrb_update_check", UpdateCheckCurrent, UpdateCheckSelect, true},
     {"tbrb_instrument", InstrumentCurrent, InstrumentSelect, true},
     {"tbrb_drum_layout", DrumLayoutCurrent, DrumLayoutSelect, true},
@@ -541,6 +642,13 @@ const Actions kActions[] = {
     {"tbrb_discord", DiscordCurrent, DiscordSelect, true},
     {"tbrb_dlc", DlcCurrent, DlcSelect, true},
     {"tbrb_cpu_cores", CoresCurrent, CoresSelect, true},
+    {"tbrb_saturation", SaturationCurrent, SaturationSelect, true},
+    {"tbrb_sharpness", SharpnessCurrent, SharpnessSelect, true},
+    {"tbrb_prompts", PromptsCurrent, PromptsSelect, true},
+    {"tbrb_whammy", WhammyCurrent, WhammySelect, true},
+    {"tbrb_discord_icon", DiscordIconCurrent, DiscordIconSelect, true},
+    {"tbrb_theater_sfx", TheaterSfxCurrent, TheaterSfxSelect, true},
+    {"tbrb_theater_crowd", TheaterCrowdCurrent, TheaterCrowdSelect, true},
 };
 
 // The menu table's setting and the port's actions for it, by token.

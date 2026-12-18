@@ -20,7 +20,8 @@ CONTROLS (the default "Triggers" layout; guitar and bass)
   ZL (or A) green, L (or Y) red, R yellow, ZR blue, B orange. Pressing a fret strums too (Auto Strum).
   D-pad up/down: strum and move in menus. X or Minus: Overdrive. Plus: pause.
   Right stick: whammy. In menus: A selects, B goes back.
-  Change any of it in the game: SETTINGS > CONTROLS (Layout, Button Mapping, Auto Strum, Vibration).
+  Change any of it in the game: SETTINGS > CONTROLS (Layout, Button Mapping, Auto Strum, Whammy Bar,
+  Vibration).
 
 DRUMS (SETTINGS > CONTROLS > Instrument: Drums)
   Triggers layout: ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down kick.
@@ -28,24 +29,27 @@ DRUMS (SETTINGS > CONTROLS > Instrument: Drums)
 
 VOCALS (SETTINGS > CONTROLS > Instrument: Vocals)
   Plug a headset with a microphone into the 3.5 mm jack. Bluetooth headsets (AirPods...) can't be used
-  as a microphone: the Switch's Bluetooth has no microphone audio. SETTINGS > CONTROLS > Microphone.
+  as a microphone: the Switch's Bluetooth has no microphone audio. SETTINGS > SOUND > Microphone.
 
 THEATER MODE
   In the main menu, under QUICKPLAY: watch a song with nobody playing, the track and HUD hidden.
-  Leave with +.
+  Only the song plays; SETTINGS > SOUND > Theater Sound Effects and Theater Crowd Sounds turn the
+  gameplay sounds and the crowd back on. Leave with +.
 
 SETTINGS
-  In the game's main menu, SETTINGS: frame rate, 3D resolution, brightness, volume, language, player
-  name, controls, instrument, microphone, DLC, Discord status and CPU cores. Every setting is also in
-  tbrb.toml, next to tbrb.nro, with notes on each.
-  The debug menu (live performance, threads, graphics, audio, controls, game, diagnostics, all
-  settings): L + R + D-pad right (or Minus + Plus + D-pad right). L/R tabs, D-pad rows and values,
-  A choose, Y save, B close. These menus are in the game's language.
+  In the game's main menu, SETTINGS: Frame Rate, 3D Resolution, Picture (brightness, color,
+  sharpness, button prompts), Sound (volume, microphone, Theater Mode's sounds and crowd), Language,
+  Controls (instrument, layout, button mapping, Auto Strum, whammy bar, drums layout, vibration) and
+  System (player name, updates, Discord, DLC, CPU cores). Every setting is also in tbrb.toml, next
+  to tbrb.nro, with notes on each. The debug menu, for testing and tuning (live performance,
+  threads, renderer, audio, diagnostics, advanced settings): L + R + D-pad right (or Minus + Plus +
+  D-pad right). L/R tabs, D-pad rows and values, A choose, Y save, B close. These menus follow the
+  language chosen in SETTINGS.
 
 HD RUMBLE
   A light tick when you hit a note, a duller double buzz for a wrong press. Joy-Con and Pro Controller
   only: a Switch Lite's own controls have no rumble motors. Turn it off or change its strength in
-  SETTINGS > CONTROLS.
+  SETTINGS > CONTROLS > Vibration.
 
 UPDATES
   When a newer version is out, the main menu asks whether to install it (or look in SETTINGS > SYSTEM >
@@ -94,7 +98,8 @@ CONTROLES (la disposición "Gatillos" por defecto; guitarra y bajo)
   ZL (o A) verde, L (o Y) rojo, R amarillo, ZR azul, B naranja. Pulsar un traste también rasguea (Rasgueo
   automático). Cruceta arriba/abajo: rasguear y moverse por los menús. X o Menos: Overdrive. Más: pausa.
   Stick derecho: palanca de trémolo. En los menús: A elige, B vuelve atrás.
-  Cámbialo en el juego: AJUSTES > CONTROLES (Botones, Asignar botones, Rasgueo automático, Vibración).
+  Cámbialo en el juego: AJUSTES > CONTROLES (Botones, Asignar botones, Rasgueo automático, Barra de
+  vibrato, Vibración).
 
 BATERÍA (AJUSTES > CONTROLES > Instrumento: Batería)
   Esquema Gatillos: ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o cruceta abajo pedal.
@@ -103,24 +108,27 @@ BATERÍA (AJUSTES > CONTROLES > Instrumento: Batería)
 VOZ (AJUSTES > CONTROLES > Instrumento: Voz)
   Conecta unos auriculares con micrófono al conector de 3,5 mm. Los auriculares Bluetooth (AirPods...)
   no se pueden usar como micrófono: el Bluetooth de la Switch no lleva audio de micrófono.
-  AJUSTES > CONTROLES > Micrófono.
+  AJUSTES > SONIDO > Micrófono.
 
 MODO CINE
   En el menú principal, debajo de JUEGO RÁPIDO: mira una canción sin que nadie toque, con la pista y
-  la interfaz ocultas. Se sale con +.
+  la interfaz ocultas. Solo suena la canción; AJUSTES > SONIDO > Efectos en Modo Cine y Público en
+  Modo Cine vuelven a activar los sonidos del juego y el público. Se sale con +.
 
 AJUSTES
-  En el menú principal del juego, AJUSTES: fotogramas, resolución 3D, brillo, volumen, idioma, nombre
-  del jugador, controles, instrumento, micrófono, DLC, estado en Discord y núcleos de CPU. Todos los
-  ajustes están también en tbrb.toml, junto a tbrb.nro, con notas.
-  El menú de depuración (rendimiento en vivo, hilos, gráficos, audio, controles, juego, diagnóstico,
-  todos los ajustes): L + R + cruceta derecha (o Menos + Más + cruceta derecha). L/R pestañas,
-  cruceta filas y valores, A elegir, Y guardar, B cerrar. Estos menús están en el idioma del juego.
+  En el menú principal del juego, AJUSTES: Fotogramas, Resolución 3D, Imagen (brillo, color,
+  nitidez, botones en pantalla), Sonido (volumen, micrófono, sonidos y público del Modo Cine),
+  Idioma, Controles (instrumento, botones, asignar botones, Rasgueo automático, barra de vibrato,
+  batería, vibración) y Sistema (nombre del jugador, actualizaciones, Discord, DLC, núcleos de CPU).
+  Todos los ajustes están también en tbrb.toml, junto a tbrb.nro, con notas. El menú de depuración,
+  para pruebas y ajuste fino (rendimiento en vivo, hilos, renderizador, audio, diagnóstico, ajustes
+  avanzados): L + R + cruceta derecha (o Menos + Más + cruceta derecha). L/R pestañas, cruceta filas
+  y valores, A elegir, Y guardar, B cerrar. Estos menús siguen el idioma elegido en AJUSTES.
 
 HD RUMBLE
   Un toque suave al acertar una nota y una vibración doble más sorda al fallar. Solo Joy-Con y Pro
   Controller: los controles propios de una Switch Lite no tienen motores de vibración. Apágala o
-  cambia su intensidad en AJUSTES > CONTROLES.
+  cambia su intensidad en AJUSTES > CONTROLES > Vibración.
 
 ACTUALIZACIONES
   Cuando hay una versión nueva, el menú principal pregunta si instalarla (o mira en AJUSTES > SISTEMA >

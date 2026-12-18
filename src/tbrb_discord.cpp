@@ -150,13 +150,34 @@ void Loop() {
 
 // For the debug menu: what the Discord status file says now.
 std::string TbrbDiscordState() {
-  if (!REXCVAR_GET(tbrb_discord)) return "Off: no status file for Switch Discord Activity.";
+  static const TbrbText kOff = {"Off: no status file for Switch Discord Activity.",
+                                "Non : pas de fichier d'état pour Switch Discord Activity.",
+                                "Aus: keine Statusdatei für Switch Discord Activity.",
+                                "No: sin archivo de estado para Switch Discord Activity.",
+                                "No: nessun file di stato per Switch Discord Activity."};
+  static const TbrbText kPc = {"PC test build: no status file (set TBRB_DISCORD_FILE to write one).",
+                               "Version de test PC : pas de fichier d'état (TBRB_DISCORD_FILE pour en écrire un).",
+                               "PC-Testversion: keine Statusdatei (TBRB_DISCORD_FILE setzen, um eine zu schreiben).",
+                               "Versión de prueba de PC: sin archivo de estado (TBRB_DISCORD_FILE para escribir uno).",
+                               "Versione di prova PC: nessun file di stato (TBRB_DISCORD_FILE per scriverne uno)."};
+  static const TbrbText kNotYet = {"Not written yet (%s).", "Pas encore écrit (%s).", "Noch nicht geschrieben (%s).",
+                                   "Aún sin escribir (%s).", "Non ancora scritto (%s)."};
+  static const TbrbText kShows = {"Switch Discord Activity shows \"%s\" - %s (%s; needs a module version that reads it).",
+                                  "Switch Discord Activity affiche « %s » - %s (%s ; il faut une version du module qui le lit).",
+                                  "Switch Discord Activity zeigt „%s“ - %s (%s; braucht eine Modulversion, die sie liest).",
+                                  "Switch Discord Activity muestra \"%s\" - %s (%s; necesita una versión del módulo que lo lea).",
+                                  "Switch Discord Activity mostra \"%s\" - %s (%s; serve una versione del modulo che lo legga)."};
+  if (!REXCVAR_GET(tbrb_discord)) return TbrbTr(kOff);
   const std::string path = PresencePath();
-  if (path.empty()) return "PC test build: no status file (set TBRB_DISCORD_FILE to write one).";
+  if (path.empty()) return TbrbTr(kPc);
+  char line[512];
   std::lock_guard<std::mutex> lock(g_mutex);
-  if (g_written.empty()) return "Not written yet (" + path + ").";
-  return "Switch Discord Activity shows \"" + std::string(kName) + "\" - " + StateLine() +
-         " (" + path + "; needs a module version that reads it).";
+  if (g_written.empty()) {
+    std::snprintf(line, sizeof(line), TbrbTr(kNotYet), path.c_str());
+    return line;
+  }
+  std::snprintf(line, sizeof(line), TbrbTr(kShows), kName, StateLine().c_str(), path.c_str());
+  return line;
 }
 
 void TbrbDiscordStart() {

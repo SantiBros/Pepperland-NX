@@ -18,20 +18,41 @@
 namespace tbrb::menu {
 
 const std::vector<Setting>& Settings() {
+  // Every list here (the root, a group, a setting's choices) shows in the game's main menu popup,
+  // which has 7 buttons: an eighth entry makes the game's own script reach for a button that isn't
+  // there and crash (1.1.0's first CONTROLS had 8). CheckSettingsTree refuses such a tree, and the
+  // menu check (tools/checks/menu_patch_check.cpp) fails on it.
   static const std::vector<Setting> settings = {
       {"tbrb_frame_rate", {"tbrb_fps_auto", "tbrb_fps_30", "tbrb_fps_60"}},
       {"tbrb_resolution",
        {"tbrb_res_dynamic", "tbrb_res_100", "tbrb_res_85", "tbrb_res_75", "tbrb_res_60"}},
-      {"tbrb_brightness", {"tbrb_bright_high", "tbrb_bright_normal", "tbrb_bright_low"}},
-      {"tbrb_volume",
-       {"tbrb_vol_100", "tbrb_vol_85", "tbrb_vol_70", "tbrb_vol_55", "tbrb_vol_40", "tbrb_vol_25",
-        "tbrb_vol_10"}},
+      {"tbrb_picture_menu",
+       {},
+       {
+           {"tbrb_brightness", {"tbrb_bright_high", "tbrb_bright_normal", "tbrb_bright_low"}},
+           {"tbrb_saturation", {"tbrb_sat_natural", "tbrb_sat_vivid", "tbrb_sat_strong"}},
+           {"tbrb_sharpness", {"tbrb_off", "tbrb_sharp_low", "tbrb_sharp_medium", "tbrb_sharp_high"}},
+           {"tbrb_prompts", {"tbrb_prompts_switch", "tbrb_prompts_xbox"}},
+       }},
+      {"tbrb_sound_menu",
+       {},
+       {
+           {"tbrb_volume",
+            {"tbrb_vol_100", "tbrb_vol_85", "tbrb_vol_70", "tbrb_vol_55", "tbrb_vol_40",
+             "tbrb_vol_25", "tbrb_vol_10"}},
+           {"tbrb_mic", {"tbrb_mic_auto", "tbrb_off"}},
+           // Theater Mode's gameplay sounds and crowd (off by default: the song only).
+           {"tbrb_theater_sfx", {"tbrb_on", "tbrb_off"}},
+           {"tbrb_theater_crowd", {"tbrb_on", "tbrb_off"}},
+       }},
       {"tbrb_language",
        {"tbrb_lang_auto", "tbrb_lang_english", "tbrb_lang_french", "tbrb_lang_german",
         "tbrb_lang_spanish", "tbrb_lang_italian"}},
       {"tbrb_controls_menu",
        {},
        {
+           {"tbrb_instrument",
+            {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
            {"tbrb_controls", {"tbrb_ctl_triggers", "tbrb_ctl_original", "tbrb_ctl_custom"}},
            {"tbrb_button_mapping",
             {},
@@ -44,14 +65,12 @@ const std::vector<Setting>& Settings() {
                 {"tbrb_map_overdrive", {}, {}, true},
             }},
            {"tbrb_strum", {"tbrb_on", "tbrb_off"}},
-           {"tbrb_rumble", {"tbrb_on", "tbrb_off"}},
-           {"tbrb_rumble_strength",
-            {"tbrb_rumble_20", "tbrb_rumble_40", "tbrb_rumble_60", "tbrb_rumble_80",
-             "tbrb_rumble_100"}},
-           {"tbrb_instrument",
-            {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
+           {"tbrb_whammy", {"tbrb_whammy_right", "tbrb_whammy_left", "tbrb_off"}},
            {"tbrb_drum_layout", {"tbrb_ctl_triggers", "tbrb_drum_face"}},
-           {"tbrb_mic", {"tbrb_mic_auto", "tbrb_off"}},
+           // Vibration on or off and its strength in one list (1.1.0 had two rows).
+           {"tbrb_rumble",
+            {"tbrb_off", "tbrb_rumble_20", "tbrb_rumble_40", "tbrb_rumble_60", "tbrb_rumble_80",
+             "tbrb_rumble_100"}},
        }},
       {"tbrb_system_menu",
        {},
@@ -60,11 +79,42 @@ const std::vector<Setting>& Settings() {
            {"tbrb_update", {}, {}, false, true},
            {"tbrb_update_check", {"tbrb_on", "tbrb_off"}},
            {"tbrb_discord", {"tbrb_on", "tbrb_off"}},
+           {"tbrb_discord_icon", {"tbrb_icon_sunburst", "tbrb_icon_flower", "tbrb_icon_none"}},
            {"tbrb_dlc", {"tbrb_on", "tbrb_off"}},
            {"tbrb_cpu_cores", {"tbrb_cores_4", "tbrb_cores_3"}},
        }},
   };
   return settings;
+}
+
+namespace {
+// The buttons of a main menu screen (main.milo and main_popup.milo): every list the menu shows has
+// at most this many entries.
+constexpr size_t kMainMenuButtons = 7;
+}  // namespace
+
+// The Settings tree fits the menu: every list at most kMainMenuButtons entries, and no deeper than
+// its screens go (SETTINGS is the second popup screen; a group's settings show their choices on the
+// fourth, the last, so a group inside a group may only hold buttons and actions).
+bool CheckSettingsTree(std::string* error) {
+  auto fail = [error](const std::string& what) {
+    *error = "settings: " + what;
+    return false;
+  };
+  const auto& root = Settings();
+  if (root.size() > kMainMenuButtons) return fail("SETTINGS has more than 7 entries");
+  for (const Setting& s : root) {
+    if (s.choices.size() > kMainMenuButtons) return fail(std::string(s.token) + " has more than 7 choices");
+    if (s.items.size() > kMainMenuButtons) return fail(std::string(s.token) + " has more than 7 entries");
+    for (const Setting& c : s.items) {
+      if (c.choices.size() > kMainMenuButtons) return fail(std::string(c.token) + " has more than 7 choices");
+      if (c.items.size() > kMainMenuButtons) return fail(std::string(c.token) + " has more than 7 entries");
+      for (const Setting& d : c.items) {
+        if (!d.button && !d.action) return fail(std::string(d.token) + " is too deep for the menu's screens");
+      }
+    }
+  }
+  return true;
 }
 
 namespace {
@@ -461,6 +511,10 @@ const Text kTexts[] = {
     {"tbrb_inst_vocals", "Vocals", "Chant", "Gesang", "Voz", "Voce"},
     {"tbrb_theater", "THEATER MODE", "MODE CINÉMA", "KINOMODUS", "MODO CINE", "MODALITÀ CINEMA"},
     {"tbrb_mic", "Microphone: %s", "Micro : %s", "Mikrofon: %s", "Micrófono: %s", "Microfono: %s"},
+    {"tbrb_theater_sfx", "Theater Sound Effects: %s", "Effets en mode cinéma : %s",
+     "Effekte im Kinomodus: %s", "Efectos en Modo Cine: %s", "Effetti (cinema): %s"},
+    {"tbrb_theater_crowd", "Theater Crowd Sounds: %s", "Public en mode cinéma : %s",
+     "Publikum im Kinomodus: %s", "Público en Modo Cine: %s", "Pubblico (cinema): %s"},
     {"tbrb_mic_auto", "Headset/USB", "Casque/USB", "Headset/USB", "Auriculares/USB", "Cuffie/USB"},
     {"tbrb_drum_layout", "Drums Layout: %s", "Touches batterie : %s", "Schlagzeug-Belegung: %s",
      "Botones de batería: %s", "Tasti batteria: %s"},
@@ -473,6 +527,32 @@ const Text kTexts[] = {
      "Core CPU: %s"},
     {"tbrb_cores_4", "4", "4", "4", "4", "4"},
     {"tbrb_cores_3", "3", "3", "3", "3", "3"},
+    {"tbrb_picture_menu", "Picture", "Image", "Bild", "Imagen", "Immagine"},
+    {"tbrb_sound_menu", "Sound", "Son", "Ton", "Sonido", "Audio"},
+    {"tbrb_saturation", "Color: %s", "Couleurs : %s", "Farben: %s", "Color: %s", "Colore: %s"},
+    {"tbrb_sat_natural", "Natural", "Naturelles", "Natürlich", "Natural", "Naturale"},
+    {"tbrb_sat_vivid", "Vivid", "Vives", "Kräftig", "Vivo", "Vivace"},
+    {"tbrb_sat_strong", "Very Vivid", "Très vives", "Sehr kräftig", "Muy vivo", "Molto vivace"},
+    {"tbrb_sharpness", "Sharpness: %s", "Netteté : %s", "Schärfe: %s", "Nitidez: %s",
+     "Nitidezza: %s"},
+    {"tbrb_sharp_low", "Low", "Faible", "Niedrig", "Baja", "Bassa"},
+    {"tbrb_sharp_medium", "Medium", "Moyenne", "Mittel", "Media", "Media"},
+    {"tbrb_sharp_high", "High", "Élevée", "Hoch", "Alta", "Alta"},
+    {"tbrb_prompts", "Button Prompts: %s", "Boutons affichés : %s", "Tastensymbole: %s",
+     "Botones en pantalla: %s", "Tasti a schermo: %s"},
+    {"tbrb_prompts_switch", "Switch", "Switch", "Switch", "Switch", "Switch"},
+    {"tbrb_prompts_xbox", "Xbox 360", "Xbox 360", "Xbox 360", "Xbox 360", "Xbox 360"},
+    {"tbrb_whammy", "Whammy Bar: %s", "Vibrato : %s", "Tremolo: %s", "Barra de vibrato: %s",
+     "Leva del tremolo: %s"},
+    {"tbrb_whammy_right", "Right Stick", "Stick droit", "Rechter Stick", "Stick derecho",
+     "Levetta destra"},
+    {"tbrb_whammy_left", "Left Stick", "Stick gauche", "Linker Stick", "Stick izquierdo",
+     "Levetta sinistra"},
+    {"tbrb_discord_icon", "Discord Picture: %s", "Image Discord : %s", "Discord-Bild: %s",
+     "Imagen de Discord: %s", "Immagine Discord: %s"},
+    {"tbrb_icon_sunburst", "Sunburst", "Sunburst", "Sunburst", "Sunburst", "Sunburst"},
+    {"tbrb_icon_flower", "Flower", "Flower", "Flower", "Flower", "Flower"},
+    {"tbrb_icon_none", "None", "Aucune", "Keines", "Ninguna", "Nessuna"},
     {"tbrb_update", "Updates: %s", "Mises à jour : %s", "Updates: %s", "Actualizaciones: %s",
      "Aggiornamenti: %s"},
     {"tbrb_update_check", "Automatic Updates: %s", "Mises à jour auto : %s",
@@ -643,6 +723,7 @@ bool Parse(std::string_view text, hx::Node* out, std::string* error) {
 }
 
 bool PatchMainMenu(hx::Node& root, std::string* error) {
+  if (!CheckSettingsTree(error)) return false;
   if (root.items.empty() || !root.items[0].Heads("proj9_menu")) {
     *error = "main_menu: no proj9_menu";
     return false;
@@ -904,9 +985,8 @@ bool SongScreens(hx::Node& root, std::string* error) {
 // and stops ({printf tbrb theater 1|0}) for its Discord status.
 
 // In the main menu itself, after QUICKPLAY, like the game's other modes. The menu has buttons for
-// seven entries (as many as the Settings list); with the online entries kept (offline_menus off)
-// the main menu already has seven, and then it goes in QUICKPLAY's list instead.
-constexpr size_t kMainMenuButtons = 7;
+// seven entries (kMainMenuButtons, as many as any Settings list); with the online entries kept
+// (offline_menus off) the main menu already has seven, and then it goes in QUICKPLAY's list instead.
 
 bool TheaterMainMenu(hx::Node& root, bool top, std::string* error) {
   if (root.items.empty() || !root.items[0].Heads("proj9_menu")) {
@@ -982,7 +1062,18 @@ bool TheaterMainScript(hx::Node& root, bool top, std::string* error) {
     copy.items[0] = hx::Node::Sym("tbrb_theater");
     hx::Node* mode = FindCommand(copy, "gamemode", "set_mode");
     if (!mode || mode->items.size() != 3 || !mode->items[2].IsSym("qp_coop_local")) break;
-    mode->items[2] = hx::Node::Sym("tbrb_theater");
+    // The theater's mode as SETTINGS > SOUND chooses it (TheaterModes): with or without the
+    // gameplay sounds and the crowd. {printf tbrb current SETTING} is the chosen entry, 0 = On.
+    hx::Node which;
+    if (!Parse("{if_else {'==' {printf tbrb current tbrb_theater_sfx} 0} "
+               "{if_else {'==' {printf tbrb current tbrb_theater_crowd} 0} tbrb_theater_with_both "
+               "tbrb_theater_with_fx} {if_else {'==' {printf tbrb current tbrb_theater_crowd} 0} "
+               "tbrb_theater_with_crowd tbrb_theater}}",
+               &which, error) ||
+        which.items.empty()) {
+      return false;
+    }
+    mode->items[2] = which.items[0];
     select_switch->items.push_back(std::move(copy));
     return TheaterReturnFocus(*panel, top, error);
   }
@@ -1005,8 +1096,29 @@ bool TheaterModes(hx::Node& root, std::string* error) {
       (play_star_sfx FALSE)
       (play_streak_sfx FALSE)
       (play_track_intro_sfx FALSE)
+      (allow_overdrive_phrases FALSE)
+      (enable_star_power FALSE)
+      (crowd_reacts FALSE)
+      (play_song_end_sound FALSE)
+      (tbrb_theater_sfx FALSE)
+      (tbrb_theater_crowd FALSE)
       (win_screen tbrb_theater_win_screen)))DTA",
              &mode, error)) {
+    return false;
+  }
+  // SETTINGS > SOUND > Theater Sound Effects and Theater Crowd Sounds: the same theater (in_mode
+  // tbrb_theater is true in each, as in_mode story is in story_local) with the gameplay sounds,
+  // the crowd or both as in Quickplay (the game's defaults).
+  hx::Node variants;
+  if (!Parse(R"DTA((tbrb_theater_with_fx (parent_mode tbrb_theater) (tbrb_theater_sfx TRUE)
+        (play_star_sfx TRUE) (play_streak_sfx TRUE) (play_track_intro_sfx TRUE)
+        (allow_overdrive_phrases TRUE) (enable_star_power TRUE) (play_song_end_sound TRUE))
+      (tbrb_theater_with_crowd (parent_mode tbrb_theater) (tbrb_theater_crowd TRUE) (crowd_reacts TRUE))
+      (tbrb_theater_with_both (parent_mode tbrb_theater) (tbrb_theater_sfx TRUE)
+        (tbrb_theater_crowd TRUE) (play_star_sfx TRUE) (play_streak_sfx TRUE)
+        (play_track_intro_sfx TRUE) (allow_overdrive_phrases TRUE) (enable_star_power TRUE)
+        (play_song_end_sound TRUE) (crowd_reacts TRUE)))DTA",
+             &variants, error)) {
     return false;
   }
   for (const hx::Node& n : root.items) {
@@ -1022,12 +1134,152 @@ bool TheaterModes(hx::Node& root, std::string* error) {
     return false;
   }
   root.items.push_back(mode.items[0]);
+  for (const hx::Node& v : variants.items) root.items.push_back(v);
+  return true;
+}
+
+// Theater Mode plays the song and its film only (1.1.0, after a console test): no gameplay sound.
+// The mode itself turns off Overdrive (no gold phrases to collect, as in practice mode), the crowd's
+// reactions to the playing (as in head-to-head) and the star, streak, track and song-end sounds;
+// the sounds the game's scripts play themselves for the players are skipped while it is on: the
+// Overdrive meter's "ready" cue, the miss sounds and the deploy and save cues (config/player.dta),
+// and the crowd's cheer when the song ends (world/crowd_audio.dta). The venue's crowd noise (its
+// intro, the loops that follow the band's playing and the venue's intro and outro) is turned off
+// for the song the way the game's own debug cheat does it (toggle_crowd_audio: the crowd audio's
+// `enabled`). Only the song's own audio plays.
+// SETTINGS > SOUND can keep either kind (TheaterModes): the gameplay sounds are skipped while the
+// theater's mode has tbrb_theater_sfx FALSE, the crowd while it has tbrb_theater_crowd FALSE.
+constexpr const char* kTheaterNoSfx =
+    "{'&&' {exists gamemode} {'&&' {gamemode in_mode tbrb_theater} "
+    "{'!' {gamemode get tbrb_theater_sfx}}}}";
+constexpr const char* kTheaterNoCrowd =
+    "{'&&' {exists gamemode} {'&&' {gamemode in_mode tbrb_theater} "
+    "{'!' {gamemode get tbrb_theater_crowd}}}}";
+
+// Every {HEAD SECOND ...} under `n` (SECOND empty: any; HEAD "$x": the variable) becomes
+// {unless CONDITION {HEAD ...}}.
+int WrapForTheater(hx::Node& n, std::string_view head, std::string_view second,
+                   const char* condition, std::string* error) {
+  int count = 0;
+  for (hx::Node& c : n.items) {
+    const bool head_ok =
+        !c.items.empty() && (head.size() > 1 && head[0] == '$'
+                                 ? (c.items[0].type == hx::kVar && c.items[0].s == head.substr(1))
+                                 : c.items[0].IsSym(head));
+    if (c.type == hx::kCommand && head_ok &&
+        (second.empty() || (c.items.size() > 1 && c.items[1].IsSym(second)))) {
+      hx::Node wrap;
+      if (!Parse(std::string("{unless ") + condition + "}", &wrap, error) || wrap.items.empty()) {
+        return -1;
+      }
+      hx::Node node = wrap.items[0];
+      node.items.push_back(c);
+      c = std::move(node);
+      ++count;
+    } else if (hx::IsArrayType(c.type)) {
+      const int inner = WrapForTheater(c, head, second, condition, error);
+      if (inner < 0) return -1;
+      count += inner;
+    }
+  }
+  return count;
+}
+
+// ui/track/band_power_meter.dta: (energy_ready ... {synth play $cue}).
+bool TheaterPowerMeter(hx::Node& root, std::string* error) {
+  int count = 0;
+  for (hx::Node& n : root.items) {
+    if (!hx::IsArrayType(n.type)) continue;
+    const int k = WrapForTheater(n, "synth", "play", kTheaterNoSfx, error);
+    if (k < 0) return false;
+    count += k;
+  }
+  if (count < 1) {
+    *error = "band_power_meter: no {synth play ...}";
+    return false;
+  }
+  return true;
+}
+
+// config/player.dta: the players' miss, deploy and save sounds.
+bool TheaterPlayer(hx::Node& root, std::string* error) {
+  hx::Node* handlers = nullptr;
+  for (hx::Node& n : root.items) {
+    if (n.type == hx::kArray && n.Heads("handlers")) handlers = &n;
+  }
+  if (!handlers) {
+    *error = "player: no handlers";
+    return false;
+  }
+  int count = 0;
+  for (const char* head : {"play_game_seq_player", "play_game_seq"}) {
+    const int k = WrapForTheater(*handlers, head, "", kTheaterNoSfx, error);
+    if (k < 0) return false;
+    count += k;
+  }
+  const int k = WrapForTheater(*handlers, "synth", "play", kTheaterNoSfx, error);
+  if (k < 0) return false;
+  count += k;
+  if (count < 3) {
+    *error = "player: the miss, deploy and save sounds not found";
+    return false;
+  }
+  return true;
+}
+
+// The first array headed `head` under `n`, depth first.
+hx::Node* FindHeaded(hx::Node& n, std::string_view head) {
+  for (hx::Node& c : n.items) {
+    if (c.type == hx::kArray && c.Heads(head)) return &c;
+    if (hx::IsArrayType(c.type)) {
+      if (hx::Node* found = FindHeaded(c, head)) return found;
+    }
+  }
+  return nullptr;
+}
+
+// world/crowd_audio.dta: the crowd's cheer at the song's end ({$this play_sequence $cue FALSE}),
+// and no crowd intro in Theater Mode: the crowd's noise is switched off before the proj9 type's
+// intro_start and intro_skip play it. The game turns the crowd audio on itself as each song starts
+// (and off after it), so the song's screen also keeps it off while a Theater Mode song plays
+// (kTheaterFuncs) and nothing has to be given back.
+bool TheaterCrowd(hx::Node& root, std::string* error) {
+  int count = 0;
+  for (hx::Node& n : root.items) {
+    if (!hx::IsArrayType(n.type) && n.type != hx::kDefine) continue;
+    const int k = WrapForTheater(n, "$this", "play_sequence", kTheaterNoCrowd, error);
+    if (k < 0) return false;
+    count += k;
+  }
+  if (count < 1) {
+    *error = "crowd_audio: no {$this play_sequence ...}";
+    return false;
+  }
+  hx::Node* type = FindHeaded(root, "proj9");
+  if (!type) {
+    *error = "crowd_audio: no proj9 type";
+    return false;
+  }
+  for (const char* head : {"intro_start", "intro_skip"}) {
+    hx::Node* handler = FindHeaded(*type, head);
+    hx::Node quiet;
+    if (!handler) {
+      *error = std::string("crowd_audio: no ") + head;
+      return false;
+    }
+    if (!Parse(std::string("{if ") + kTheaterNoCrowd + " {$this set enabled FALSE}}", &quiet, error) ||
+        quiet.items.empty()) {
+      return false;
+    }
+    handler->items.insert(handler->items.begin() + 1, quiet.items[0]);
+  }
   return true;
 }
 
 // The song's screen: in the theater, every part on autoplay and the HUD hidden when it starts, and
-// the note track hidden (checked twice a second: the game shows it again as the song starts); the
-// HUD back when it ends (the game keeps that switch for every later song).
+// the note track hidden and the venue's crowd noise off (checked twice a second: the game shows
+// the track and turns the crowd on again as the song starts); the HUD back when it ends (the game
+// keeps that switch for every later song).
 constexpr const char* kTheaterFuncs = R"DTA(
   {set $tbrb_theater FALSE}
   {func
@@ -1042,6 +1294,8 @@ constexpr const char* kTheaterFuncs = R"DTA(
     {if
       $tbrb_theater
       {do ($track {get_track_panel}) {if {&& $track {$track showing}} {$track set_showing FALSE}}}
+      {if {&& $p9crowdaudio {'!' {gamemode get tbrb_theater_crowd}} {$p9crowdaudio get enabled}}
+        {$p9crowdaudio set enabled FALSE}}
       {script_task kTaskUISeconds (delay 0.5) (script {tbrb_theater_hide})}}}
   {func
     tbrb_theater_end
@@ -1097,7 +1351,13 @@ bool TheaterSongScreens(hx::Node& root, std::string* error) {
     // PC test: whether the track is still hidden 1 s and 20 s into the song.
     hx::Node check;
     if (!Parse("{if {gamemode in_mode tbrb_theater} {script_task kTaskUISeconds (delay 1) (script "
-               "{printf tbrb test_log theater_track_1s {{get_track_panel} showing}})} "
+               "{printf tbrb test_log theater_track_1s {{get_track_panel} showing}} "
+               "{printf tbrb test_log theater_sounds {gamemode get allow_overdrive_phrases} "
+               "{gamemode get enable_star_power} {gamemode get crowd_reacts} {gamemode get play_star_sfx} "
+               "{gamemode get play_streak_sfx} {gamemode get play_song_end_sound}} "
+               "{printf tbrb test_log theater_crowd {if_else $p9crowdaudio {$p9crowdaudio get enabled} -1}} "
+               "{printf tbrb test_log theater_settings {gamemode get tbrb_theater_sfx} "
+               "{gamemode get tbrb_theater_crowd}})} "
                "{script_task kTaskUISeconds (delay 20) (script "
                "{printf tbrb test_log theater_track_20s {{get_track_panel} showing}} "
                "{beatmatch foreach_active_player $p {printf tbrb test_log theater_player "
@@ -1111,6 +1371,31 @@ bool TheaterSongScreens(hx::Node& root, std::string* error) {
       return false;
     }
     enter->items.push_back(song_log.items[0]);
+    // The venue's crowd noise 2 s into a song, in any mode (off only in Theater Mode), and 2 s
+    // after the song's screen closes (given back).
+    if (!Parse("{script_task kTaskUISeconds (delay 0.3) (script {printf tbrb test_log song_crowd_03 "
+               "{if_else $p9crowdaudio {$p9crowdaudio get enabled} -1}})}",
+               &song_log, error)) {
+      return false;
+    }
+    enter->items.push_back(song_log.items[0]);
+    if (!Parse("{printf tbrb test_log song_crowd_0 {if_else $p9crowdaudio {$p9crowdaudio get enabled} -1}}",
+               &song_log, error)) {
+      return false;
+    }
+    enter->items.push_back(song_log.items[0]);
+    if (!Parse("{script_task kTaskUISeconds (delay 2) (script {printf tbrb test_log song_crowd "
+               "{if_else $p9crowdaudio {$p9crowdaudio get enabled} -1}})}",
+               &song_log, error)) {
+      return false;
+    }
+    enter->items.push_back(song_log.items[0]);
+    if (!Parse("{script_task kTaskUISeconds (delay 2) (script {printf tbrb test_log after_song_crowd "
+               "{if_else $p9crowdaudio {$p9crowdaudio get enabled} -1}})}",
+               &song_log, error)) {
+      return false;
+    }
+    exit->items.push_back(song_log.items[0]);
     // Every player's autoplay and share of notes hit, every 30 s, in any mode.
     if (!Parse("{func tbrb_test_players {if {game is_up} {beatmatch foreach_active_player $p "
                "{printf tbrb test_log player {$p auto_play} {int {$p percent_hit}}}} "
@@ -2118,20 +2403,17 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
 #endif
   // The song's screen entered and left (the input layer's "a song is on", 1.1.0).
   if (options.song_events) targets.push_back({"ui/gen/game.dtb", SongScreens});
+  // Added to the patches already made of a file, or on its own.
+  auto add = [&targets](const std::string& path, std::function<bool(hx::Node&, std::string*)> patch) {
+    for (Target& t : targets) {
+      if (t.path != path) continue;
+      auto before = t.patch;
+      t.patch = [before, patch](hx::Node& root, std::string* e) { return before(root, e) && patch(root, e); };
+      return;
+    }
+    targets.push_back({path, std::move(patch)});
+  };
   if (options.theater) {
-    // Added to the patches already made of these files, or on their own.
-    auto add = [&targets](const std::string& path,
-                          std::function<bool(hx::Node&, std::string*)> patch) {
-      for (Target& t : targets) {
-        if (t.path != path) continue;
-        auto before = t.patch;
-        t.patch = [before, patch](hx::Node& root, std::string* e) {
-          return before(root, e) && patch(root, e);
-        };
-        return;
-      }
-      targets.push_back({path, std::move(patch)});
-    };
     // The main menu has six entries (QUICKPLAY, STORY, TRAINING, OPTIONS, EXTRAS, MUSIC STORE),
     // SETTINGS adds one and the offline menus take MUSIC STORE away.
     const bool top = 6 + (options.settings_menu ? 1 : 0) - (options.offline_menus ? 1 : 0) <
@@ -2144,8 +2426,14 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
     add("ui/gen/game.dtb", TheaterSongScreens);
   }
   if (options.rumble_events) {
-    targets.push_back({"ui/track/gen/gem_smasher.dtb", RumbleSmasher});
-    targets.push_back({"config/gen/player.dtb", RumblePlayer});
+    add("ui/track/gen/gem_smasher.dtb", RumbleSmasher);
+    add("config/gen/player.dtb", RumblePlayer);
+  }
+  if (options.theater) {
+    // Theater Mode without gameplay sounds (after the rumble events: the same player file).
+    add("ui/track/gen/band_power_meter.dtb", TheaterPowerMeter);
+    add("config/gen/player.dtb", TheaterPlayer);
+    add("world/gen/crowd_audio.dtb", TheaterCrowd);
   }
   // Other files (not scripts, so not in the checksum table).
   struct FileTarget {

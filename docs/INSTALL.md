@@ -5,11 +5,31 @@ English below, español más abajo.
 ## What changed in 1.1.0
 
 How it was checked: on the PC build of the port, with the game, its DLC and the Switch's thread
-limits, by its logs and the game's own state (no console was used). **Nothing of 1.1.0 has been
-tested on a Switch yet**; what needs the console is said under each item. The PC here draws a song
-at about one frame a second (software graphics), so the song tests check that things start and
-reach the game, not whole songs.
+limits, by its logs and the game's own state. The PC here draws a song at about one frame a second
+(software graphics), so the song tests check that things start and reach the game, not whole
+songs. A test build of 1.1.0 was then played on a Switch Lite (Atmosphère 1.11.2, firmware 22.5.0);
+what its logs showed is under each item as **On a Switch Lite**. That test found a crash in
+SETTINGS > CONTROLS and sounds that Theater Mode should not play; those fixes and the other changes
+made after it (the first item below, and the parts marked "after the console test") were checked
+on the PC build only. What still needs the console is said under each item.
 
+- **SETTINGS reorganized, and the crash in CONTROLS fixed** (after the console test). The test
+  build closed with a crash as soon as SETTINGS > CONTROLS was opened. The game's menu pop-up has
+  seven buttons, and CONTROLS had eight entries: the game's own script that fills the buttons asked
+  for an eighth one, which isn't there, and read memory at address 0 (the same stack in both crash
+  logs; reproduced on the PC build). Every list now has at most seven entries, the port checks the
+  whole SETTINGS menu before it patches it in, and `tools/checks/menu_patch_check.cpp` fails on a
+  list that is too long or nested too deep. SETTINGS now has: Frame Rate, 3D Resolution,
+  **Picture** (Brightness, Color, Sharpness, Button Prompts), **Sound** (Volume, Microphone, Theater
+  Sound Effects, Theater Crowd Sounds), Language, **Controls** (Instrument, Layout, Button Mapping,
+  Auto Strum, Whammy Bar, Drums Layout, Vibration) and **System** (Player Name, Updates, Automatic
+  Updates, Discord Status, Discord Picture, Downloadable Content, CPU Cores). Vibration and its
+  strength are now one list (Off, or 20% to 100%). The player's options that were only in the debug
+  menu are here now (Color, Sharpness, Button Prompts, Whammy Bar, Discord Picture), and the debug
+  menu keeps the testing and tuning settings (below).
+  - Checked on the PC build: every entry of SETTINGS and of each of its groups opened and closed
+    again, CONTROLS included, with no crash; each new choice chosen and saved in `tbrb.toml`, with
+    the "next start" notice where it applies. **Not tested on a console yet.**
 - **Downloadable content.** Copy each DLC package into `sdmc:/switch/tbrb-nx/dlc/`: the
   42-character file from the Xbox's `Content/0000000000000000/454108B1/00000002/`, or the whole
   `454108B1` folder (folders up to five levels down are searched). The packages are read where they
@@ -18,7 +38,10 @@ reach the game, not whole songs.
   says what was taken or left out and why, and the debug menu's Game tab lists them. SETTINGS >
   SYSTEM > Downloadable Content (`tbrb_dlc`, on by default); another folder with `tbrb_dlc_folder`.
   - Checked on the PC build with "All You Need Is Love": found, mounted and its song list read by
-    the game. **Not checked:** playing a DLC song to its end (on the console it plays as any song).
+    the game.
+  - **On a Switch Lite:** "All You Need Is Love" was found and played in Theater Mode, with the song
+    at its normal speed (song clock 1.00) and the venue at its full frame rate. **Not checked:** a
+    DLC song played by a player to its end.
 - **Switch buttons in the prompts.** The game draws its button pictures (the help bar, "press A",
   the lobby, the pause menu) from one icon font; the port now draws Switch buttons into it when the
   game loads it: A, B, X and Y in the colours they have on the help bar (green, red, blue, yellow),
@@ -38,8 +61,8 @@ reach the game, not whole songs.
     and the game judged them (hits and misses, through HD Rumble's events). **Not tested on a
     console:** how it feels to play.
 - **Microphone for vocals.** The Switch's audio input is now the game's USB microphone. SETTINGS >
-  CONTROLS > Instrument: **Vocals** (a controller for the menus), and **Microphone**: Headset/USB
-  (default) or Off. Saved as `tbrb_mic`.
+  CONTROLS > Instrument: **Vocals** (a controller for the menus), and SETTINGS > SOUND >
+  **Microphone**: Headset/USB (default) or Off. Saved as `tbrb_mic`.
   - What can be used: a headset with a microphone on the 3.5 mm jack (the Switch Lite's jack takes
     one), or any other input the system offers to applications; the log lists what it offers
     ("inputs listed by the system"). A USB microphone in the dock is used if the system lists it.
@@ -56,12 +79,33 @@ reach the game, not whole songs.
   - Checked on the PC build with a test tone as the input: the game takes it as a connected
     microphone (a player joins as vocalist without "connect a microphone", and the vocals and
     harmony parts are offered), starts it in the song, and its analysis buffer holds the tone at
-    its full level. **Not tested on a console:** the Switch's audio input itself (audin), with a
-    real headset, and how well the game follows your singing.
+    its full level. **Not tested on a console:** a real headset's sound reaching the game, and how
+    well the game follows your singing.
+  - **On a Switch Lite:** the system listed its input (`BuiltInHeadset`) and the port opened it and
+    captured from it, but no sound came from it in that session, as when nothing is plugged into
+    the jack, so the game had no microphone. To check yours (after the console test the log says
+    more): plug in a headset with a microphone before starting the game, choose Vocals, and look in
+    `logs/` for `mic: the input gives sound (peak N%): a microphone is there`, then every 10 seconds
+    `mic: last 10 s: N samples/s from the input, A of B buffers with sound, peak P%; the game has
+    the microphone`. About 48000 samples/s with buffers with sound while you sing means it works;
+    0 buffers with sound means the headset's microphone is not reaching the Switch.
 - **Theater Mode** (THEATER MODE in the main menu, right under QUICKPLAY, with the other modes).
   The band, the stage, its effects and the song play
   as in Quickplay, with nobody playing: every part plays itself (the game's autoplay, which its
-  tutorials use), and the note track, score and crowd meter are hidden. Choose players and parts as
+  tutorials use), and the note track, score and crowd meter are hidden. **Its sounds** (after the
+  console test, where the test build still played gameplay sounds): by default only the song's own
+  audio plays. **Gameplay sounds** are off: no Overdrive (Beatlemania) phrases, so no "ready",
+  deploy or spent cues, no star, streak or track sounds, no miss sounds, no song-end sound. The
+  **crowd** is off: the venue's crowd noise (its intro, the loops that follow the band and the
+  venue's intro and outro), its reactions and its cheer at the end. SETTINGS > SOUND turns each
+  back on by itself, as Quickplay plays it: **Theater Sound Effects** (`tbrb_theater_sfx`) and
+  **Theater Crowd Sounds** (`tbrb_theater_crowd`), both Off by default. They apply when THEATER MODE
+  is chosen in the main menu (choose it again after changing them). How: Theater Mode is a game
+  mode of its own (below) in four forms, one for each pair of settings, with the game's own mode
+  switches (the ones practice and head-to-head use); the few sounds the game's scripts play
+  themselves (the Overdrive meter's "ready" cue, the miss, deploy and save cues, the crowd's cheer)
+  are skipped while their setting is off, and the venue's crowd is switched off as the game's own
+  debug cheat does it. The song's audio and the venue's picture are not touched. Choose players and parts as
   in Quickplay (any part: vocals need no microphone here). Leave with + and the pause menu, as any
   song; at its end it goes back to the song list, with no results screen, and the song is not
   recorded as played (no scores, stars or unlocks). It is a game mode of its own, a copy of local
@@ -76,13 +120,23 @@ reach the game, not whole songs.
     songs, and the save file unchanged. **Not seen on a screen yet:** how it looks with the HUD
     hidden. Leaving through the pause menu was not checked: the PC build runs songs at about one
     frame a second, too slow for the pause menu's buttons.
+  - Checked on the PC build, with the sound recorded at its real speed: with both settings Off,
+    every mode switch for those sounds is off, the crowd is off from the song's first moment to
+    its end, and the start of the song (before the music) measured about -60 dBFS against -40
+    with the crowd (on different songs: the PC test picks the song); with Crowd Sounds On the crowd plays and reacts, with Sound
+    Effects On the gameplay sounds' switches are on, each without the other; in every case the
+    note track stays hidden, every part on autoplay, and the song's audio plays. A Quickplay song
+    after these changes still has its crowd and sounds. **Not heard on a console yet.**
+  - **On a Switch Lite** (the test build): Theater Mode played "All You Need Is Love" (DLC) with the
+    song at its normal speed and the venue at its full frame rate.
 - **Discord status.** With [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity)
   a homebrew shows as "Homebrew". The port now writes what it is in `sdmc:/config/switchrpc_presence`
   (its name, "In the menus", "Playing a song" or "Watching a song in Theater Mode", the port's
   icon, and its process number so it is not mistaken for another homebrew), and deletes it when it
   closes. **That module needs a change to read it**, which is in
   `tools/discord/switch-discord-activity-homebrew-presence.patch`; it works with hbmenu and with a
-  forwarder. SETTINGS > SYSTEM > Discord Status (`tbrb_discord`), icon `tbrb_discord_icon`.
+  forwarder. SETTINGS > SYSTEM > Discord Status (`tbrb_discord`) and Discord Picture
+  (`tbrb_discord_icon`: Sunburst, Flower or none).
   - Checked: the file on the PC build, in the menus and in Theater Mode; the module with the change
     builds.
     **Not tested on a console:** the module reading it and Discord showing it.
@@ -92,17 +146,25 @@ reach the game, not whole songs.
   the D-pad through the rows, left and right change a value between its arrows, A chooses (a text
   setting opens the keyboard), Y saves to tbrb.toml, B or + closes it, and the chosen row's
   explanation stays at the bottom. While it is open the controllers belong to the menu, not to the
-  game, and they go back to the game once every button is up. Its tabs, each in groups:
-  Performance (a live card with the frame rate, the frame times and their graph, the GPU time,
-  the venue's full-rate share, the song's speed, the clocks, memory and the main thread's CPU),
-  Threads (every thread's CPU, priority and cores, live), Graphics, Audio (with the microphone's
-  state), Controls, Game (DLC found, Discord, and the menu's own colour and background), Diagnostics
-  (with live counters), Advanced (every other port setting) and All settings (save, and the SDK's
-  full list as before; + comes back). A "next start" setting has a `*` and shows when a change is
-  waiting for the next start. Player options stay in the game's SETTINGS menu.
+  game, and they go back to the game once every button is up. It is for testing and tuning; the
+  player's options are in the game's SETTINGS menu (after the console test, the ones it had moved
+  there, and a line at the top of its tabs says so). Its tabs, each in groups: Performance (a live
+  card with the frame rate, the frame times and their graph, the GPU time, the venue's full-rate
+  share, the song's speed, the clocks, memory and the main thread's CPU; then the venue's full
+  rate, the CPU layout and the four-core tuning), Threads (every thread's CPU, priority and cores,
+  live), Graphics (the renderer's quality and tests), Audio (the microphone's state and how the
+  songs' audio is fed), Controls (the chord window, the custom layout's strum buttons, the
+  instruments of several players, the menu buttons), Game (DLC found, Discord's state, the menus,
+  and the menu's own colour and background), Diagnostics (with live counters), Advanced (every
+  other port setting) and All settings (save, and the SDK's full list as before; + comes back). A
+  "next start" setting has a `*` and shows when a change is waiting for the next start. **Its
+  language** (after the console test): the one chosen in SETTINGS > Language, and it changes as
+  soon as another is chosen, without a restart.
   - Checked on the PC build: it opens on the main menu, goes through every tab, changes a value with
     the arrows, saves, opens the SDK's full list and comes back with +, and closes; the Threads tab
-    lists the PC's threads; the tabs fit in German. **Not seen on a console**, where it uses the
+    lists the PC's threads; the tabs fit in German; after Spanish was chosen in SETTINGS, the next
+    time it opened it was in Spanish in a session started in English; every setting's name has its
+    translation. **Not seen on a console**, where it uses the
     console's shared font (the PC uses another font) and reads each thread's CPU from the system.
 - **The game's main thread first (CPU layout).** The console profiles of earlier versions show the
   game's main thread using 88-96% of a core at the system's clocks while every other thread stays
@@ -117,8 +179,7 @@ reach the game, not whole songs.
     setting changes live. **Not measured on a console:** whether it raises the frame rate or the
     venue's full-rate share, or lets the game hold them at lower clocks, is what a test on the
     Switch has to show. If songs stutter or the audio crackles with it, set it to Game.
-- **Three or four CPU cores** (`tbrb_cpu_cores`, SETTINGS > SYSTEM > CPU Cores, and the debug
-  menu's Performance tab). A homebrew started from the Homebrew Menu (holding R on a game) gets
+- **Three or four CPU cores** (`tbrb_cpu_cores`, SETTINGS > SYSTEM > CPU Cores). A homebrew started from the Homebrew Menu (holding R on a game) gets
   three of the Switch's four cores; the fourth (core 3) is the system's. Started with four, the
   port now uses it the way the GTA IV and Prototype Switch ports do (their "system core", itself
   from NetherSX2_nx): the game's own threads stay on cores 0-2 as always, and the port's
@@ -146,14 +207,16 @@ reach the game, not whole songs.
     on the Switch. If the sound crackles with four cores, first set the debug menu's **Audio on core
     3** (`tbrb_core3_audio`) to Off: the audio threads stay with the game and only the shader
     compiles and the small threads use core 3. If that doesn't help, set CPU Cores to 3.
+  - **On a Switch Lite:** started with four cores, the log shows the four cores granted and the
+    threads placed as described. Whether that raises the frame rate was not compared yet.
 - **The port's menus in every language of the game.** Theater Mode and the SETTINGS menu (as
   before) and now the debug menu too follow the game's language (English, French, German, Spanish,
   Italian): the debug menu's tabs, every setting's name and explanation, the choices in its lists,
-  the microphone and Discord lines, and the shader precompilation window. Only All settings, the
-  SDK's own full list, stays in English, and the values typed into a text setting (such as
-  `tbrb_instruments`) stay the English words. Like the game's own text, a new language applies
-  when the game starts again.
-  - Checked on the PC build in each of the five languages: every one of the port's 116 menu texts
+  the microphone, Discord and CPU lines, and the shader precompilation window. Only All settings,
+  the SDK's own full list, stays in English, and the values typed into a text setting (such as
+  `tbrb_instruments`) stay the English words. Like the game's own text, the SETTINGS menu takes a
+  new language when the game starts again; the debug menu takes it at once.
+  - Checked on the PC build in each of the five languages: every one of the port's 138 menu texts
     as the game itself shows it (its `localize`) is the translation for that language, and the
     debug menu opens with its tabs and settings in that language. **Not seen on a console**, where
     the same files and code run.
@@ -656,15 +719,17 @@ SETTINGS > CONTROLS > Instrument: Drums. Drums Layout:
 
 SETTINGS > CONTROLS > Instrument: Vocals, with a headset that has a microphone on the 3.5 mm jack
 (or another input the system offers). The controller moves in the menus; you sing into the
-microphone. SETTINGS > CONTROLS > Microphone turns it off. Bluetooth headsets can't be used as a
-microphone on the Switch.
+microphone. SETTINGS > SOUND > Microphone turns it off. Bluetooth headsets can't be used as a
+microphone on the Switch. The log says whether sound comes in (`mic:` lines, every 10 seconds).
 
 Overlays, as in the other Xbox 360 ports: hold L + R (or Minus + Plus) and press the D-pad: up for
 the frame rate and debug overlay, down for the console, right for the port's debug menu, left for
 achievements.
 
-Debug menu (L + R + D-pad right, since 1.1.0): tabs for Performance, Graphics, Audio, Controls,
-Game, Diagnostics, Advanced and All settings. The port's settings are under TBRB in All settings:
+Debug menu (L + R + D-pad right, since 1.1.0), for testing and tuning, in the language chosen in
+SETTINGS: tabs for Performance, Threads, Graphics, Audio, Controls, Game, Diagnostics, Advanced and
+All settings. The player's options are in the game's SETTINGS menu. The port's settings are also
+under TBRB in All settings:
 Controls (layout, or your own button for each fret), Gameplay (auto strum, whammy stick,
 instrument, language, player name), Picture (gamma, colour saturation, sharpness, texture filtering) and Performance
 (GPU 460 MHz mode, anti-aliasing, 3D resolution, dynamic 3D resolution, frame cap, precompile
@@ -695,11 +760,34 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 ## Cambios en la 1.1.0
 
 Cómo se comprobó: en la versión de PC del port, con el juego, su DLC y los límites de hilos de la
-Switch, por sus logs y el estado del propio juego (no se usó ninguna consola). **Nada de la 1.1.0
-se ha probado todavía en una Switch**; lo que necesita la consola se dice en cada punto. Aquí el PC
-dibuja una canción a cerca de un fotograma por segundo (gráficos por software), así que las pruebas
-de canciones comprueban que las cosas empiezan y llegan al juego, no canciones enteras.
+Switch, por sus logs y el estado del propio juego. Aquí el PC dibuja una canción a cerca de un
+fotograma por segundo (gráficos por software), así que las pruebas de canciones comprueban que las
+cosas empiezan y llegan al juego, no canciones enteras. Después se jugó una versión de prueba de la
+1.1.0 en una Switch Lite (Atmosphère 1.11.2, firmware 22.5.0); lo que mostraron sus logs está en
+cada punto como **En una Switch Lite**. Esa prueba encontró un cierre en AJUSTES > CONTROLES y
+sonidos que el Modo Cine no debía reproducir; esos arreglos y los demás cambios hechos después (el
+primer punto de abajo, y las partes marcadas "tras la prueba en consola") se comprobaron solo en la
+versión de PC. Lo que todavía necesita la consola se dice en cada punto.
 
+- **AJUSTES reorganizado, y arreglado el cierre en CONTROLES** (tras la prueba en consola). La
+  versión de prueba se cerraba con un error en cuanto se abría AJUSTES > CONTROLES. La ventana de
+  menú del juego tiene siete botones, y CONTROLES tenía ocho entradas: el propio script del juego que
+  rellena los botones pedía un octavo, que no existe, y leía la memoria en la dirección 0 (la misma
+  pila en los dos logs del cierre; reproducido en la versión de PC). Ahora ninguna lista pasa de
+  siete entradas, el port comprueba todo el menú AJUSTES antes de ponerlo en el juego, y
+  `tools/checks/menu_patch_check.cpp` falla con una lista demasiado larga o anidada demasiado hondo.
+  AJUSTES tiene ahora: Fotogramas, Resolución 3D, **Imagen** (Brillo, Color, Nitidez, Botones en
+  pantalla), **Sonido** (Volumen, Micrófono, Efectos en Modo Cine, Público en Modo Cine), Idioma,
+  **Controles** (Instrumento, Botones, Asignar botones, Rasgueo automático, Barra de vibrato, Botones
+  de batería, Vibración) y **Sistema** (Nombre del jugador, Actualizaciones, Buscar al iniciar,
+  Estado en Discord, Imagen de Discord, Contenido descargable, Núcleos de CPU). La vibración y su
+  intensidad son ahora una sola lista (No, o del 20 % al 100 %). Las opciones del jugador que solo
+  estaban en el menú de depuración están ahora aquí (Color, Nitidez, Botones en pantalla, Barra de
+  vibrato, Imagen de Discord), y el menú de depuración se queda con los ajustes de pruebas y ajuste
+  fino (abajo).
+  - Comprobado en PC: cada entrada de AJUSTES y de cada uno de sus grupos abierta y cerrada otra
+    vez, CONTROLES incluido, sin cierres; cada opción nueva elegida y guardada en `tbrb.toml`, con el
+    aviso de "próximo inicio" donde corresponde. **Sin probar en consola todavía.**
 - **Contenido descargable.** Copia cada paquete DLC en `sdmc:/switch/tbrb-nx/dlc/`: el archivo de
   42 caracteres de `Content/0000000000000000/454108B1/00000002/` de la Xbox, o toda la carpeta
   `454108B1` (se buscan carpetas hasta cinco niveles más abajo). Los paquetes se leen donde están
@@ -709,8 +797,10 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
   AJUSTES > SISTEMA > Contenido descargable (`tbrb_dlc`, activado por defecto); otra carpeta con
   `tbrb_dlc_folder`.
   - Comprobado en PC con "All You Need Is Love": encontrado, montado y su lista de canciones leída
-    por el juego. **Sin comprobar:** tocar una canción DLC hasta el final (en la consola se toca
-    como cualquier canción).
+    por el juego.
+  - **En una Switch Lite:** "All You Need Is Love" se encontró y se reprodujo en el Modo Cine, con la
+    canción a su velocidad normal (reloj de la canción 1,00) y el escenario a velocidad completa.
+    **Sin comprobar:** una canción DLC tocada por un jugador hasta el final.
 - **Botones de Switch en las indicaciones.** El juego dibuja sus botones (la barra de ayuda,
   "pulsa A", la sala de la banda, el menú de pausa) con una fuente de iconos; ahora el port dibuja
   en ella botones de Switch cuando el juego la carga: A, B, X e Y con los colores que tienen en la
@@ -732,8 +822,8 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
     parche, y el juego los juzgó (aciertos y fallos, por los eventos de HD Rumble). **Sin probar en
     consola:** cómo se siente al tocar.
 - **Micrófono para la voz.** La entrada de audio de la Switch es ahora el micrófono USB del juego.
-  AJUSTES > CONTROLES > Instrumento: **Voz** (un mando para los menús), y **Micrófono**:
-  Auriculares/USB (por defecto) o No. Se guarda como `tbrb_mic`.
+  AJUSTES > CONTROLES > Instrumento: **Voz** (un mando para los menús), y AJUSTES > SONIDO >
+  **Micrófono**: Auriculares/USB (por defecto) o No. Se guarda como `tbrb_mic`.
   - Qué se puede usar: unos auriculares con micrófono en el conector de 3,5 mm (el de la Switch Lite
     lo admite), o cualquier otra entrada que el sistema ofrezca a las aplicaciones; el log lista lo
     que ofrece ("inputs listed by the system"). Un micrófono USB en el dock se usa si el sistema lo
@@ -752,12 +842,36 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
   - Comprobado en PC con un tono de prueba como entrada: el juego lo toma como micrófono conectado
     (un jugador entra como vocalista sin "conecta un micrófono" y se ofrecen las partes de voz y
     armonía), lo inicia en la canción, y su búfer de análisis tiene el tono a su nivel completo.
-    **Sin probar en consola:** la propia entrada de audio de la Switch (audin) con unos auriculares
-    reales, y lo bien que el juego sigue tu canto.
+    **Sin probar en consola:** que el sonido de unos auriculares reales llegue al juego, y lo bien
+    que el juego sigue tu canto.
+  - **En una Switch Lite:** el sistema listó su entrada (`BuiltInHeadset`) y el port la abrió y
+    capturó de ella, pero en esa sesión no llegó sonido, como cuando no hay nada conectado al
+    conector, así que el juego no tuvo micrófono. Para comprobar el tuyo (tras la prueba en consola
+    el log dice más): conecta unos auriculares con micrófono antes de iniciar el juego, elige Voz y
+    busca en `logs/` `mic: the input gives sound (peak N%): a microphone is there`, y luego cada 10
+    segundos `mic: last 10 s: N samples/s from the input, A of B buffers with sound, peak P%; the
+    game has the microphone`. Unas 48000 muestras/s y búferes con sonido mientras cantas quieren
+    decir que funciona; 0 búferes con sonido, que el micrófono de los auriculares no llega a la
+    Switch.
 - **Modo Cine** (Theater Mode; MODO CINE en el menú principal, justo debajo de JUEGO RÁPIDO, con los
   demás modos). La banda, el escenario, sus efectos y la canción se ven
   como en Juego Rápido, sin que nadie toque: cada parte se toca sola (el autoplay del juego, que usan
-  sus tutoriales), y la pista de notas, la puntuación y el medidor del público están ocultos. Elige
+  sus tutoriales), y la pista de notas, la puntuación y el medidor del público están ocultos. **Sus
+  sonidos** (tras la prueba en consola, donde la versión de prueba aún reproducía sonidos del
+  juego): por defecto solo suena el audio de la propia canción. Los **sonidos del juego** están
+  apagados: sin frases de Overdrive (Beatlemania), así que sin avisos de "lista", de activación o de
+  fin, sin sonidos de estrellas, rachas o pista, sin sonidos de fallo ni de final de canción. El
+  **público** está apagado: el ruido del público del escenario (su intro, los bucles que siguen a la
+  banda y la intro y el cierre del escenario), sus reacciones y su ovación final. AJUSTES > SONIDO
+  vuelve a activar cada uno por separado, como suena en Juego Rápido: **Efectos en Modo Cine**
+  (`tbrb_theater_sfx`) y **Público en Modo Cine** (`tbrb_theater_crowd`), los dos en No por
+  defecto. Se aplican al elegir MODO CINE en el menú principal (elígelo otra vez después de
+  cambiarlos). Cómo: el Modo Cine es un modo de juego propio (abajo) en cuatro formas, una por cada
+  par de ajustes, con los interruptores de modo del propio juego (los que usan la práctica y el cara
+  a cara); los pocos sonidos que reproducen los propios scripts del juego (el aviso de "lista" del
+  medidor de Overdrive, los de fallo, activación y salvada, la ovación del público) se saltan
+  mientras su ajuste está apagado, y el público del escenario se apaga como lo hace el propio truco
+  de depuración del juego. El audio de la canción y la imagen del escenario no se tocan. Elige
   jugadores y partes como en Juego Rápido (cualquier parte: la voz no necesita micrófono aquí). Se
   sale con + y el menú de pausa, como en cualquier canción; al terminar vuelve a la lista de
   canciones, sin pantalla de resultados, y la canción no queda registrada como tocada (sin
@@ -774,13 +888,25 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
     una pantalla:** cómo se ve con la interfaz oculta. No se comprobó salir por el menú de pausa: la
     versión para PC mueve las canciones a un fotograma por segundo, demasiado lento para los botones
     del menú de pausa.
+  - Comprobado en PC, con el sonido grabado a su velocidad real: con los dos ajustes en No, todos
+    los interruptores de modo de esos sonidos están apagados, el público está apagado desde el
+    primer momento de la canción hasta su final, y el principio de la canción (antes de la música)
+    medía unos -60 dBFS frente a -40 con el público (en canciones distintas: el PC elige la canción);
+    con Público en Sí el público suena y reacciona, con Efectos en Sí los interruptores de los
+    sonidos del juego están encendidos, cada uno sin el otro; en todos los casos la pista sigue
+    oculta, todas las partes en autoplay, y suena el audio de la canción. Una canción de Juego
+    Rápido después de estos cambios sigue teniendo su público y sus sonidos. **Todavía sin oír en
+    consola.**
+  - **En una Switch Lite** (la versión de prueba): el Modo Cine reprodujo "All You Need Is Love"
+    (DLC) con la canción a su velocidad normal y el escenario a velocidad completa.
 - **Estado en Discord.** Con [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity)
   un homebrew aparece como "Homebrew". Ahora el port escribe qué es en
   `sdmc:/config/switchrpc_presence` (su nombre, "In the menus", "Playing a song" o "Watching a song
   in Theater Mode", el icono del port y su número de proceso para no confundirse con otro homebrew),
   y lo borra al cerrarse. **Ese módulo necesita un cambio para leerlo**, que está en
   `tools/discord/switch-discord-activity-homebrew-presence.patch`; funciona con hbmenu y con un
-  forwarder. AJUSTES > SISTEMA > Estado en Discord (`tbrb_discord`), icono `tbrb_discord_icon`.
+  forwarder. AJUSTES > SISTEMA > Estado en Discord (`tbrb_discord`) e Imagen de Discord
+  (`tbrb_discord_icon`: Sol, Flor o ninguna).
   - Comprobado: el archivo en PC, en los menús y en el Modo Cine; el módulo con el cambio compila.
     **Sin probar en consola:** que el módulo lo lea y Discord lo muestre.
 - **Menú de depuración rediseñado** (L + R + cruceta derecha, o Menos + Más + cruceta derecha). Su
@@ -789,18 +915,26 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
   recorren las pestañas, la cruceta las filas, izquierda y derecha cambian un valor entre sus
   flechas, A elige (un ajuste de texto abre el teclado), Y guarda en tbrb.toml, B o + lo cierran, y la
   explicación de la fila elegida queda abajo. Mientras está abierto, los mandos son del menú y no del
-  juego, y vuelven al juego cuando se sueltan todos los botones. Sus pestañas, cada una por grupos:
+  juego, y vuelven al juego cuando se sueltan todos los botones. Es para pruebas y ajuste fino; las
+  opciones del jugador están en el menú AJUSTES del juego (tras la prueba en consola, las que tenía
+  se movieron allí, y una línea arriba de sus pestañas lo dice). Sus pestañas, cada una por grupos:
   Rendimiento (una tarjeta en vivo con los fps, los tiempos de fotograma y su gráfica, el tiempo de
   GPU, la parte del escenario a velocidad completa, la velocidad de la canción, los relojes, la
-  memoria y la CPU del hilo principal), Hilos (la CPU, la prioridad y los núcleos de cada hilo, en
-  vivo), Gráficos, Audio (con el estado del micrófono), Controles, Juego (DLC encontrado, Discord, y
-  el color y el fondo del propio menú), Diagnóstico (con contadores en vivo), Avanzado (todos los
-  demás ajustes del port) y Todos los ajustes (guardar, y la lista completa del SDK de antes; + vuelve
-  al menú). Un ajuste de "próximo inicio" lleva `*` y muestra cuándo un cambio espera al próximo
-  inicio. Las opciones del jugador siguen en el menú AJUSTES del juego.
+  memoria y la CPU del hilo principal; luego la velocidad completa del escenario, el reparto de la
+  CPU y el ajuste de los cuatro núcleos), Hilos (la CPU, la prioridad y los núcleos de cada hilo, en
+  vivo), Gráficos (la calidad del renderizador y pruebas), Audio (el estado del micrófono y cómo se
+  alimenta el audio de las canciones), Controles (la ventana de acordes, los botones de rasgueo del
+  esquema propio, los instrumentos de varios jugadores, los botones de los menús), Juego (DLC
+  encontrado, el estado de Discord, los menús, y el color y el fondo del propio menú), Diagnóstico
+  (con contadores en vivo), Avanzado (todos los demás ajustes del port) y Todos los ajustes (guardar,
+  y la lista completa del SDK de antes; + vuelve al menú). Un ajuste de "próximo inicio" lleva `*` y
+  muestra cuándo un cambio espera al próximo inicio. **Su idioma** (tras la prueba en consola): el
+  elegido en AJUSTES > Idioma, y cambia en cuanto se elige otro, sin reiniciar.
   - Comprobado en PC: se abre en el menú principal, recorre todas las pestañas, cambia un valor con
     las flechas, guarda, abre la lista completa del SDK y vuelve con +, y se cierra; la pestaña Hilos
-    muestra los hilos del PC; las pestañas caben en alemán. **Sin ver en consola**, donde usa la
+    muestra los hilos del PC; las pestañas caben en alemán; tras elegir español en AJUSTES, la
+    siguiente vez que se abrió estaba en español en una sesión iniciada en inglés; el nombre de cada
+    ajuste tiene su traducción. **Sin ver en consola**, donde usa la
     fuente compartida de la consola (el PC usa otra) y lee la CPU de cada hilo del sistema.
 - **El hilo principal del juego primero (reparto de la CPU).** Los perfiles de consola de versiones
   anteriores muestran el hilo principal del juego usando el 88-96 % de un núcleo a los relojes del
@@ -816,8 +950,8 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
     cambia en vivo. **Sin medir en consola:** si sube los fps o la parte del escenario a velocidad
     completa, o deja al juego mantenerlos con relojes más bajos, es lo que tiene que mostrar una
     prueba en la Switch. Si las canciones dan tirones o el audio cruje con él, ponlo en Juego.
-- **Tres o cuatro núcleos de CPU** (`tbrb_cpu_cores`, AJUSTES > SISTEMA > Núcleos de CPU, y la
-  pestaña Rendimiento del menú de depuración). Un homebrew iniciado desde el Homebrew Menu
+- **Tres o cuatro núcleos de CPU** (`tbrb_cpu_cores`, AJUSTES > SISTEMA > Núcleos de CPU). Un
+  homebrew iniciado desde el Homebrew Menu
   (manteniendo R sobre un juego) recibe tres de los cuatro núcleos de la Switch; el cuarto (el
   núcleo 3) es del sistema. Iniciado con cuatro, el port ahora lo usa como los ports de GTA IV y
   Prototype para Switch (su "núcleo del sistema", que viene de NetherSX2_nx): los hilos del juego
@@ -848,14 +982,17 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
     cuatro núcleos, primero pon **Audio en el núcleo 3** (`tbrb_core3_audio`) del menú de depuración
     en No: los hilos de audio se quedan con el juego y solo la compilación de shaders y los hilos
     pequeños usan el núcleo 3. Si no basta, pon Núcleos de CPU en 3.
+  - **En una Switch Lite:** iniciado con cuatro núcleos, el log muestra los cuatro núcleos
+    concedidos y los hilos colocados como se describe. Si eso sube los fps aún no se comparó.
 - **Los menús del port en todos los idiomas del juego.** El Modo Cine y el menú AJUSTES (como antes)
   y ahora también el menú de depuración siguen el idioma del juego (inglés, francés, alemán, español,
   italiano): las pestañas del menú de depuración, el nombre y la explicación de cada ajuste, las
-  opciones de sus listas, las líneas del micrófono y de Discord, y la ventana de precompilación de
-  shaders. Solo Todos los ajustes, la lista completa del propio SDK, sigue en inglés, y los valores
-  que se escriben en un ajuste de texto (como `tbrb_instruments`) siguen siendo las palabras en
-  inglés. Como el texto del propio juego, un idioma nuevo se aplica al volver a iniciar el juego.
-  - Comprobado en PC en cada uno de los cinco idiomas: cada uno de los 116 textos de menú del port,
+  opciones de sus listas, las líneas del micrófono, de Discord y de la CPU, y la ventana de
+  precompilación de shaders. Solo Todos los ajustes, la lista completa del propio SDK, sigue en
+  inglés, y los valores que se escriben en un ajuste de texto (como `tbrb_instruments`) siguen
+  siendo las palabras en inglés. Como el texto del propio juego, el menú AJUSTES toma un idioma nuevo
+  al volver a iniciar el juego; el menú de depuración lo toma en el acto.
+  - Comprobado en PC en cada uno de los cinco idiomas: cada uno de los 138 textos de menú del port,
     tal como el propio juego los muestra (su `localize`), es la traducción de ese idioma, y el menú
     de depuración se abre con sus pestañas y ajustes en ese idioma. **Sin ver en consola**, donde
     corren los mismos archivos y el mismo código.
@@ -1413,16 +1550,17 @@ AJUSTES > CONTROLES > Instrumento: Batería. Botones de batería:
 
 AJUSTES > CONTROLES > Instrumento: Voz, con unos auriculares con micrófono en el conector de 3,5 mm
 (u otra entrada que ofrezca el sistema). El mando se mueve por los menús; se canta al micrófono.
-AJUSTES > CONTROLES > Micrófono lo desactiva. En la Switch los auriculares Bluetooth no se pueden
-usar como micrófono.
+AJUSTES > SONIDO > Micrófono lo desactiva. En la Switch los auriculares Bluetooth no se pueden
+usar como micrófono. El log dice si entra sonido (líneas `mic:`, cada 10 segundos).
 
 Menús superpuestos, como en los otros ports de Xbox 360: mantén L + R (o Menos + Más) y pulsa la
 cruceta: arriba para los fps y el overlay de depuración, abajo para la consola, derecha para el menú
 de depuración del port, izquierda para los logros.
 
-Menú de depuración (L + R + cruceta derecha, desde la 1.1.0): pestañas Performance, Graphics, Audio,
-Controls, Game, Diagnostics, Advanced y All settings. Los ajustes del port están en TBRB dentro de All
-settings: Controls (disposición, o tu propio botón para cada traste), Gameplay (rasgueo automático,
+Menú de depuración (L + R + cruceta derecha, desde la 1.1.0), para pruebas y ajuste fino, en el
+idioma elegido en AJUSTES: pestañas Rendimiento, Hilos, Gráficos, Audio, Controles, Juego,
+Diagnóstico, Avanzado y Todos los ajustes. Las opciones del jugador están en el menú AJUSTES del
+juego. Los ajustes del port también están en TBRB dentro de Todos los ajustes: Controls (disposición, o tu propio botón para cada traste), Gameplay (rasgueo automático,
 stick de la palanca, instrumento, idioma, nombre del jugador), Picture (gamma, saturación, nitidez,
 filtrado de texturas) y Performance (modo de GPU a 460 MHz, antialiasing, resolución 3D, resolución
 3D dinámica, límite de fps, precompilar shaders antes de empezar, escenario a la tasa completa de

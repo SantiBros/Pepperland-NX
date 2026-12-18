@@ -17,7 +17,7 @@ tbrb_instruments = "guitar"
 # dock, if the system offers it to applications). The game sees a microphone while the input gives
 # sound, and loses it after 3 seconds of complete silence (nothing plugged in). Bluetooth headsets
 # can't be used: the Switch's Bluetooth has no microphone audio. "off": no microphone (as in 1.0.0).
-# Also in SETTINGS > CONTROLS > Microphone. Applies at the next start.
+# Also in SETTINGS > SOUND > Microphone. Applies at the next start.
 tbrb_mic = "auto"
 
 # Drums played with buttons (a player whose instrument is drums). "triggers": the pads on the
@@ -28,8 +28,8 @@ tbrb_mic = "auto"
 tbrb_drum_controls = "triggers"
 
 # The game's button prompts (the menus' help bar) show the Switch buttons of your controls, drawn in
-# the game's style, instead of the Xbox 360 buttons and the guitar's coloured frets. Applies at the
-# next start, with the controls chosen then.
+# the game's style, instead of the Xbox 360 buttons and the guitar's coloured frets. Also in SETTINGS
+# > PICTURE > Button Prompts. Applies at the next start, with the controls chosen then.
 tbrb_switch_prompts = true
 
 # Guitar and bass buttons. "triggers": frets on the shoulder buttons and B, as Guitar Hero with a pad
@@ -54,7 +54,7 @@ tbrb_map_overdrive = "X"
 # HD Rumble when you play: a light tick for a note hit, a duller double buzz for a wrong press (a
 # strum where no note is near vibrates too, a little softer). Joy-Con and Pro Controller only: a
 # Switch Lite's own controls have no rumble. Strength in percent, 20 to 100 (40 is light). Both are
-# in SETTINGS > CONTROLS too.
+# in SETTINGS > CONTROLS > Vibration too (Off, or a strength).
 tbrb_rumble = true
 tbrb_rumble_strength = 40
 
@@ -81,7 +81,8 @@ tbrb_dlc_folder = ""
 # Beatles: Rock Band" and whether you are in the menus or playing a song, instead of "Homebrew". It
 # needs a version of that module that reads homebrew status files (the port writes
 # sdmc:/config/switchrpc_presence while it runs). tbrb_discord_icon: the picture next to it, one of
-# the port's icons ("sunburst" or "flower") or "none". Also in SETTINGS > SYSTEM > Discord Status.
+# the port's icons ("sunburst" or "flower") or "none". Also in SETTINGS > SYSTEM > Discord Status
+# and Discord Picture.
 tbrb_discord = true
 tbrb_discord_icon = "sunburst"
 # Pressing a fret button (ZL, L, R, ZR, B) also strums, so the note counts without the D-pad, as
@@ -97,16 +98,22 @@ tbrb_auto_strum = true
 # fret and miss the note; still down after that, it is taken as meant (a chord kept from before).
 tbrb_chord_window_ms = 40
 
-# SETTINGS in the game's main menu (after OPTIONS): frame rate, 3D resolution, brightness, volume,
-# language, player name and CONTROLS (layout, button mapping, auto strum). Its choices are saved in
-# this file, changing only their own lines. false: no Settings entry (everything stays in the
-# L + R + right settings).
+# SETTINGS in the game's main menu (after OPTIONS): frame rate, 3D resolution, PICTURE, SOUND,
+# language, CONTROLS and SYSTEM. Its choices are saved in this file, changing only their own lines.
+# false: no Settings entry (everything stays in the L + R + right debug menu).
 tbrb_settings_menu = true
 
 # The game's own volume, apart from the console's, in percent: 100 is the game's full level (its
 # loudest songs already reach the top, so it does not go higher). Lower values follow a curve that
-# sounds even: 70 is about -6 dB, 40 about -16 dB. Also in SETTINGS > VOLUME.
+# sounds even: 70 is about -6 dB, 40 about -16 dB. Also in SETTINGS > SOUND > Volume.
 tbrb_volume = 100
+
+# Theater Mode's sounds. By default it plays only the song: no gameplay sounds (Overdrive, star,
+# streak, track, miss and song-end sounds) and no crowd (its noise, reactions and cheer). true plays
+# them as Quickplay does, each by itself. Also in SETTINGS > SOUND > Theater Sound Effects and
+# Theater Crowd Sounds. They apply when THEATER MODE is chosen in the main menu.
+tbrb_theater_sfx = false
+tbrb_theater_crowd = false
 
 # The game's menus without its online features (Xbox LIVE modes, Leaderboards, the Music Store,
 # party options, download counts, online tips, the chat callout on the vocals intro), with the
@@ -252,7 +259,7 @@ tbrb_gpu_wait_sleeps = true
 # without data) once the busy-waits were fixed.
 audio_switch_recuperar = 0
 
-# Picture (also in the settings menu, TBRB > Picture, applied at once):
+# Picture (colour and sharpness also in SETTINGS > PICTURE, applied at once):
 # gamma after the game's own (1.0 = as the game outputs it; the game was made for TVs, which show it
 # darker than the Switch screen), colour saturation (1.0 = as the game) and contrast-adaptive
 # sharpening (0 = off, 1 = strongest).

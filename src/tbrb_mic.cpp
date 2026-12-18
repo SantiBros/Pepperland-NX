@@ -145,8 +145,39 @@ void SetStatus(Status status, std::string detail, const std::string& log) {
   g_status_detail = std::move(detail);
 }
 
+// What the input gave, in the log (1.1.0, for console reports): the first time it gives sound, and
+// every 10 s while capturing how much came in, how loud, and whether the game has the microphone.
+// The capture thread is the only caller.
+void Report(size_t frames, int peak, bool sound) {
+  static int64_t window_start = 0;
+  static uint64_t window_frames = 0, window_buffers = 0, window_sound_buffers = 0;
+  static int window_peak = 0;
+  static bool first_sound = false;
+  const int64_t now = NowMs();
+  if (!window_start) window_start = now;
+  window_frames += frames;
+  ++window_buffers;
+  if (sound) ++window_sound_buffers;
+  window_peak = std::max(window_peak, peak);
+  if (sound && !first_sound) {
+    first_sound = true;
+    REXLOG_INFO("mic: the input gives sound (peak {}%): a microphone is there", peak * 100 / 32767);
+  }
+  if (now - window_start < 10000) return;
+  const double secs = double(now - window_start) / 1000.0;
+  REXLOG_INFO("mic: last {:.0f} s: {:.0f} samples/s from the input, {} of {} buffers with sound, peak {}%; "
+              "the game {} the microphone, {} samples given so far",
+              secs, double(window_frames) / secs, window_sound_buffers, window_buffers,
+              window_peak * 100 / 32767, g_connected.load() ? "has" : "does not have",
+              (unsigned long long)g_samples_to_game.load());
+  window_start = now;
+  window_frames = window_buffers = window_sound_buffers = 0;
+  window_peak = 0;
+}
+
 // Called by the capture backends with interleaved 16-bit samples.
 void Deliver(const int16_t* s, size_t frames, int channels) {
+  const size_t frames_in = frames;
   int16_t mono[1024];
   int peak = 0;
   bool sound = false;
@@ -171,6 +202,7 @@ void Deliver(const int16_t* s, size_t frames, int channels) {
   }
   g_level.store(std::min(peak, 32767), std::memory_order_relaxed);
   if (sound) g_last_sound_ms.store(NowMs(), std::memory_order_relaxed);
+  Report(frames_in, peak, sound);
 }
 
 #ifdef __SWITCH__

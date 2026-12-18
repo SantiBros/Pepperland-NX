@@ -25,7 +25,12 @@ The full notes of the recent versions, with what was measured and what was not, 
   carries no microphone audio.
 - Theater Mode, in the main menu with the other modes (under QUICKPLAY): watch a song's performance
   and hear its music with nobody playing. The band, the stage and its effects play as in Quickplay
-  while every part plays itself, with the note track, score and crowd meter hidden. Pause and leave as
+  while every part plays itself, with the note track, score and crowd meter hidden. By default only
+  the song's own audio plays: no gameplay sounds (no Overdrive: no gold phrases, no "ready" or deploy
+  cues; no star, streak, track or miss sounds) and no crowd (no crowd noise, reactions or cheer at
+  the end). SETTINGS > SOUND > Theater Sound Effects and Theater Crowd Sounds turn each back on by
+  itself, as in Quickplay (tbrb_theater_sfx, tbrb_theater_crowd; they apply when THEATER MODE is
+  chosen). Pause and leave as
   in any song; at its end it goes back to the song list, without results, and nothing is recorded as
   played. Back in the main menu, THEATER MODE is the choice selected. (With the online menus turned
   back on, tbrb_offline_menus = false, the main menu has no room left and it is in QUICKPLAY's
@@ -59,12 +64,23 @@ The full notes of the recent versions, with what was measured and what was not, 
   a homebrew gets three cores and both are the same. tbrb_core3_audio = false keeps the audio threads
   on cores 0-2 too (only the shader compiles and the small threads move); the XMA Decoder stays on
   cores 0-2 unless tbrb_core3_xma is on. Not tested on a console yet.
+- The SETTINGS menu reorganized, so every list fits the game's menu (at most seven entries: a list of
+  eight crashed the game) and the player's options of the debug menu are there: Frame Rate, 3D
+  Resolution, Picture (Brightness, Color, Sharpness, Button Prompts), Sound (Volume, Microphone,
+  Theater Sound Effects, Theater Crowd Sounds), Language, Controls (Instrument, Layout, Button Mapping, Auto Strum, Whammy Bar, Drums Layout,
+  Vibration: off or 20-100 % in one list) and System (Player Name, Updates, Automatic Updates,
+  Discord Status, Discord Picture, Downloadable Content, CPU Cores). The debug menu keeps the tuning
+  and test settings and points to SETTINGS for the rest. A check (in the menu patch and
+  tools/checks/menu_patch_check.cpp) refuses any list over seven entries.
+- The microphone's log says what the input gives: when it first gives sound, and every 10 s how much
+  came in, how loud, and whether the game has the microphone.
 - The port's own menus in the game's five languages (English, French, German, Spanish, Italian),
   following the language setting: Theater Mode and every text of the SETTINGS menu (as since 1.0.0),
   and now also the debug menu (its tabs, every setting's name and explanation, the choices, the
   microphone and Discord status lines) and the shader precompilation window. Only the SDK's full
-  settings list (All settings) stays in English. A new language applies when the game starts again,
-  as for the game's own text.
+  settings list (All settings) stays in English. The port's own menus (the debug menu, the shader
+  window, the Discord status) follow a new language at once; the game's own text, as before, when it
+  starts again.
 - Fixes from a player's logs:
   - Buttons not read during a song: the port knew a song was on from the stage's frame rate, which is
     0 for the first seconds of a song and in some songs; there it treated B as "back" and the fret

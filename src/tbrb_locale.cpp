@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <atomic>
 #include <string>
 
 #include <rex/cvar.h>
@@ -128,15 +129,43 @@ std::string SwitchNickname() {
 
 void TbrbApplyPlayerName(rex::Runtime* runtime);
 
-// tbrb_ui_text.h: the language the game runs in this session.
+// tbrb_ui_text.h: the language chosen for the game (tbrb_language), followed at once. The game's
+// own text changes at the next start; the port's own menus (the debug menu, the shader window, the
+// Discord status) change as soon as the choice does, from the Settings menu or the debug menu.
+// "auto" is the console's language, asked once.
 int TbrbUiLanguage() {
-  switch (REXCVAR_GET(user_language)) {
-    case kFrench: return 1;
-    case kGerman: return 2;
-    case kSpanish: return 3;
-    case kItalian: return 4;
-    default: return 0;
+  static std::atomic<uint32_t> system_language{0};
+  struct Cache {
+    std::string setting;
+    int index = 0;
+    bool valid = false;
+  };
+  thread_local Cache cache;
+  const std::string& setting = REXCVAR_GET(tbrb_language);
+  if (cache.valid && cache.setting == setting) return cache.index;
+  uint32_t language = 0;
+  if (setting == "english" || setting == "french" || setting == "german" || setting == "spanish" ||
+      setting == "italian") {
+    language = ChosenLanguage(setting);
+  } else {
+    language = system_language.load(std::memory_order_relaxed);
+    if (!language) {
+      language = SystemLanguage();
+      system_language.store(language, std::memory_order_relaxed);
+    }
   }
+  int index = 0;
+  switch (language) {
+    case kFrench: index = 1; break;
+    case kGerman: index = 2; break;
+    case kSpanish: index = 3; break;
+    case kItalian: index = 4; break;
+    default: index = 0; break;
+  }
+  cache.setting = setting;
+  cache.index = index;
+  cache.valid = true;
+  return index;
 }
 
 void TbrbApplyLocale(rex::Runtime* runtime) {

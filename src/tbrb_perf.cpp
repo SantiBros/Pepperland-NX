@@ -15,6 +15,7 @@
 // Not measured on a console yet: the debug menu's Performance tab shows each thread's CPU, the
 // frame times and the venue's full-rate share live, to compare the three choices.
 #include "tbrb_perf.h"
+#include "tbrb_ui_text.h"
 
 #include <algorithm>
 #include <array>
@@ -66,7 +67,13 @@ std::atomic<uint32_t> g_frame_next{0};
 // The main thread's layout.
 std::mutex g_layout_mutex;
 std::string g_layout_applied;              // the choice in force ("" before the first frame)
-std::string g_layout_status = "not yet";  // for the menu
+std::string g_layout_status = "not yet";  // for the log
+// For the menu, in the chosen language (TbrbCpuLayoutStatus): 0 not yet, 1 main thread not found,
+// 2 applied (the console's numbers below), 3 PC test build.
+int g_status_kind = 0;
+unsigned g_status_priority = 0;
+int g_status_core = -1;
+unsigned long long g_status_mask = 0;
 bool g_main_ok = false;
 #if defined(__SWITCH__)
 Handle g_main = 0;
@@ -100,6 +107,7 @@ void ApplyLayout(const std::string& layout) {
   g_layout_applied = layout;
   if (!g_main_ok) {
     g_layout_status = "main thread not found";
+    g_status_kind = 1;
     return;
   }
 #if defined(__SWITCH__)
@@ -116,12 +124,17 @@ void ApplyLayout(const std::string& layout) {
   svcGetThreadCoreMask(&now_core, &now_mask, g_main);
   g_layout_status = fmt::format("{}: priority {:#x}, core {}, mask {:#x}", layout,
                                 unsigned(now_priority), now_core, now_mask);
+  g_status_kind = 2;
+  g_status_priority = unsigned(now_priority);
+  g_status_core = now_core;
+  g_status_mask = (unsigned long long)now_mask;
   REXLOG_INFO("cpu layout: {} (priority result {:08X}, core result {:08X}; at start priority {:#x}, "
               "core {}, mask {:#x})",
               g_layout_status, uint32_t(rp), uint32_t(rc), unsigned(g_orig_priority), g_orig_core,
               g_orig_mask);
 #else
   g_layout_status = layout + " (the console's scheduler only: nothing changed on the PC)";
+  g_status_kind = 3;
   REXLOG_INFO("cpu layout: {}", g_layout_status);
 #endif
 }
@@ -201,8 +214,37 @@ void TbrbPerfOnFrame() {
 }
 
 std::string TbrbCpuLayoutStatus() {
+  static const TbrbText kNotYet = {"Main thread: not seen yet (it is found at the game's first frame).",
+                                   "Thread principal : pas encore vu (il est trouvé à la première image du jeu).",
+                                   "Hauptthread: noch nicht gesehen (er wird beim ersten Bild des Spiels gefunden).",
+                                   "Hilo principal: aún no visto (se encuentra en el primer fotograma del juego).",
+                                   "Thread principale: non ancora visto (si trova al primo fotogramma del gioco)."};
+  static const TbrbText kNotFound = {"Main thread: not found, the CPU layout is not applied.",
+                                     "Thread principal : introuvable, la répartition CPU n'est pas appliquée.",
+                                     "Hauptthread: nicht gefunden, die CPU-Aufteilung wird nicht angewendet.",
+                                     "Hilo principal: no encontrado, el reparto de la CPU no se aplica.",
+                                     "Thread principale: non trovato, la ripartizione CPU non è applicata."};
+  static const TbrbText kApplied = {"Main thread now: priority %#x, preferred core %d, cores mask %#llx",
+                                    "Thread principal : priorité %#x, cœur préféré %d, masque de cœurs %#llx",
+                                    "Hauptthread jetzt: Priorität %#x, bevorzugter Kern %d, Kernmaske %#llx",
+                                    "Hilo principal ahora: prioridad %#x, núcleo preferido %d, máscara de núcleos %#llx",
+                                    "Thread principale ora: priorità %#x, core preferito %d, maschera dei core %#llx"};
+  static const TbrbText kPc = {"PC test build: the layout only changes the console's scheduler.",
+                               "Version de test PC : la répartition ne change que l'ordonnanceur de la console.",
+                               "PC-Testversion: Die Aufteilung ändert nur den Scheduler der Konsole.",
+                               "Versión de prueba de PC: el reparto solo cambia el planificador de la consola.",
+                               "Versione di prova PC: la ripartizione cambia solo lo scheduler della console."};
   std::lock_guard<std::mutex> lock(g_layout_mutex);
-  return g_layout_status;
+  switch (g_status_kind) {
+    case 1: return TbrbTr(kNotFound);
+    case 2: {
+      char line[192];
+      std::snprintf(line, sizeof(line), TbrbTr(kApplied), g_status_priority, g_status_core, g_status_mask);
+      return line;
+    }
+    case 3: return TbrbTr(kPc);
+    default: return TbrbTr(kNotYet);
+  }
 }
 
 uint64_t TbrbCpuLayoutRenderMask(int* preferred_core) {

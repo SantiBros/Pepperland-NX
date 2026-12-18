@@ -166,14 +166,13 @@ const std::vector<Tab>& Tabs() {
            {{"Live", "En direct", "Live", "En vivo", "In tempo reale"}, Section::kLive, {}},
            {{"Frame rate", "Fréquence d'images", "Bildrate", "Fotogramas", "Frequenza"},
             Section::kNone,
-            {"tbrb_full_rate_venue", "tbrb_full_rate_venue_late_ms", "tbrb_frame_vblanks_handheld",
-             "tbrb_frame_vblanks_docked"}},
+            {"tbrb_full_rate_venue", "tbrb_full_rate_venue_late_ms"}},
            {{"CPU and GPU", "CPU et GPU", "CPU und GPU", "CPU y GPU", "CPU e GPU"},
             Section::kCores,
-            {"tbrb_cpu_cores", "tbrb_core3_audio", "tbrb_core3_xma", "tbrb_cpu_layout", "tbrb_switch_gpu_boost"}},
+            {"tbrb_core3_audio", "tbrb_core3_xma", "tbrb_cpu_layout", "tbrb_switch_gpu_boost"}},
            {{"3D scene", "Scène 3D", "3D-Szene", "Escena 3D", "Scena 3D"},
             Section::kNone,
-            {"tbrb_native_scene_dynamic", "tbrb_native_scene_scale", "tbrb_native_msaa_as_samples"}},
+            {"tbrb_native_msaa_as_samples"}},
            {{"Shaders", "Shaders", "Shader", "Shaders", "Shader"},
             Section::kNone,
             {"tbrb_precompile_shaders", "tbrb_native_async_pipelines"}},
@@ -199,15 +198,12 @@ const std::vector<Tab>& Tabs() {
        {}},
       {TabId::kGraphics,
        {"Graphics", "Graphismes", "Grafik", "Gráficos", "Grafica"},
-       {"The picture: brightness, colour and sharpness, the 3D scene's size and its effects.",
-        "L'image : luminosité, couleurs et netteté, la taille de la scène 3D et ses effets.",
-        "Das Bild: Helligkeit, Farbe und Schärfe, die Größe der 3D-Szene und ihre Effekte.",
-        "La imagen: brillo, color y nitidez, el tamaño de la escena 3D y sus efectos.",
-        "L'immagine: luminosità, colore e nitidezza, la dimensione della scena 3D e i suoi effetti."},
+       {"The renderer's quality settings and tests.",
+        "Les réglages de qualité du rendu et les tests.",
+        "Die Qualitätseinstellungen des Renderers und Tests.",
+        "Los ajustes de calidad del renderizador y las pruebas.",
+        "Le impostazioni di qualità del renderer e i test."},
        {
-           {{"Picture", "Image", "Bild", "Imagen", "Immagine"},
-            Section::kNone,
-            {"tbrb_display_gamma", "tbrb_display_saturation", "tbrb_display_sharpness"}},
            {{"Quality", "Qualité", "Qualität", "Calidad", "Qualità"},
             Section::kNone,
             {"tbrb_native_max_anisotropy", "tbrb_native_msaa", "tbrb_native_scene_upscale",
@@ -219,16 +215,13 @@ const std::vector<Tab>& Tabs() {
        }},
       {TabId::kAudio,
        {"Audio", "Audio", "Audio", "Audio", "Audio"},
-       {"The sound: volume, how the songs' audio is fed, and the microphone.",
-        "Le son : volume, alimentation de l'audio des chansons et micro.",
-        "Der Ton: Lautstärke, die Zufuhr des Song-Audios und das Mikrofon.",
-        "El sonido: volumen, cómo se alimenta el audio de las canciones y el micrófono.",
-        "Il suono: volume, come viene fornito l'audio dei brani e il microfono."},
+       {"The sound: how the songs' audio is fed, and what the microphone gets.",
+        "Le son : alimentation de l'audio des chansons, et ce que reçoit le micro.",
+        "Der Ton: die Zufuhr des Song-Audios und was das Mikrofon empfängt.",
+        "El sonido: cómo se alimenta el audio de las canciones y lo que recibe el micrófono.",
+        "Il suono: come viene fornito l'audio dei brani e cosa riceve il microfono."},
        {
-           {{"Microphone", "Micro", "Mikrofon", "Micrófono", "Microfono"},
-            Section::kMic,
-            {"tbrb_mic"}},
-           {{"Volume", "Volume", "Lautstärke", "Volumen", "Volume"}, Section::kNone, {"tbrb_volume"}},
+           {{"Microphone", "Micro", "Mikrofon", "Micrófono", "Microfono"}, Section::kMic, {}},
            {{"Song audio", "Audio des chansons", "Song-Audio", "Audio de las canciones",
              "Audio dei brani"},
             Section::kNone,
@@ -237,57 +230,44 @@ const std::vector<Tab>& Tabs() {
        }},
       {TabId::kControls,
        {"Controls", "Commandes", "Steuerung", "Controles", "Comandi"},
-       {"The buttons: layouts for guitar and drums, Auto Strum, HD Rumble, the prompts.",
-        "Les boutons : dispositions pour guitare et batterie, grattage auto, HD Rumble, les icônes "
-        "de boutons.",
-        "Die Tasten: Belegungen für Gitarre und Schlagzeug, Auto-Anschlag, HD Rumble, die "
-        "Tastensymbole.",
-        "Los botones: esquemas de guitarra y batería, Rasgueo automático, HD Rumble, las "
-        "indicaciones.",
-        "I tasti: schemi per chitarra e batteria, pennata automatica, HD Rumble, le icone dei tasti."},
+       {"Fine-tuning of the buttons. The instrument, the layouts, Auto Strum, the whammy bar and "
+        "vibration are in SETTINGS > Controls.",
+        "Réglages fins des boutons. L'instrument, les dispositions, le grattage auto, le vibrato et "
+        "la vibration sont dans RÉGLAGES > Commandes.",
+        "Feineinstellungen der Tasten. Instrument, Belegungen, Auto-Anschlag, Tremolo und Vibration "
+        "sind unter EINSTELLUNGEN > Steuerung.",
+        "Ajustes finos de los botones. El instrumento, los esquemas, el Rasgueo automático, la "
+        "barra de vibrato y la vibración están en AJUSTES > Controles.",
+        "Regolazioni fini dei tasti. Strumento, schemi, pennata automatica, leva del tremolo e "
+        "vibrazione sono in IMPOSTAZIONI > Comandi."},
        {
-           {{"Instruments", "Instruments", "Instrumente", "Instrumentos", "Strumenti"},
-            Section::kNone,
-            {"tbrb_instruments", "tbrb_drum_controls"}},
            {{"Guitar", "Guitare", "Gitarre", "Guitarra", "Chitarra"},
             Section::kNone,
-            {"tbrb_controls", "tbrb_auto_strum", "tbrb_chord_window_ms", "tbrb_whammy"}},
-           {{"Custom layout", "Disposition personnalisée", "Eigene Belegung",
-             "Esquema personalizado", "Schema personalizzato"},
+            {"tbrb_chord_window_ms", "tbrb_map_strum_up", "tbrb_map_strum_down"}},
+           {{"Several players", "Plusieurs joueurs", "Mehrere Spieler", "Varios jugadores",
+             "Più giocatori"},
             Section::kNone,
-            {"tbrb_map_green", "tbrb_map_red", "tbrb_map_yellow", "tbrb_map_blue", "tbrb_map_orange",
-             "tbrb_map_overdrive", "tbrb_map_strum_up", "tbrb_map_strum_down"}},
-           {{"Menus and prompts", "Menus et icônes", "Menüs und Symbole", "Menús e indicaciones",
-             "Menu e icone"},
+            {"tbrb_instruments"}},
+           {{"Menus", "Menus", "Menüs", "Menús", "Menu"},
             Section::kNone,
-            {"tbrb_menu_back_b", "tbrb_switch_prompts", "input_xbox_layout"}},
-           {{"Vibration", "Vibration", "Vibration", "Vibración", "Vibrazione"},
-            Section::kNone,
-            {"tbrb_rumble", "tbrb_rumble_strength"}},
+            {"tbrb_menu_back_b", "input_xbox_layout"}},
        }},
       {TabId::kGame,
        {"Game", "Jeu", "Spiel", "Juego", "Gioco"},
-       {"The game itself: language, name, menus, downloadable content, updates and Discord.",
-        "Le jeu lui-même : langue, nom, menus, contenu téléchargeable, mises à jour et Discord.",
-        "Das Spiel selbst: Sprache, Name, Menüs, Zusatzinhalte, Updates und Discord.",
-        "El propio juego: idioma, nombre, menús, contenido descargable, actualizaciones y Discord.",
-        "Il gioco stesso: lingua, nome, menu, contenuti scaricabili, aggiornamenti e Discord."},
+       {"The game itself: what the downloadable content and Discord do, the menus, and this menu.",
+        "Le jeu lui-même : ce que font le contenu téléchargeable et Discord, les menus, et ce menu.",
+        "Das Spiel selbst: was Zusatzinhalte und Discord tun, die Menüs und dieses Menü.",
+        "El propio juego: lo que hacen el contenido descargable y Discord, los menús y este menú.",
+        "Il gioco stesso: cosa fanno i contenuti scaricabili e Discord, i menu e questo menu."},
        {
-           {{"Language and name", "Langue et nom", "Sprache und Name", "Idioma y nombre",
-             "Lingua e nome"},
-            Section::kNone,
-            {"tbrb_language", "tbrb_player_name"}},
            {{"Downloadable content", "Contenu téléchargeable", "Zusatzinhalte",
              "Contenido descargable", "Contenuti scaricabili"},
             Section::kDlc,
-            {"tbrb_dlc", "tbrb_dlc_folder"}},
-           {{"Discord", "Discord", "Discord", "Discord", "Discord"},
-            Section::kDiscord,
-            {"tbrb_discord", "tbrb_discord_icon"}},
-           {{"Menus and updates", "Menus et mises à jour", "Menüs und Updates",
-             "Menús y actualizaciones", "Menu e aggiornamenti"},
+            {"tbrb_dlc_folder"}},
+           {{"Discord", "Discord", "Discord", "Discord", "Discord"}, Section::kDiscord, {}},
+           {{"Menus", "Menus", "Menüs", "Menús", "Menu"},
             Section::kNone,
-            {"tbrb_settings_menu", "tbrb_offline_menus", "tbrb_update_check"}},
+            {"tbrb_settings_menu", "tbrb_offline_menus"}},
            {{"This menu", "Ce menu", "Dieses Menü", "Este menú", "Questo menu"},
             Section::kNone,
             {"tbrb_menu_color", "tbrb_menu_opacity"}},
@@ -347,6 +327,21 @@ const std::vector<Tab>& Tabs() {
          {}}}},
   };
   return tabs;
+}
+
+// Set in the game's own SETTINGS menu (tbrb_settings_menu.cpp), so not in this menu (1.1.0: the
+// player's options moved there). tbrb_instruments stays here for several players.
+const std::set<std::string>& InSettingsMenu() {
+  static const std::set<std::string> names = {
+      "tbrb_frame_vblanks_handheld", "tbrb_frame_vblanks_docked", "tbrb_native_scene_scale",
+      "tbrb_native_scene_dynamic", "tbrb_display_gamma", "tbrb_display_saturation",
+      "tbrb_display_sharpness", "tbrb_switch_prompts", "tbrb_volume", "tbrb_mic", "tbrb_language",
+      "tbrb_controls", "tbrb_map_green", "tbrb_map_red", "tbrb_map_yellow", "tbrb_map_blue",
+      "tbrb_map_orange", "tbrb_map_overdrive", "tbrb_auto_strum", "tbrb_whammy",
+      "tbrb_drum_controls", "tbrb_rumble", "tbrb_rumble_strength", "tbrb_player_name",
+      "tbrb_update_check", "tbrb_discord", "tbrb_discord_icon", "tbrb_dlc", "tbrb_cpu_cores",
+      "tbrb_theater_sfx", "tbrb_theater_crowd"};
+  return names;
 }
 
 std::set<std::string> NamedSettings() {
@@ -800,11 +795,23 @@ std::vector<DebugMenu::Row> DebugMenu::BuildRows(const Tab& tab) {
     std::vector<rex::cvar::FlagEntry*> list;
     const auto named = NamedSettings();
     for (auto& e : rex::cvar::GetRegistry()) {
-      if (e.category.rfind("TBRB/", 0) == 0 && !named.count(e.name)) list.push_back(&e);
+      if (e.category.rfind("TBRB/", 0) == 0 && !named.count(e.name) && !InSettingsMenu().count(e.name)) {
+        list.push_back(&e);
+      }
     }
     std::sort(list.begin(), list.end(), [](auto* a, auto* b) { return a->name < b->name; });
     for (auto* e : list) rows.push_back({Kind::kSetting, {}, kTextDim, e});
     return rows;
+  }
+  if (tab.id == TabId::kPerformance || tab.id == TabId::kGraphics || tab.id == TabId::kAudio ||
+      tab.id == TabId::kControls || tab.id == TabId::kGame) {
+    static const TbrbText kMoved = {
+        "The player's options are in the game's SETTINGS menu, in the main menu.",
+        "Les options du joueur sont dans le menu RÉGLAGES du jeu (menu principal).",
+        "Die Spieleroptionen sind im Menü EINSTELLUNGEN des Spiels (Hauptmenü).",
+        "Las opciones del jugador están en el menú AJUSTES del juego (menú principal).",
+        "Le opzioni del giocatore sono nel menu IMPOSTAZIONI del gioco (menu principale)."};
+    rows.push_back({Kind::kInfo, TbrbTr(kMoved), kTextDim});
   }
   for (const Group& g : tab.groups) {
     if (g.section == Section::kLive && ShotMode()) continue;  // no PC test numbers in a picture

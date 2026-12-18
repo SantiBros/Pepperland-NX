@@ -42,6 +42,9 @@ struct Setting {
 const std::vector<Setting>& Settings();
 // The entry with this token anywhere in the tree, or null.
 const Setting* FindSetting(const std::string& token);
+// False, with why, if a list of the tree has more entries than the menu has buttons (7) or is
+// deeper than its screens.
+bool CheckSettingsTree(std::string* error);
 
 // Reads `size` bytes at `offset` of an archive file of the game ("gen/main_xbox_3.ark").
 using ReadArchive = std::function<bool(const std::string& archive, uint64_t offset, uint32_t size,

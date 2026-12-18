@@ -142,7 +142,9 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 - **Switch buttons in the game's prompts** *(new in 1.1.0)*. The help bar and every button picture show the Switch
   button you press (B, A, +, -, the shoulder buttons), drawn in the game's own glossy style.
 - **Theater Mode** *(new in 1.1.0)*. In the main menu, under QUICKPLAY: watch a song's performance and hear its music
-  with nobody playing, the note track and HUD hidden. Nothing is recorded as played.
+  with nobody playing, the note track and HUD hidden. By default only the song's own audio plays: no gameplay sounds
+  (Overdrive, streaks, the track's cues) and no crowd. **SETTINGS > SOUND** turns each back on by itself: **Theater
+  Sound Effects** and **Theater Crowd Sounds**. Nothing is recorded as played.
 - **Discord status** *(new in 1.1.0)*. With Switch Discord Activity, Discord shows *The Beatles: Rock Band* and what you
   are doing instead of "Homebrew" (it needs a small change to that module, in `tools/discord/`).
 - **Your own button layout.** In the game's own menu, choose a fret (or Overdrive) and press the button you want for
@@ -150,12 +152,14 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 - **HD Rumble.** A light tick when you hit a note, a duller double buzz when you press wrong, subtle by default, with
   its strength from 20 % to 100 % or off. On Joy-Con and the Pro Controller.
 - **A Settings menu in the game's main menu**, in the game's own style and its five languages: frame rate, 3D
-  resolution, brightness, volume, language, player name (with the Switch's keyboard), controls, instrument,
-  microphone, downloadable content, Discord status and CPU cores.
-- **A debug menu with categories** *(redesigned in 1.1.0)*, after the GTA IV and Prototype Switch ports' menus: live
-  performance (frame rate, frame times with a graph, GPU time, clocks, memory) and every thread's CPU, then graphics,
-  audio, controls, game, diagnostics and every advanced setting, opened with L + R + D-pad right. Like Theater Mode
-  and the Settings menu, it is in the game's language.
+  resolution, Picture (brightness, color, sharpness, button prompts), Sound (volume, microphone), language, Controls
+  (instrument, layout, button mapping, Auto Strum, whammy bar, drums layout, vibration) and System (player name with
+  the Switch's keyboard, updates, Discord status and picture, downloadable content, CPU cores). See [Settings](#settings).
+- **A debug menu with categories** *(redesigned in 1.1.0)*, after the GTA IV and Prototype Switch ports' menus, for
+  testing and tuning: live performance (frame rate, frame times with a graph, GPU time, clocks, memory) and every
+  thread's CPU, then the renderer, audio, fine controls, game, diagnostics and every advanced setting, opened with
+  L + R + D-pad right. The player's own options are in SETTINGS. It is in the language chosen in SETTINGS and changes
+  with it at once.
 - **The game's main thread first** *(new in 1.1.0)*: the thread that limits the frame rate now runs before the game's
   other threads. Not measured on a console yet; the debug menu shows the numbers to compare.
 - **Three or four CPU cores** *(new in 1.1.0)*. Started with four cores (a [Sphaira](https://github.com/ITotalJustice/sphaira)
@@ -314,39 +318,49 @@ Band is played on a guitar controller.
 R (or X) blue, ZR (or A) green, and B or D-pad down the kick pedal; with **Letters**, A green, B red, X blue, Y yellow
 and any shoulder button the kick.
 
-**Vocals** (SETTINGS > CONTROLS > Instrument: Vocals): plug a headset with a microphone into the 3.5 mm jack; the
-controller moves in the menus. Bluetooth headsets (AirPods and the like) can't be used as a microphone: the Switch's
+**Vocals** (SETTINGS > CONTROLS > Instrument: Vocals, and SETTINGS > SOUND > Microphone): plug a headset with a
+microphone into the 3.5 mm jack; the controller moves in the menus. Bluetooth headsets (AirPods and the like) can't be used as a microphone: the Switch's
 Bluetooth carries no microphone audio. Other inputs the system offers to applications, such as a USB microphone in
 the dock, are used if it lists them (untested).
 
 ## Settings
 
-**In the game:** **SETTINGS** in the main menu, after OPTIONS. Frame rate, 3D resolution, brightness, volume, language,
-**CONTROLS** (layout, button mapping, Auto Strum, **Vibration** on or off and **Vibration Strength**, 20 % to 100 %, 40 %
-by default; changing it gives a short buzz at the new strength; **Instrument**: guitar, bass, drums or vocals; **Drums
-Layout**; **Microphone**) and **SYSTEM** (player name, **Updates** and **Automatic Updates**: whether the game looks for
-a newer version when it starts; **Discord Status**; **Downloadable Content**; **CPU Cores**: 4 or 3, see
-[Four CPU cores](#four-cores)). A choice is saved in `tbrb.toml` at once, changing only its own line.
+**In the game:** **SETTINGS** in the main menu, after OPTIONS. Every list in it has at most seven entries, as the
+game's menu has room for:
+
+| SETTINGS | What is in it |
+|---|---|
+| **Frame Rate** | Auto (30 handheld, 60 docked), 30 or 60 |
+| **3D Resolution** | Dynamic, 100 %, 85 %, 75 % or 60 % |
+| **Picture** | **Brightness**; **Color** (natural, vivid or very vivid); **Sharpness** (off, low, medium or high); **Button Prompts** (Switch or Xbox 360) |
+| **Sound** | **Volume**; **Microphone** (headset/USB or off); **Theater Sound Effects** and **Theater Crowd Sounds** (on or off, both off by default: whether Theater Mode plays the gameplay sounds and the venue's crowd as Quickplay does; they apply when THEATER MODE is chosen) |
+| **Language** | Auto (the Switch's) or English, French, German, Spanish, Italian |
+| **Controls** | **Instrument** (guitar, bass, drums or vocals); **Layout**; **Button Mapping**; **Auto Strum**; **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
+| **System** | **Player Name**; **Updates** and **Automatic Updates** (whether the game looks for a newer version when it starts); **Discord Status**; **Discord Picture**; **Downloadable Content**; **CPU Cores** (4 or 3, see [Four CPU cores](#four-cores)) |
+
+A choice is saved in `tbrb.toml` at once, changing only its own line. Those that apply at the next start say so.
 
 **Vibration** works on Joy-Con (attached or detached) and the Pro Controller. A Switch Lite's own controls have no
 rumble motors, so on a Lite it needs a paired Pro Controller or Joy-Con.
 
-**The debug menu:** hold **L + R** (or **Minus + Plus**) and press **D-pad right**. Its tabs (in the game's
-language): Performance (a live card with the frame rate, frame times and their graph, GPU time, clocks and memory),
-Threads (every thread's CPU, live), Graphics, Audio (with the microphone), Controls, Game (DLC, Discord), Diagnostics,
-Advanced, and All settings (save, and the SDK's full list in English, where the port's own options are under
-**TBRB**). L and R change tabs, the D-pad moves and changes values, A chooses, Y saves, B closes it. While it is open
+**The debug menu**, for testing and tuning: hold **L + R** (or **Minus + Plus**) and press **D-pad right**. It is in the
+language chosen in SETTINGS, and changes as soon as you choose another. Its tabs: Performance (a live card with the
+frame rate, frame times and their graph, GPU time, clocks and memory, then the venue's full rate, the CPU layout and
+the four-core tuning), Threads (every thread's CPU, live), Graphics (the renderer's quality and tests), Audio (how the
+songs' audio is fed, and what the microphone gets), Controls (fine-tuning), Game (the DLC found, the Discord status,
+the menus and this menu's look), Diagnostics, Advanced, and All settings (save, and the SDK's own full list, which
+stays in English, where the port's options are under **TBRB**). The player's options are in SETTINGS, not here. L and R change tabs, the D-pad moves and changes values, A chooses, Y saves, B closes it. While it is open
 the game does not get your buttons. Its colour (orange, yellow, red, blue, green, pink, white or rainbow) and
 background are set in its Game tab. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a note on each.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/debug-menu/cpu-cores.png" alt="The debug menu's Performance tab: frame rate settings, then CPU and GPU with the CPU cores setting selected (4) and its explanation at the bottom"></td>
-    <td width="50%"><img src="docs/images/debug-menu/graphics.png" alt="The debug menu's Graphics tab: gamma, colour saturation, sharpness, texture filtering, the 3D scene upscaler and other picture settings"></td>
+    <td width="50%"><img src="docs/images/debug-menu/performance.png" alt="The debug menu's Performance tab: a line pointing to the game's SETTINGS menu, the full-rate venue, then CPU and GPU with Audio on core 3 selected and its explanation at the bottom"></td>
+    <td width="50%"><img src="docs/images/debug-menu/graphics.png" alt="The debug menu's Graphics tab: texture filtering, multisampling, the 3D scene upscaler and its sharpening, the depth buffer and two test switches"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/debug-menu/controls.png" alt="The debug menu's Controls tab: instrument, drums layout, the guitar's layout, fret strum, chord window, whammy and the custom layout's buttons"></td>
-    <td width="50%"><img src="docs/images/debug-menu/spanish-blue-theme.png" alt="The same Performance tab in Spanish with the menu's blue colour: Núcleos de CPU selected, its explanation in Spanish"></td>
+    <td width="50%"><img src="docs/images/debug-menu/controls.png" alt="The debug menu's Controls tab: the chord window and the custom layout's strum buttons, the instruments of several players, and two menu options"></td>
+    <td width="50%"><img src="docs/images/debug-menu/spanish-blue-theme.png" alt="The same Performance tab in Spanish with the menu's blue colour, because the game is set to Spanish: Audio en el núcleo 3 selected, its explanation in Spanish"></td>
   </tr>
 </table>
 
@@ -373,8 +387,7 @@ the fourth the way the GTA IV and Prototype Switch ports do:
 was itself started from its forwarder, set the .nro's **CPU Cores** launch option to 4. Sphaira grants the cores; the
 port writes no launcher files of its own.
 
-**The setting:** **SETTINGS > SYSTEM > CPU Cores** (or the debug menu's Performance tab, `tbrb_cpu_cores` in
-`tbrb.toml`):
+**The setting:** **SETTINGS > SYSTEM > CPU Cores** (`tbrb_cpu_cores` in `tbrb.toml`):
 
 | CPU Cores | What it does |
 |---|---|
@@ -469,8 +482,10 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 1.1.0 adds DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status, a new debug menu, the main thread
 first and the use of a fourth CPU core, and fixes buttons not read in songs and settings lost after a restart. Its
-changes were checked on a PC build of the same port; **they have not been tested on a Switch yet**, and
-[docs/INSTALL.md](docs/INSTALL.md) says what each still needs.
+changes were checked on a PC build of the same port. A test build was then played on a Switch Lite: four cores, DLC and
+Theater Mode worked there, and the crash it found in SETTINGS > CONTROLS and Theater Mode's extra sounds are fixed in
+this release (those fixes were checked on the PC build). [docs/INSTALL.md](docs/INSTALL.md) says what each change
+still needs on a console.
 1.0.0 was developed and tested on a Switch Lite (Mariko, Atmosphère 1.11.2, firmware 22.5.0) with a CPU overclock,
 where songs played at about 30 frames a second.
 
