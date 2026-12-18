@@ -29,6 +29,7 @@
 #include <pthread.h>
 
 #include <rex/cvar.h>
+#include "tbrb_cores.h"
 #include <rex/logging.h>
 
 #ifdef __SWITCH__
@@ -231,6 +232,7 @@ void Worker() {
 }
 
 void* WorkerEntry(void*) {
+  TbrbPreferCore3("rumble");
   Worker();
   return nullptr;
 }

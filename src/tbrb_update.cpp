@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <rex/cvar.h>
+#include "tbrb_cores.h"
 #include <rex/filesystem.h>
 #include <rex/filesystem/game_source.h>
 #include <rex/logging.h>
@@ -445,6 +446,7 @@ void AutoCheck() {
 }
 
 void* WorkerMain(void*) {
+  TbrbPreferCore3("update");
   std::unique_lock<std::mutex> lock(g_jobs);
   for (;;) {
     const auto ready = [] { return g_stop || g_job != nullptr; };

@@ -37,6 +37,7 @@
 #include <thread>
 
 #include <rex/cvar.h>
+#include "tbrb_cores.h"
 #include <rex/hook.h>
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
@@ -60,6 +61,8 @@ namespace {
 std::atomic<uint32_t> g_raised{0};
 
 void RaiseThisThread(const char* what) {
+  // With four cores, the song's music and mixer threads prefer core 3 (tbrb_cores.cpp).
+  TbrbPreferCore3(what, /*audio=*/true);
 #if defined(TBRB_PC_TEST) && defined(__linux__)
   // PC test build on two cores: the game's main thread and the software GPU take both, the music
   // decoder starves and songs crawl. Nice the audio threads up.

@@ -219,6 +219,19 @@ switch_gpu_mhz = 0
 # threads on cores 1 and 2; game is every game thread at the same priority, as before 1.1.0. It can
 # be changed live in the debug menu (Performance), and its Threads tab shows each thread's CPU.
 tbrb_cpu_layout = "main_first"
+# CPU cores (1.1.0): 4 (default) or 3. A game started from the Homebrew Menu (holding R on a game)
+# gets three cores; started with four (Sphaira's "CPU Cores: 4" launch option, or a forwarder it
+# installs with 4 cores), core 3 runs the audio threads and the shader compiles and cores 0-2 stay
+# for the game. 3 keeps every thread on cores 0-2 even then, core 3 left to the system. Also in the
+# game: SETTINGS > SYSTEM > CPU Cores. Applies at the next start.
+tbrb_cpu_cores = "4"
+# With four cores in use, the song's music and audio threads and the SDK's Audio Worker on core 3.
+# false: they stay on cores 0-2 and only the shader compiles and the port's small threads use core 3
+# (try it if the sound crackles with four cores).
+tbrb_core3_audio = true
+# With four cores in use, the SDK's XMA Decoder thread on core 3 too. false (default): it stays on
+# cores 0-2, as the GTA IV port chose after its audio stuttered with it on core 3.
+tbrb_core3_xma = false
 # GPU submissions recorded ahead of the GPU: 2 since 0.0.11 (4 before). When the GPU is the limit,
 # as in the songs, each one ahead is more delay between a press and the picture.
 tbrb_native_submissions_in_flight = 2

@@ -63,6 +63,7 @@ add_executable(tbrb
     src/tbrb_discord.cpp
     src/tbrb_mic.cpp
     src/tbrb_perf.cpp
+    src/tbrb_cores.cpp
     src/native/tbrb_native_system.cpp
     src/native/native_renderer.cpp
     src/native/native_textures.cpp
@@ -128,6 +129,9 @@ if(NOT REXGLUE_PLATFORM_SWITCH)
     return()
 endif()
 rexglue_switch_configure_target(tbrb GPU_PLUGINS xenos)
+# src/tbrb_cores.cpp: every core mask the program sets goes through it (four cores: core 3 kept for
+# the port's background threads, out of the game's masks).
+target_link_options(tbrb PRIVATE "LINKER:--wrap=svcSetThreadCoreMask")
 # The name shown in the Switch's homebrew menu and its author: the only place they are set. Change
 # them here or at configure time (cmake -DTBRB_APP_NAME="..." -DTBRB_APP_AUTHOR="..."). Nothing on
 # the SD card depends on them: settings, saves, logs and shader caches live next to the .nro,

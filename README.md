@@ -23,7 +23,7 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-26163f?style=for-the-badge)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support%20the%20port-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/santibros)
 
-**[⬇ Installer page](https://santibros.github.io/Pepperland-NX/)** · [What it is](#what-it-is) · [See it running](#see-it-running) · [Install](#how-to-install) · [Updating](#updating) · [Controls](#controls) · [Settings](#settings) · [Recommended clocks](#clocks) · [FAQ](#faq) · [Credits](#credits) · [Changelog](CHANGELOG.md)
+**[⬇ Installer page](https://santibros.github.io/Pepperland-NX/)** · [What it is](#what-it-is) · [See it running](#see-it-running) · [Install](#how-to-install) · [Updating](#updating) · [Controls](#controls) · [Settings](#settings) · [Four CPU cores](#four-cores) · [Recommended clocks](#clocks) · [FAQ](#faq) · [Credits](#credits) · [Changelog](CHANGELOG.md)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/santibros)
 
@@ -151,13 +151,17 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   its strength from 20 % to 100 % or off. On Joy-Con and the Pro Controller.
 - **A Settings menu in the game's main menu**, in the game's own style and its five languages: frame rate, 3D
   resolution, brightness, volume, language, player name (with the Switch's keyboard), controls, instrument,
-  microphone, downloadable content and Discord status.
+  microphone, downloadable content, Discord status and CPU cores.
 - **A debug menu with categories** *(redesigned in 1.1.0)*, after the GTA IV and Prototype Switch ports' menus: live
   performance (frame rate, frame times with a graph, GPU time, clocks, memory) and every thread's CPU, then graphics,
   audio, controls, game, diagnostics and every advanced setting, opened with L + R + D-pad right. Like Theater Mode
   and the Settings menu, it is in the game's language.
 - **The game's main thread first** *(new in 1.1.0)*: the thread that limits the frame rate now runs before the game's
   other threads. Not measured on a console yet; the debug menu shows the numbers to compare.
+- **Three or four CPU cores** *(new in 1.1.0)*. Started with four cores (a [Sphaira](https://github.com/ITotalJustice/sphaira)
+  forwarder with CPU Cores: 4), the port moves its audio and shader work to the fourth core and leaves the other three
+  to the game, as the GTA IV and Prototype Switch ports do. 4 by default; choose 3 in **SETTINGS > SYSTEM**. See
+  [Four CPU cores](#four-cores).
 - **Menus without the online features.** The Xbox LIVE parts, leaderboards and the Music Store are taken out and the
   rest of each menu closes up.
 - **In your language.** The game's text in English, French, German, Spanish or Italian, following the Switch's
@@ -215,7 +219,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
    42-character files in `Content/0000000000000000/454108B1/00000002/`, or that whole `454108B1` folder).
 
 4. **Play.** Hold **R** while you start any game to open the Homebrew Menu, then choose **Pepperland NX**. Not from the
-   Album: it doesn't have enough memory.
+   Album: it doesn't have enough memory. For the fourth CPU core, start it from a Sphaira forwarder instead: see
+   [Four CPU cores](#four-cores).
 
 The first time a venue appears, its shaders are made while it plays, so it can stutter once. They are saved, and from
 then on prepared before the game's first frame.
@@ -320,8 +325,8 @@ the dock, are used if it lists them (untested).
 **CONTROLS** (layout, button mapping, Auto Strum, **Vibration** on or off and **Vibration Strength**, 20 % to 100 %, 40 %
 by default; changing it gives a short buzz at the new strength; **Instrument**: guitar, bass, drums or vocals; **Drums
 Layout**; **Microphone**) and **SYSTEM** (player name, **Updates** and **Automatic Updates**: whether the game looks for
-a newer version when it starts; **Discord Status**; **Downloadable Content**). A choice is saved in `tbrb.toml` at once,
-changing only its own line.
+a newer version when it starts; **Discord Status**; **Downloadable Content**; **CPU Cores**: 4 or 3, see
+[Four CPU cores](#four-cores)). A choice is saved in `tbrb.toml` at once, changing only its own line.
 
 **Vibration** works on Joy-Con (attached or detached) and the Pro Controller. A Switch Lite's own controls have no
 rumble motors, so on a Lite it needs a paired Pro Controller or Joy-Con.
@@ -331,8 +336,61 @@ language): Performance (a live card with the frame rate, frame times and their g
 Threads (every thread's CPU, live), Graphics, Audio (with the microphone), Controls, Game (DLC, Discord), Diagnostics,
 Advanced, and All settings (save, and the SDK's full list in English, where the port's own options are under
 **TBRB**). L and R change tabs, the D-pad moves and changes values, A chooses, Y saves, B closes it. While it is open
-the game does not get your buttons. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
-note on each.
+the game does not get your buttons. Its colour (orange, yellow, red, blue, green, pink, white or rainbow) and
+background are set in its Game tab. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a note on each.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/debug-menu/cpu-cores.png" alt="The debug menu's Performance tab: frame rate settings, then CPU and GPU with the CPU cores setting selected (4) and its explanation at the bottom"></td>
+    <td width="50%"><img src="docs/images/debug-menu/graphics.png" alt="The debug menu's Graphics tab: gamma, colour saturation, sharpness, texture filtering, the 3D scene upscaler and other picture settings"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/debug-menu/controls.png" alt="The debug menu's Controls tab: instrument, drums layout, the guitar's layout, fret strum, chord window, whammy and the custom layout's buttons"></td>
+    <td width="50%"><img src="docs/images/debug-menu/spanish-blue-theme.png" alt="The same Performance tab in Spanish with the menu's blue colour: Núcleos de CPU selected, its explanation in Spanish"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>The debug menu (1.1.0), captured from the port's PC test build with its live numbers hidden: on a Switch
+the Performance tab also has the live card (frame rate, frame times, GPU time, clocks, memory). Bottom right: in
+Spanish, with the blue colour.</sub></p>
+
+<a name="four-cores"></a>
+
+## Three or four CPU cores
+
+The Switch's CPU has four cores. A game gets three of them (0, 1 and 2); core 3 belongs to the system. A homebrew
+started from the Homebrew Menu (holding **R** on a game) also gets three. Started with four, Pepperland NX 1.1.0 uses
+the fourth the way the GTA IV and Prototype Switch ports do:
+
+- **Cores 0-2 stay for the game's own threads**, as always, above all the main thread that limits the frame rate.
+- **Core 3 takes the port's background work:** the song's music and audio threads, the SDK's Audio Worker, the shader
+  and pipeline compiles, and the microphone, Discord, rumble and update threads. Each of them prefers core 3 but may
+  still run on the others, so none can get stuck behind the system there. The SDK's XMA Decoder stays with the game
+  (`tbrb_core3_xma` moves it too): the GTA IV port's audio stuttered with it on core 3.
+
+**How to start it with four cores:** with [Sphaira](https://github.com/ITotalJustice/sphaira), install a forwarder for
+`switch/tbrb-nx/tbrb.nro` with **CPU Cores: 4** and start the game from it (from the HOME Menu). Or, in a Sphaira that
+was itself started from its forwarder, set the .nro's **CPU Cores** launch option to 4. Sphaira grants the cores; the
+port writes no launcher files of its own.
+
+**The setting:** **SETTINGS > SYSTEM > CPU Cores** (or the debug menu's Performance tab, `tbrb_cpu_cores` in
+`tbrb.toml`):
+
+| CPU Cores | What it does |
+|---|---|
+| **4** (default) | Uses core 3 as above whenever the game was started with four cores |
+| **3** | Every thread on cores 0-2 even when four are given, core 3 left to the system, as before 1.1.0 |
+
+It applies at the next start. Started from the Homebrew Menu (three cores) both are the same. The debug menu's
+Performance tab says how many cores the game was started with and how many it uses, the Threads tab shows each
+thread's cores, and the log has `cpu cores:` lines.
+
+> [!NOTE]
+> New in 1.1.0 and **not tested on a console yet** (a PC has no core 3 to give). Whether four cores raise the frame
+> rate or let songs play smoothly at a lower CPU clock is what the first tests on a Switch will show. If the sound
+> crackles with four cores, first turn **Audio on core 3** off in the debug menu (Performance tab, `tbrb_core3_audio`):
+> the audio then stays with the game and only the shader compiles and the small threads use core 3. If that doesn't
+> help, choose **3**, and please report it in an [issue](../../issues/new/choose) with your log.
 
 <a name="clocks"></a>
 
@@ -409,16 +467,18 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Status
 
-1.1.0 adds DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status and a new debug menu, and fixes
-buttons not read in songs and settings lost after a restart. Its changes were checked on a PC build of the same port;
-**they have not been tested on a Switch yet**, and [docs/INSTALL.md](docs/INSTALL.md) says what each still needs.
+1.1.0 adds DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status, a new debug menu, the main thread
+first and the use of a fourth CPU core, and fixes buttons not read in songs and settings lost after a restart. Its
+changes were checked on a PC build of the same port; **they have not been tested on a Switch yet**, and
+[docs/INSTALL.md](docs/INSTALL.md) says what each still needs.
 1.0.0 was developed and tested on a Switch Lite (Mariko, Atmosphère 1.11.2, firmware 22.5.0) with a CPU overclock,
 where songs played at about 30 frames a second.
 
 - **Help wanted:** how it runs on your console (model, docked or handheld, the clocks you use), with the newest files
   from `switch/tbrb-nx/logs/`, in an [issue](../../issues/new/choose).
 - New in 1.1.0 and waiting for console reports: the microphone with a real headset (and which inputs your Switch
-  lists, in the log), how drums feel, Theater Mode on screen, and the Switch buttons in the prompts.
+  lists, in the log), how drums feel, Theater Mode on screen, the Switch buttons in the prompts, and how songs run
+  with four CPU cores and with the main thread first.
 - HD Rumble and button mapping on detached Joy-Con are new in 1.0.0: reports on how they feel are welcome.
 - Also not measured on a console yet: 1.0.0's faster translated code, docked play, the original Switch, and an
   update from inside the game (the first one comes with the version after 1.0.0).
@@ -456,6 +516,9 @@ jack.
 
 **Where do the DLC songs go?** In `switch/tbrb-nx/dlc/`, as the packages from your Xbox 360. They are read as they are.
 
+**Does it use all four CPU cores?** When it is started with four: from a Sphaira forwarder installed with CPU Cores: 4
+(see [Four CPU cores](#four-cores)). From the Homebrew Menu every homebrew gets three.
+
 ## Building from source
 
 See [docs/BUILDING.md](docs/BUILDING.md). You need your own `default.xex`; the translated code is made on your computer
@@ -480,41 +543,56 @@ If you enjoy the port, you can support it on [Ko-fi](https://ko-fi.com/santibros
 
 ## Credits
 
-**Pepperland NX is made by [SantiBros](https://github.com/SantiBros):** the port, its changes to the renderer and the
-game, the settings menu, HD Rumble, the installer page and the in-game updater.
-
-It stands on the work of many people: thank you to every project below. [NOTICE](NOTICE) lists the licenses
-and exactly which files come from where.
+**Pepperland NX is made by [SantiBros](https://github.com/SantiBros).** What is the port's own: the port itself and its
+changes to the game, the native renderer's work for this game, the Settings menu, HD Rumble, the installer page and
+the in-game updater (adapted from SantiBros's Spider-Man 2 port), and in 1.1.0 the DLC loading, the Switch button
+pictures, drums and the microphone, Theater Mode, the Discord status file, the debug menu's tabs and translations and
+the three/four-core option. Each of those is built on the work below, and every row says what came from where, so
+nothing from another project is presented as the port's own. [NOTICE](NOTICE) lists the licenses and exactly which
+files come from where. Thank you to everyone below.
 
 **The foundation**
 
-| Project | What Pepperland NX uses from it |
-|---|---|
-| [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) | The static recompiler that translates the game's code, and the Xbox 360 runtime and Vulkan backend linked into the NRO (BSD-3-Clause) |
-| [Xenia](https://github.com/xenia-project/xenia) | The Xbox 360 research and code the ReXGlue SDK is derived from (BSD-3-Clause) |
-| [mesa-switch](https://github.com/danfromtico/mesa-switch) | Mesa's NVK Vulkan driver for the Switch (MIT) |
-| [libnx](https://github.com/switchbrew/libnx) and [devkitPro](https://devkitpro.org/) | The Switch homebrew library and toolchain |
+| Project | By | What Pepperland NX uses from it |
+|---|---|---|
+| [ReXGlue SDK](https://github.com/rexglue/rexglue-sdk) | the ReXGlue developers | The static recompiler that translates the game's code, and the Xbox 360 runtime and Vulkan backend linked into the NRO (BSD-3-Clause). Its content manager and STFS package reader are what read the DLC packages |
+| [Xenia](https://github.com/xenia-project/xenia) | the Xenia team | The Xbox 360 research and code the ReXGlue SDK is derived from, the STFS reader included (BSD-3-Clause) |
+| [mesa-switch](https://github.com/danfromtico/mesa-switch) | danfromtico | Mesa's NVK Vulkan driver for the Switch (MIT) |
+| [libnx](https://github.com/switchbrew/libnx) and [devkitPro](https://devkitpro.org/) | switchbrew, devkitPro | The Switch homebrew library and toolchain (the toolchain is built from their sources, see [docs/BUILDING.md](docs/BUILDING.md)) |
+| [Dear ImGui](https://github.com/ocornut/imgui) | Omar Cornut and contributors | Draws the debug menu and the shader window (MIT, part of the SDK) |
 
 **Other Xbox 360 ports to the Switch**
 
-| Project | What Pepperland NX uses from it |
-|---|---|
-| [gh3-nx](https://github.com/guillermedev75/gh3-nx) (Guitar Hero III) | The port this one was built on: the native renderer, frame pacing, the Horizon layer, the GPU-wait yield and two SDK patches |
-| [project8-sw](https://github.com/R-drg/project8-sw) | The native renderer and Horizon layer gh3-nx took, and the SDK's 16-patch series |
-| [nfsmw-nx](https://github.com/StevensND/nfsmw-nx) (Need for Speed: Most Wanted) | Where the native renderer began |
-| [F.E.A.R. NX](https://github.com/infriker/fear-nx) | The per-frame upload of the game's video planes |
-| [NFS Carbon NX](https://github.com/zofo007/NFS-Carbon-NX) | The audio queue refill after a gap |
-| [nfscarbon-nx](https://github.com/Kaays/nfscarbon-nx) | Guest spinlocks that sleep after 64 tries |
-| [Max Payne 3 NX](https://github.com/VasilkovND/mp3-nx) | The ARM fences for PowerPC barriers, and the gamma ramp |
-| [Gears of War 2 NX](https://github.com/VasilkovND/gears2-nx) | The GPU-wait yield |
-| [BigTheftNX-4](https://github.com/TheGabr0-AI/BigTheftNX-4) (GTA IV) and [blacklight_reswitch](https://github.com/lemasterxar5/blacklight_reswitch) (Prototype) | The look and handling of the debug menu, adapted from their game menus (GPL-3.0), and the main-thread-first CPU layout from the GTA IV port's notes |
+| Project | By | What Pepperland NX uses from it |
+|---|---|---|
+| [gh3-nx](https://github.com/guillermedev75/gh3-nx) (Guitar Hero III) | guillermedev75 | The port this one was built on: the native renderer, frame pacing, the Horizon layer, the GPU-wait yield and two SDK patches |
+| [project8-sw](https://github.com/R-drg/project8-sw) | R-drg | The native renderer and Horizon layer gh3-nx took, and the SDK's 16-patch series |
+| [nfsmw-nx](https://github.com/StevensND/nfsmw-nx) (Need for Speed: Most Wanted) | StevensND | Where the native renderer began |
+| [F.E.A.R. NX](https://github.com/infriker/fear-nx) | infriker | The per-frame upload of the game's video planes |
+| [NFS Carbon NX](https://github.com/zofo007/NFS-Carbon-NX) | zofo007 | The audio queue refill after a gap |
+| [nfscarbon-nx](https://github.com/Kaays/nfscarbon-nx) | Kaays | Guest spinlocks that sleep after 64 tries |
+| [Max Payne 3 NX](https://github.com/VasilkovND/mp3-nx) | VasilkovND | The ARM fences for PowerPC barriers, and the gamma ramp |
+| [Gears of War 2 NX](https://github.com/VasilkovND/gears2-nx) | VasilkovND | The GPU-wait yield |
+| [BigTheftNX-4](https://github.com/TheGabr0-AI/BigTheftNX-4) (GTA IV) | TheGabr0-AI | *1.1.0:* the look and handling of the debug menu, adapted from its game menu (GPL-3.0); the main-thread-first CPU layout, from its CPU notes; and the four-core layout, from its "system core" (the game's threads kept on cores 0-2, the audio and shader compiles on core 3, every core mask filtered in one place), including its finding that the XMA Decoder made the audio stutter on core 3. The four-core code here is written separately, following that approach |
+| [blacklight_reswitch](https://github.com/lemasterxar5/blacklight_reswitch) (Prototype) | lemasterxar5 | *1.1.0:* the look and handling of the debug menu, adapted from its game menu (GPL-3.0), and the same four-core layout, on by default with a setting to turn it off, as this port's CPU Cores option is |
+
+**Switch homebrew the port works with or learned from**
+
+| Project | By | What it is to Pepperland NX |
+|---|---|---|
+| [NetherSX2_nx](https://github.com/NaGaa95/NetherSX2_nx) | NaGaa95 | Where the four-core layout of the GTA IV and Prototype ports comes from (MIT): this port follows it through them (approach only, no code copied) |
+| [Sphaira](https://github.com/ITotalJustice/sphaira) | ITotalJustice | The launcher that gives the port four cores: its forwarders installed with CPU Cores: 4, and its CPU Cores launch option. The port's documentation follows its warning that core 3 is shared with system services. No code from it is in the port |
+| [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity) | saekaze | Shows the port on Discord (MIT). `tools/discord/` holds the port's small change to it, so it reads the status file the port writes |
+| [SaltyNX](https://github.com/masagrator/SaltyNX), [Status Monitor Overlay](https://github.com/masagrator/Status-Monitor-Overlay) and [ReverseNX-RT](https://github.com/masagrator/ReverseNX-RT) | masagrator | Their shared-memory formats, which the SDK layer follows to show the port's frame rate in Status Monitor and follow ReverseNX-RT's mode (formats only, no code copied) |
+| [nx-hbloader](https://github.com/switchbrew/nx-hbloader) | switchbrew | How a Homebrew Menu launch is set up (the three cores it grants), as a reference |
+| [sys-clk](https://github.com/retronx-team/sys-clk) | retronx-team | The clock tool the [recommended clocks](#clocks) are set with (the port never changes clocks itself) |
 
 **Other ports of this game**
 
-| Project | What Pepperland NX learned from it |
-|---|---|
-| [The Beatles: Rock Band PC port](https://github.com/mercurialw0rld/thebeatlesrockband-pcport) | How the music refill and audio threads, the whammy axis and the worker barrier behave (facts and approach; no code copied) |
-| [magical-mystery-recomp](https://github.com/pedrohenrique505/magical-mystery-recomp) | The game's function list, and how its network and input imports behave (facts; no code copied) |
+| Project | By | What Pepperland NX learned from it |
+|---|---|---|
+| [The Beatles: Rock Band PC port](https://github.com/mercurialw0rld/thebeatlesrockband-pcport) | mercurialw0rld | How the music refill and audio threads, the whammy axis and the worker barrier behave (facts and approach; no code copied) |
+| [magical-mystery-recomp](https://github.com/pedrohenrique505/magical-mystery-recomp) | pedrohenrique505 | The game's function list, and how its network and input imports behave (facts; no code copied) |
 
 **And also**
 
@@ -522,7 +600,11 @@ and exactly which files come from where.
 |---|---|
 | [Spider-Man 2 (Xbox) for Nintendo Switch](https://github.com/SantiBros/SpiderMan2-2004-NX) | SantiBros's earlier port: the model for the installer page, the locked releases and this page, and the in-game updater, adapted from its own |
 | [AMD FidelityFX CAS](https://github.com/GPUOpen-Effects/FidelityFX-CAS) | The sharpening filter, written here from its published algorithm (MIT) |
-| [Shrikhand](https://fonts.google.com/specimen/Shrikhand) and [Monoton](https://fonts.google.com/specimen/Monoton) | The fonts of the port's icons and the installer page (SIL Open Font License) |
+| [Shrikhand](https://fonts.google.com/specimen/Shrikhand) and [Monoton](https://fonts.google.com/specimen/Monoton) | The fonts of the port's icons and the installer page (SIL Open Font License), by Jonny Pinhorn and Vernon Adams |
+| [DejaVu fonts](https://dejavu-fonts.github.io/) | The letters on the Switch button pictures in the game's prompts (DejaVu Sans Bold, rendered into the pictures; free license). The buttons themselves are the port's own drawings: no Nintendo or Microsoft art |
+| The PlayStation 3 game's controller mods | The idea of playing the drums on buttons (1.1.0 follows how they play). The layouts and code are the port's own |
+
+The debug menu is drawn in the Switch's own shared system font, read from the console at run time (not included).
 
 And to **Harmonix** and **The Beatles**, for the game.
 

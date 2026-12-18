@@ -58,6 +58,64 @@ inline const TbrbSettingText kTbrbSettingTexts[] = {
      {"2 = 30 fps, 1 = up to 60 fps.", "2 = 30 i/s, 1 = jusqu'à 60 i/s.",
       "2 = 30 fps, 1 = bis zu 60 fps.", "2 = 30 fps, 1 = hasta 60 fps.",
       "2 = 30 fps, 1 = fino a 60 fps."}},
+    {"tbrb_cpu_cores",
+     {"CPU cores", "Cœurs CPU", "CPU-Kerne", "Núcleos de CPU", "Core CPU"},
+     {"4 (default): started with four cores, core 3 runs the audio and the shader compiles and cores "
+      "0-2 stay for the game. 3: every thread on cores 0-2, core 3 left to the system. Next start. "
+      "Four cores come from how the game is started (Sphaira's CPU Cores 4).",
+      "4 (par défaut) : lancé avec quatre cœurs, le cœur 3 fait l'audio et la compilation des "
+      "shaders et les cœurs 0-2 restent au jeu. 3 : tous les threads sur les cœurs 0-2, le cœur 3 "
+      "reste au système. Au prochain démarrage. Les quatre cœurs dépendent du lancement (CPU Cores "
+      "4 de Sphaira).",
+      "4 (Standard): Mit vier Kernen gestartet übernimmt Kern 3 Audio und Shader-Kompilierung, Kerne "
+      "0-2 bleiben dem Spiel. 3: alle Threads auf Kernen 0-2, Kern 3 bleibt dem System. Ab dem "
+      "nächsten Start. Vier Kerne hängen vom Start ab (Sphairas CPU Cores 4).",
+      "4 (por defecto): iniciado con cuatro núcleos, el núcleo 3 lleva el audio y la compilación de "
+      "shaders y los núcleos 0-2 quedan para el juego. 3: todos los hilos en los núcleos 0-2, el "
+      "núcleo 3 queda para el sistema. Al próximo inicio. Los cuatro núcleos dependen de cómo se "
+      "inicia el juego (CPU Cores 4 de Sphaira).",
+      "4 (predefinito): avviato con quattro core, il core 3 gestisce l'audio e la compilazione degli "
+      "shader e i core 0-2 restano al gioco. 3: tutti i thread sui core 0-2, il core 3 resta al "
+      "sistema. Dal prossimo avvio. I quattro core dipendono da come si avvia il gioco (CPU Cores 4 "
+      "di Sphaira)."}},
+    {"tbrb_core3_audio",
+     {"Audio on core 3", "Audio sur le cœur 3", "Audio auf Kern 3", "Audio en el núcleo 3",
+      "Audio sul core 3"},
+     {"With four cores in use, the song's music and audio threads and the SDK's Audio Worker on core "
+      "3. Off: they stay on cores 0-2 and only the shader compiles and the port's small threads use "
+      "core 3. Try Off if the sound crackles with four cores. Next start.",
+      "Avec quatre cœurs utilisés, les threads de musique et d'audio de la chanson et l'Audio Worker "
+      "du SDK sur le cœur 3. Non : ils restent sur les cœurs 0-2 et seuls la compilation des shaders "
+      "et les petits threads du portage utilisent le cœur 3. Essayez Non si le son grésille avec "
+      "quatre cœurs. Au prochain démarrage.",
+      "Mit vier Kernen in Gebrauch die Musik- und Audio-Threads des Songs und den Audio Worker des "
+      "SDK auf Kern 3. Aus: Sie bleiben auf Kernen 0-2, und nur die Shader-Kompilierung und die "
+      "kleinen Threads der Portierung nutzen Kern 3. Versuchen Sie Aus, wenn der Ton mit vier Kernen "
+      "knistert. Ab dem nächsten Start.",
+      "Con cuatro núcleos en uso, los hilos de música y audio de la canción y el Audio Worker del SDK "
+      "en el núcleo 3. No: se quedan en los núcleos 0-2 y solo la compilación de shaders y los hilos "
+      "pequeños del port usan el núcleo 3. Prueba No si el sonido chisporrotea con cuatro núcleos. Al "
+      "próximo inicio.",
+      "Con quattro core in uso, i thread di musica e audio della canzone e l'Audio Worker dell'SDK "
+      "sul core 3. No: restano sui core 0-2 e solo la compilazione degli shader e i piccoli thread "
+      "del port usano il core 3. Prova No se l'audio gracchia con quattro core. Dal prossimo avvio."}},
+    {"tbrb_core3_xma",
+     {"XMA decoder on core 3", "Décodeur XMA sur le cœur 3", "XMA-Decoder auf Kern 3",
+      "Decodificador XMA en el núcleo 3", "Decoder XMA sul core 3"},
+     {"With four cores in use, the SDK's XMA Decoder thread on core 3 too. Off (default): it stays on "
+      "cores 0-2, as the GTA IV port chose after its audio stuttered with it on core 3. Next start.",
+      "Avec quatre cœurs utilisés, le thread XMA Decoder du SDK aussi sur le cœur 3. Non (par "
+      "défaut) : il reste sur les cœurs 0-2, comme l'a choisi le portage de GTA IV après des coupures "
+      "du son avec lui sur le cœur 3. Au prochain démarrage.",
+      "Mit vier Kernen in Gebrauch auch den XMA-Decoder-Thread des SDK auf Kern 3. Aus (Standard): "
+      "Er bleibt auf Kernen 0-2, wie es die GTA-IV-Portierung wählte, nachdem ihr Ton dort stockte. "
+      "Ab dem nächsten Start.",
+      "Con cuatro núcleos en uso, el hilo XMA Decoder del SDK también en el núcleo 3. No (por "
+      "defecto): se queda en los núcleos 0-2, como eligió el port de GTA IV después de que su audio "
+      "se cortara con él en el núcleo 3. Al próximo inicio.",
+      "Con quattro core in uso, anche il thread XMA Decoder dell'SDK sul core 3. No (predefinito): "
+      "resta sui core 0-2, come ha scelto il port di GTA IV dopo che il suo audio si interrompeva con "
+      "lui sul core 3. Dal prossimo avvio."}},
     {"tbrb_cpu_layout",
      {"CPU layout", "Répartition CPU", "CPU-Aufteilung", "Reparto de la CPU", "Ripartizione CPU"},
      {"Main first: the game's main thread, the one that limits the frame rate, runs before the "

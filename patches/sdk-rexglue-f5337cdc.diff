@@ -3236,10 +3236,10 @@ index 00000000..aacb9705
 +}  // namespace rex::ui::nx
 diff --git a/include/rex/ui/switch_perf_live.h b/include/rex/ui/switch_perf_live.h
 new file mode 100644
-index 00000000..44847070
+index 00000000..49c88f61
 --- /dev/null
 +++ b/include/rex/ui/switch_perf_live.h
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,40 @@
 +/**
 + * @file        switch_perf_live.h
 + * @brief       Live per-thread CPU use on the console, for a port's own menus
@@ -3268,6 +3268,14 @@ index 00000000..44847070
 +
 +/* Fills up to max entries and returns how many; 0 off the console. */
 +size_t RexSwitchPerfThreadsLive(struct RexPerfThreadLive* out, size_t max);
++
++/* Every registered thread's name and kernel handle (Pepperland NX's four-core layout finds the SDK's
++ * audio threads by name). Any thread may call it; returns how many, 0 off the console. */
++struct RexPerfThreadId {
++  char name[32];
++  uint32_t handle;
++};
++size_t RexSwitchPerfThreadIds(struct RexPerfThreadId* out, size_t max);
 +
 +#ifdef __cplusplus
 +}
@@ -23340,10 +23348,10 @@ index 00000000..036f6c0d
 +void regfree(regex_t* re) { (void)re; }
 diff --git a/src/ui/switch_perf.cpp b/src/ui/switch_perf.cpp
 new file mode 100644
-index 00000000..927fe94d
+index 00000000..6a7097c3
 --- /dev/null
 +++ b/src/ui/switch_perf.cpp
-@@ -0,0 +1,1268 @@
+@@ -0,0 +1,1281 @@
 +/**
 + * @file        switch_perf.cpp
 + * @brief       Performance measurement on the console, without a debugger
@@ -24568,6 +24576,19 @@ index 00000000..927fe94d
 + * A port's menu (switch_perf_live.h): each registered thread's CPU since the previous call, with
 + * its own tick history, apart from the 10-second report's. One caller, about once a second.
 + */
++size_t RexSwitchPerfThreadIds(struct RexPerfThreadId* out, size_t max) {
++  size_t n = 0;
++  for (size_t i = 0; i < kMaxThreads && n < max; ++i) {
++    const u32 h = g_slots[i].handle.load();
++    if (!h) continue;
++    std::memcpy(out[n].name, g_slots[i].name, sizeof(out[n].name));
++    out[n].name[sizeof(out[n].name) - 1] = 0;
++    out[n].handle = h;
++    ++n;
++  }
++  return n;
++}
++
 +size_t RexSwitchPerfThreadsLive(struct RexPerfThreadLive* out, size_t max) {
 +  static u64 last_ticks[kMaxThreads];
 +  static u32 seen[kMaxThreads];

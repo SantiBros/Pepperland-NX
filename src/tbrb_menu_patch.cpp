@@ -61,6 +61,7 @@ const std::vector<Setting>& Settings() {
            {"tbrb_update_check", {"tbrb_on", "tbrb_off"}},
            {"tbrb_discord", {"tbrb_on", "tbrb_off"}},
            {"tbrb_dlc", {"tbrb_on", "tbrb_off"}},
+           {"tbrb_cpu_cores", {"tbrb_cores_4", "tbrb_cores_3"}},
        }},
   };
   return settings;
@@ -468,6 +469,10 @@ const Text kTexts[] = {
      "Estado en Discord: %s", "Stato su Discord: %s"},
     {"tbrb_dlc", "Downloadable Content: %s", "Contenu téléchargeable : %s", "Zusatzinhalte: %s",
      "Contenido descargable: %s", "Contenuti scaricabili: %s"},
+    {"tbrb_cpu_cores", "CPU Cores: %s", "Cœurs CPU : %s", "CPU-Kerne: %s", "Núcleos de CPU: %s",
+     "Core CPU: %s"},
+    {"tbrb_cores_4", "4", "4", "4", "4", "4"},
+    {"tbrb_cores_3", "3", "3", "3", "3", "3"},
     {"tbrb_update", "Updates: %s", "Mises à jour : %s", "Updates: %s", "Actualizaciones: %s",
      "Aggiornamenti: %s"},
     {"tbrb_update_check", "Automatic Updates: %s", "Mises à jour auto : %s",

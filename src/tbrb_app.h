@@ -25,6 +25,7 @@
 #include <rex/ui/overlay/achievement_notification.h>
 
 #include "dump_gate.h"
+#include "tbrb_cores.h"
 #include "tbrb_update.h"
 #include "frame_stats.h"
 #include "native/tbrb_native_system.h"
@@ -88,6 +89,8 @@ class TbrbApp : public rex::ReXApp {
   // The native renderer replaces the emulated GPU as a whole. With "xenos" the SDK creates the
   // emulated one itself: on the Switch the plugin is linked into the executable.
   void OnPreSetup(rex::RuntimeConfig& config) override {
+    // Three or four cores (tbrb_cpu_cores), before the renderer and the game start their threads.
+    TbrbCoresInit();
     if (tbrb::native::Enabled()) {
       config.graphics = tbrb::native::CreateGraphicsSystem();
     }

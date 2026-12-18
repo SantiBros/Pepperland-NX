@@ -49,6 +49,7 @@
 #include <rex/ui/keybinds.h>
 #include <rex/ui/overlay/settings_overlay.h>
 
+#include "tbrb_cores.h"
 #include "tbrb_debug_texts.h"
 #include "tbrb_perf.h"
 #include "tbrb_ui_text.h"
@@ -83,6 +84,17 @@ REXCVAR_DECLARE(std::string, tbrb_cpu_layout);  // tbrb_perf.cpp
 void TbrbDebugMenuFonts(ImFontAtlas* atlas);
 
 namespace {
+
+// PC test build, $TBRB_TEST_SHOT: pictures of the menu for the release notes leave out the PC test
+// build's frame rate (the header's FPS and the Live card), which says nothing about the console.
+bool ShotMode() {
+#if defined(TBRB_PC_TEST)
+  static const bool on = std::getenv("TBRB_TEST_SHOT") != nullptr;
+  return on;
+#else
+  return false;
+#endif
+}
 
 // ---- Texts ------------------------------------------------------------------------------------
 
@@ -121,7 +133,7 @@ enum class TabId {
 };
 
 // Sections drawn by the menu itself inside a group, before its settings.
-enum class Section { kNone, kLive, kStatusMonitor, kMic, kDlc, kDiscord, kCounters, kFullList };
+enum class Section { kNone, kLive, kCores, kStatusMonitor, kMic, kDlc, kDiscord, kCounters, kFullList };
 
 struct Group {
   TbrbText title;
@@ -157,8 +169,8 @@ const std::vector<Tab>& Tabs() {
             {"tbrb_full_rate_venue", "tbrb_full_rate_venue_late_ms", "tbrb_frame_vblanks_handheld",
              "tbrb_frame_vblanks_docked"}},
            {{"CPU and GPU", "CPU et GPU", "CPU und GPU", "CPU y GPU", "CPU e GPU"},
-            Section::kNone,
-            {"tbrb_cpu_layout", "tbrb_switch_gpu_boost"}},
+            Section::kCores,
+            {"tbrb_cpu_cores", "tbrb_core3_audio", "tbrb_core3_xma", "tbrb_cpu_layout", "tbrb_switch_gpu_boost"}},
            {{"3D scene", "Scène 3D", "3D-Szene", "Escena 3D", "Scena 3D"},
             Section::kNone,
             {"tbrb_native_scene_dynamic", "tbrb_native_scene_scale", "tbrb_native_msaa_as_samples"}},
@@ -795,6 +807,7 @@ std::vector<DebugMenu::Row> DebugMenu::BuildRows(const Tab& tab) {
     return rows;
   }
   for (const Group& g : tab.groups) {
+    if (g.section == Section::kLive && ShotMode()) continue;  // no PC test numbers in a picture
     rows.push_back({Kind::kCaption, TbrbTr(g.title)});
     AddSection(rows, g.section);
     for (const char* n : g.names) {
@@ -809,6 +822,27 @@ void DebugMenu::AddSection(std::vector<Row>& rows, Section section) {
     case Section::kLive:
       rows.push_back({Kind::kLive});
       break;
+    case Section::kCores: {
+      static const TbrbText kFour = {"Started with 4 cores: core 3 runs the audio and the shader compiles.",
+                                     "Lancé avec 4 cœurs : le cœur 3 fait l'audio et la compilation des shaders.",
+                                     "Mit 4 Kernen gestartet: Kern 3 übernimmt Audio und Shader-Kompilierung.",
+                                     "Iniciado con 4 núcleos: el núcleo 3 lleva el audio y la compilación de shaders.",
+                                     "Avviato con 4 core: il core 3 gestisce l'audio e la compilazione degli shader."};
+      static const TbrbText kFourOff = {"Started with 4 cores, set to 3: core 3 is left to the system.",
+                                        "Lancé avec 4 cœurs, réglé sur 3 : le cœur 3 reste au système.",
+                                        "Mit 4 Kernen gestartet, auf 3 gestellt: Kern 3 bleibt dem System.",
+                                        "Iniciado con 4 núcleos, ajustado a 3: el núcleo 3 queda para el sistema.",
+                                        "Avviato con 4 core, impostato su 3: il core 3 resta al sistema."};
+      static const TbrbText kThree = {"Started with 3 cores. For 4: Sphaira's CPU Cores 4 option, or a forwarder it installs with 4.",
+                                      "Lancé avec 3 cœurs. Pour 4 : l'option CPU Cores 4 de Sphaira, ou un forwarder qu'il installe avec 4.",
+                                      "Mit 3 Kernen gestartet. Für 4: Sphairas Option CPU Cores 4 oder ein damit installierter Forwarder mit 4.",
+                                      "Iniciado con 3 núcleos. Para 4: la opción CPU Cores 4 de Sphaira, o un forwarder que instale con 4.",
+                                      "Avviato con 3 core. Per 4: l'opzione CPU Cores 4 di Sphaira, o un forwarder installato con 4."};
+      const bool four = TbrbCoresGiven() >= 4;
+      rows.push_back({Kind::kInfo, TbrbTr(!four ? kThree : TbrbCore3InUse() ? kFour : kFourOff),
+                      four && TbrbCore3InUse() ? kGood : kTextDim});
+      break;
+    }
     case Section::kStatusMonitor: {
       static const TbrbText kText = {
           "Status Monitor Overlay shows the game's frame rate with SaltyNX and the setting below "
@@ -1150,7 +1184,7 @@ void DebugMenu::DrawHeader(float width) {
   };
   float right = p.x + width;
   right = chip(right, TbrbTr(TbrbInSong() ? kInSong : kMenus), kTextDim);
-  if (perf_.frames > 0) {
+  if (perf_.frames > 0 && !ShotMode()) {
     const ImVec4 c = perf_.fps >= 29.0 ? kGood : perf_.fps >= 24.0 ? kWarn : kBad;
     chip(right, fmt::format("{:.1f} FPS", perf_.fps), c);
   }
@@ -1447,7 +1481,11 @@ void DebugMenu::DrawLive(ImDrawList* dl, ImVec2 p, float width, float height) {
     const std::string& v = REXCVAR_GET(tbrb_cpu_layout);
     const char* word = TbrbChoiceText(v);
     std::snprintf(line, sizeof(line), TbrbTr(kLayout), word ? word : v.c_str());
-    return std::string(line);
+    std::string text = line;
+    // The cores the port's threads use (4 only when started with four and set to 4).
+    static const TbrbText kCores = {"%d cores", "%d cœurs", "%d Kerne", "%d núcleos", "%d core"};
+    std::snprintf(line, sizeof(line), TbrbTr(kCores), TbrbCore3InUse() ? 4 : 3);
+    return text + "   ·   " + line;
   }();
   if (main_cpu_ >= 0) {
     std::snprintf(line, sizeof(line), TbrbTr(kMain), main_cpu_, layout.c_str());

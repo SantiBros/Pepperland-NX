@@ -24,6 +24,7 @@
 #include <fmt/format.h>
 
 #include <rex/cvar.h>
+#include "tbrb_cores.h"
 #include <rex/logging.h>
 
 #include "tbrb_ui_text.h"
@@ -134,6 +135,7 @@ void WriteIfChanged(const std::string& path, uint64_t pid) {
 }
 
 void Loop() {
+  TbrbPreferCore3("Discord");
   const std::string path = PresencePath();
   const uint64_t pid = OwnProcessId();
   std::unique_lock<std::mutex> lock(g_mutex);

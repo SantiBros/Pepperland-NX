@@ -72,6 +72,7 @@ extern "C" {
 #include "native_edram_samples.h"
 #include "native_invisible.h"
 #include "native_scene_scale.h"
+#include "tbrb_cores.h"
 #include "tbrb_perf.h"
 #include "native_scene_dynamic.h"
 #include "native_scene_cas.h"
@@ -3021,6 +3022,7 @@ void Renderer::Impl::DrainTranslations() {
 }
 
 void Renderer::Impl::TranslationThread(SpirvShaderTranslator* worker) {
+  TbrbPreferCore3("shader translation");  // core 3 with four cores (tbrb_cores.cpp)
 #if defined(__SWITCH__)
   // 0x3B, the game threads' own priority, which Horizon time-slices: the compile shares the cores
   // fairly with the game. 0x3D (below them) starved it in 0.0.5, when the game's busy-waits kept
@@ -3140,6 +3142,7 @@ void Renderer::Impl::DrainCompletedPipelines() {
 }
 
 void Renderer::Impl::PipelineThread() {
+  TbrbPreferCore3("pipeline compile");  // core 3 with four cores (tbrb_cores.cpp)
 #if defined(__SWITCH__)
   // See TranslationThread: the game threads' priority (0x3B), time-sliced with them.
   svcSetThreadPriority(CUR_THREAD_HANDLE, REXCVAR_GET(tbrb_native_compile_priority));
@@ -7525,6 +7528,7 @@ void Renderer::Impl::PostCacheWork(std::optional<std::vector<uint8_t>> manifest,
 }
 
 void Renderer::Impl::CacheWriterMain() {
+  TbrbPreferCore3("pipeline cache writer");  // core 3 with four cores (tbrb_cores.cpp)
 #if defined(__SWITCH__)
   // Below the game threads (0x3B): a save is never urgent, the next frame is.
   svcSetThreadPriority(CUR_THREAD_HANDLE, 0x3C);

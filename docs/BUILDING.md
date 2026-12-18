@@ -137,4 +137,5 @@ With `REX_TEST_AUDIO_CAPTURE=/path/file` set, the PC build also writes the sound
 
 `tools/checks/` holds small host checks of parts of the port (frame pacing, the venue rule, the
 asynchronous log, player names, reading game images, the game menus' changes: the Settings menu,
-the online features taken out, the vocals intro's picture); each file says how to build it.
+the online features taken out, the vocals intro's picture, the three/four CPU core rule); each file
+says how to build it.

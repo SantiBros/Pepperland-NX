@@ -33,6 +33,15 @@ Taken from other GPL-3.0 Xbox 360 Switch ports (0.0.7-0.0.8):
     controllers kept from the game while it is open. src/tbrb_perf.cpp's main-thread priority
     follows the "main at 0x3A" layout of the GTA IV port's CPU notes (docs/switch-port/
     21-u20-cpu-layout.md).
+  src/tbrb_cores.cpp (1.1.0, three or four CPU cores) follows the four-core "system core" of the GTA
+    IV port (ultimate/sdk/src/core/threading_switch.cpp) and the Prototype port
+    (sdk/src/core/threading_switch.cpp), both GPL-3.0, which took it from NetherSX2_nx (NaGaa95/
+    NetherSX2_nx, MIT): svcSetThreadCoreMask wrapped so the game's threads never get core 3 in a
+    mask of several cores, and the background threads (audio, shader compiles) on core 3; the XMA
+    Decoder kept off core 3 by default after the GTA IV port's console run. Written here
+    separately. The four cores themselves come from how the game is started: Sphaira
+    (ITotalJustice/sphaira, GPL-3.0) installs forwarders with "CPU Cores: 4" and has a CPU Cores
+    launch option; nothing of its code is used.
 
 From the PC port of this game (mercurialw0rld/thebeatlesrockband-pcport, same default.xex), facts
 and approach, no code copied: src/tbrb_audio_threads.cpp raises the music refill and audio render
@@ -57,6 +66,19 @@ magical-mystery-recomp) and the PC port (mercurialw0rld/thebeatlesrockband-pcpor
 
 The Beatles: Rock Band and related marks belong to their owners (Harmonix, MTV Games, Apple Corps),
 who have no relation to this project.
+
+tools/discord/switch-discord-activity-homebrew-presence.patch (1.1.0): a change to Switch Discord
+  Activity (saekaze/switch-discord-activity, MIT) so it reads a homebrew's status file; src/tbrb_discord.cpp
+  writes that file. The module itself is not part of the port.
+
+The SDK's switch_saltynx.cpp (in patches/sdk-rexglue-f5337cdc.diff) writes the shared-memory blocks
+that SaltyNX, Status Monitor Overlay and ReverseNX-RT read (masagrator/SaltyNX, masagrator/
+Status-Monitor-Overlay, masagrator/ReverseNX-RT): their formats only, no code copied.
+
+src/switch_button_glyphs.h (1.1.0), made by tools/art/make_button_glyphs.py: the port's own drawings of
+the Switch buttons, no Nintendo or Microsoft art; their letters are rendered from DejaVu Sans Bold
+(DejaVu fonts, https://dejavu-fonts.github.io/, Bitstream Vera license with public-domain changes).
+Drums on buttons follow the idea of the PlayStation 3 game's controller mods; no code from them.
 
 src/tbrb_update_core.cpp and src/tbrb_update.cpp, the in-game update: adapted from the in-app update of
   Spider-Man 2 (Xbox) for Nintendo Switch (SantiBros/SpiderMan2-2004-NX, switch/update_core.cpp and

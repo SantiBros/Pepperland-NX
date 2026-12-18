@@ -50,6 +50,15 @@ The full notes of the recent versions, with what was measured and what was not, 
   game's other threads, as the console profiles show it is the thread that limits the frame rate.
   main_core also keeps it on core 0; game is the layout before. Not measured on a console yet: the
   Threads tab is there to compare them.
+- Three or four CPU cores (tbrb_cpu_cores; SETTINGS > SYSTEM > CPU Cores and the debug menu's
+  Performance tab). 4, the default: when the game is started with four cores (a Sphaira forwarder
+  installed with CPU Cores: 4, or Sphaira's CPU Cores launch option), the port's background work
+  runs on core 3, as in the GTA IV and Prototype Switch ports: the music and audio threads, the
+  SDK's Audio Worker, the shader and pipeline compiles and the port's helper threads, while the
+  game's own threads keep cores 0-2. 3: every thread on cores 0-2, as before. From the Homebrew Menu
+  a homebrew gets three cores and both are the same. tbrb_core3_audio = false keeps the audio threads
+  on cores 0-2 too (only the shader compiles and the small threads move); the XMA Decoder stays on
+  cores 0-2 unless tbrb_core3_xma is on. Not tested on a console yet.
 - The port's own menus in the game's five languages (English, French, German, Spanish, Italian),
   following the language setting: Theater Mode and every text of the SETTINGS menu (as since 1.0.0),
   and now also the debug menu (its tabs, every setting's name and explanation, the choices, the
@@ -68,7 +77,7 @@ The full notes of the recent versions, with what was measured and what was not, 
   - The stage's full-rate rule no longer counts the first 25 seconds of a scene (loading) against it,
     and tries the full rate again later instead of giving up for the session.
 - Build: the toolchain (devkitA64, libnx, zlib, Mesa NVK) can be built from source on a plain Linux
-  machine (docs/BUILDING.md).
+  machine (docs/BUILDING.md). New host check: tools/checks/cores_check.cpp (the three/four core rule).
 
 ## 1.0.0
 

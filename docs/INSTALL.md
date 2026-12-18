@@ -117,6 +117,35 @@ reach the game, not whole songs.
     setting changes live. **Not measured on a console:** whether it raises the frame rate or the
     venue's full-rate share, or lets the game hold them at lower clocks, is what a test on the
     Switch has to show. If songs stutter or the audio crackles with it, set it to Game.
+- **Three or four CPU cores** (`tbrb_cpu_cores`, SETTINGS > SYSTEM > CPU Cores, and the debug
+  menu's Performance tab). A homebrew started from the Homebrew Menu (holding R on a game) gets
+  three of the Switch's four cores; the fourth (core 3) is the system's. Started with four, the
+  port now uses it the way the GTA IV and Prototype Switch ports do (their "system core", itself
+  from NetherSX2_nx): the game's own threads stay on cores 0-2 as always, and the port's
+  background work moves to core 3: the song's music and audio threads, the SDK's Audio Worker, the
+  shader and pipeline compiles, the microphone, Discord, rumble, update and heartbeat threads. They
+  used to share cores 0-2 with the game's main thread, the one that limits the frame rate. Each of
+  them prefers core 3 but may still run on the others, so none can be stuck behind the system
+  there. The SDK's XMA Decoder stays with the game unless `tbrb_core3_xma = true`: the GTA IV port's
+  audio stuttered with it on core 3.
+  - **4** (the default) uses core 3 whenever the game was started with four cores; **3** keeps every
+    thread on cores 0-2 even then, core 3 left to the system, as before 1.1.0. It applies at the next
+    start. With three cores given (the Homebrew Menu) both are the same.
+  - **How to start it with four cores:** with [Sphaira](https://github.com/ITotalJustice/sphaira),
+    install a forwarder for `tbrb.nro` with **CPU Cores: 4**, and start the game from it; or, in
+    a Sphaira that was itself started from its forwarder, set the .nro's **CPU Cores** launch
+    option to 4. The port does not write a launcher file of its own: Sphaira grants the cores.
+  - What the port did with them is in the log (`cpu cores:` lines) and in the debug menu: the
+    Performance tab says how many cores it was started with, the live card how many it uses, and
+    the Threads tab each thread's cores.
+  - Checked on the PC build: both settings, saved from the game's SETTINGS menu and shown in the
+    debug menu, and the rule every core-mask call goes through (`tools/checks/cores_check.cpp`:
+    the game's threads never get core 3 in a mask of several cores, and with 3 never core 3 at
+    all). **Not tested on a console:** a PC has no core 3 to give, so whether four cores raise the
+    frame rate or let songs run at lower clocks, and whether the audio holds there, is for a test
+    on the Switch. If the sound crackles with four cores, first set the debug menu's **Audio on core
+    3** (`tbrb_core3_audio`) to Off: the audio threads stay with the game and only the shader
+    compiles and the small threads use core 3. If that doesn't help, set CPU Cores to 3.
 - **The port's menus in every language of the game.** Theater Mode and the SETTINGS menu (as
   before) and now the debug menu too follow the game's language (English, French, German, Spanish,
   Italian): the debug menu's tabs, every setting's name and explanation, the choices in its lists,
@@ -124,7 +153,7 @@ reach the game, not whole songs.
   SDK's own full list, stays in English, and the values typed into a text setting (such as
   `tbrb_instruments`) stay the English words. Like the game's own text, a new language applies
   when the game starts again.
-  - Checked on the PC build in each of the five languages: every one of the port's 113 menu texts
+  - Checked on the PC build in each of the five languages: every one of the port's 116 menu texts
     as the game itself shows it (its `localize`) is the translation for that language, and the
     debug menu opens with its tabs and settings in that language. **Not seen on a console**, where
     the same files and code run.
@@ -147,7 +176,8 @@ reach the game, not whole songs.
   - **The venue's full rate.** It gave up for the whole session when a scene's first seconds
     (loading) didn't fit. Those 25 seconds no longer count, and it tries again later (after 45
     seconds, then up to every 3 minutes). Checked with the simulations in `tools/checks/`.
-- **Performance:** everything from 1.0.0 is kept; the renderer is unchanged.
+- **Performance:** everything from 1.0.0 is kept; the renderer is unchanged. New for the CPU: the
+  main thread first and the use of a fourth core (above).
 
 ## What changed in 1.0.0
 
@@ -786,6 +816,38 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
     cambia en vivo. **Sin medir en consola:** si sube los fps o la parte del escenario a velocidad
     completa, o deja al juego mantenerlos con relojes más bajos, es lo que tiene que mostrar una
     prueba en la Switch. Si las canciones dan tirones o el audio cruje con él, ponlo en Juego.
+- **Tres o cuatro núcleos de CPU** (`tbrb_cpu_cores`, AJUSTES > SISTEMA > Núcleos de CPU, y la
+  pestaña Rendimiento del menú de depuración). Un homebrew iniciado desde el Homebrew Menu
+  (manteniendo R sobre un juego) recibe tres de los cuatro núcleos de la Switch; el cuarto (el
+  núcleo 3) es del sistema. Iniciado con cuatro, el port ahora lo usa como los ports de GTA IV y
+  Prototype para Switch (su "núcleo del sistema", que viene de NetherSX2_nx): los hilos del juego
+  se quedan en los núcleos 0-2 como siempre, y el trabajo de fondo del port pasa al núcleo 3: los
+  hilos de música y audio de la canción, el Audio Worker del SDK, la compilación de shaders y de
+  pipelines, y los hilos del micrófono, Discord, vibración, actualizaciones y latido. Antes
+  compartían los núcleos 0-2 con el hilo principal del juego, el que limita los fps. Cada uno
+  prefiere el núcleo 3 pero puede seguir corriendo en los otros, así que ninguno puede quedar
+  atascado detrás del sistema allí. El XMA Decoder del SDK se queda con el juego salvo con
+  `tbrb_core3_xma = true`: al port de GTA IV se le cortaba el audio con él en el núcleo 3.
+  - **4** (por defecto) usa el núcleo 3 siempre que el juego se inició con cuatro núcleos; **3**
+    deja todos los hilos en los núcleos 0-2 incluso entonces, con el núcleo 3 para el sistema, como
+    antes de la 1.1.0. Se aplica al próximo inicio. Con tres núcleos (el Homebrew Menu) los dos son
+    lo mismo.
+  - **Cómo iniciarlo con cuatro núcleos:** con [Sphaira](https://github.com/ITotalJustice/sphaira),
+    instala un forwarder de `tbrb.nro` con **CPU Cores: 4** e inicia el juego desde él; o, en un
+    Sphaira iniciado a su vez desde su forwarder, pon la opción de arranque **CPU Cores** del .nro
+    en 4. El port no escribe ningún archivo de arranque propio: los núcleos los da Sphaira.
+  - Lo que hizo el port con ellos está en el log (líneas `cpu cores:`) y en el menú de depuración:
+    la pestaña Rendimiento dice con cuántos núcleos se inició, la tarjeta en vivo cuántos usa, y la
+    pestaña Hilos los núcleos de cada hilo.
+  - Comprobado en PC: las dos opciones, guardadas desde el menú AJUSTES del juego y mostradas en el
+    menú de depuración, y la regla por la que pasa cada cambio de núcleos
+    (`tools/checks/cores_check.cpp`: los hilos del juego nunca reciben el núcleo 3 en una máscara de
+    varios núcleos, y con 3 nunca el núcleo 3). **No probado en consola:** un PC no tiene núcleo 3
+    que dar, así que si cuatro núcleos suben los fps o dejan las canciones a relojes más bajos, y si
+    el audio aguanta allí, lo tiene que decir una prueba en la Switch. Si el sonido chisporrotea con
+    cuatro núcleos, primero pon **Audio en el núcleo 3** (`tbrb_core3_audio`) del menú de depuración
+    en No: los hilos de audio se quedan con el juego y solo la compilación de shaders y los hilos
+    pequeños usan el núcleo 3. Si no basta, pon Núcleos de CPU en 3.
 - **Los menús del port en todos los idiomas del juego.** El Modo Cine y el menú AJUSTES (como antes)
   y ahora también el menú de depuración siguen el idioma del juego (inglés, francés, alemán, español,
   italiano): las pestañas del menú de depuración, el nombre y la explicación de cada ajuste, las
@@ -793,7 +855,7 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
   shaders. Solo Todos los ajustes, la lista completa del propio SDK, sigue en inglés, y los valores
   que se escriben en un ajuste de texto (como `tbrb_instruments`) siguen siendo las palabras en
   inglés. Como el texto del propio juego, un idioma nuevo se aplica al volver a iniciar el juego.
-  - Comprobado en PC en cada uno de los cinco idiomas: cada uno de los 113 textos de menú del port,
+  - Comprobado en PC en cada uno de los cinco idiomas: cada uno de los 116 textos de menú del port,
     tal como el propio juego los muestra (su `localize`), es la traducción de ese idioma, y el menú
     de depuración se abre con sus pestañas y ajustes en ese idioma. **Sin ver en consola**, donde
     corren los mismos archivos y el mismo código.
@@ -818,7 +880,8 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
     segundos de una escena (la carga) no cabían. Esos 25 segundos ya no cuentan, y lo vuelve a
     intentar más tarde (a los 45 segundos, y luego hasta cada 3 minutos). Comprobado con las
     simulaciones de `tools/checks/`.
-- **Rendimiento:** se conserva todo lo de la 1.0.0; el renderizador no cambia.
+- **Rendimiento:** se conserva todo lo de la 1.0.0; el renderizador no cambia. Nuevo para la CPU:
+  el hilo principal primero y el uso de un cuarto núcleo (arriba).
 
 ## Cambios en la 1.0.0
 

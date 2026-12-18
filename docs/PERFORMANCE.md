@@ -33,6 +33,15 @@ What the port does on its own, at any clock:
   console yet.** The debug menu's Threads tab and its Performance card show, live, each thread's
   CPU, the frame times and the venue's full-rate share: with them you can compare Main first,
   Main on core 0 and Game at the clocks you use, and find the lowest clocks that hold a song.
+- **A fourth CPU core** (since 1.1.0, SETTINGS > SYSTEM > CPU Cores, 4 by default). Started from
+  the Homebrew Menu the port gets three cores, as any homebrew. Started with four (a
+  [Sphaira](https://github.com/ITotalJustice/sphaira) forwarder installed with CPU Cores: 4, or
+  Sphaira's CPU Cores launch option), the port puts its background work on core 3, the system's
+  core, as the GTA IV and Prototype Switch ports do: the music and audio threads, the shader
+  compiles and the port's small helper threads. Cores 0-2 are left to the game's own threads, the
+  main thread above all. They prefer core 3 and may still run elsewhere when the system keeps it
+  busy. Set CPU Cores to 3 to leave core 3 to the system. **Not measured on a console yet**: with
+  four cores, try a step lower on the CPU clock and watch the debug menu's Performance card.
 
 The log says which clocks the console had when the port started: look for
 `clocks: CPU ... MHz, GPU ... MHz at start` in `logs/tbrb_*.log`.
@@ -146,6 +155,16 @@ Lo que el port hace por su cuenta, con cualquier reloj:
   fotograma y la parte del escenario a velocidad completa: con ellos puedes comparar Principal
   primero, Principal en el núcleo 0 y Juego a los relojes que uses, y encontrar los relojes más
   bajos que aguantan una canción.
+- **Un cuarto núcleo de CPU** (desde la 1.1.0, AJUSTES > SISTEMA > Núcleos de CPU, 4 por defecto).
+  Iniciado desde el Homebrew Menu el port recibe tres núcleos, como cualquier homebrew. Iniciado con
+  cuatro (un forwarder de [Sphaira](https://github.com/ITotalJustice/sphaira) instalado con CPU
+  Cores: 4, o la opción de arranque CPU Cores de Sphaira), el port pone su trabajo de fondo en el
+  núcleo 3, el del sistema, como los ports de GTA IV y Prototype para Switch: los hilos de música y
+  audio, la compilación de shaders y los hilos pequeños del port. Los núcleos 0-2 quedan para los
+  hilos del juego, sobre todo el principal. Prefieren el núcleo 3 y pueden seguir corriendo en otro
+  si el sistema lo tiene ocupado. Pon Núcleos de CPU en 3 para dejarle el núcleo 3 al sistema.
+  **Todavía sin medir en consola**: con cuatro núcleos, prueba un escalón menos de reloj de CPU y
+  mira la tarjeta de Rendimiento del menú de depuración.
 
 El registro dice qué relojes tenía la consola al arrancar el port: busca
 `clocks: CPU ... MHz, GPU ... MHz at start` en `logs/tbrb_*.log`.

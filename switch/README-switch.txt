@@ -36,8 +36,8 @@ THEATER MODE
 
 SETTINGS
   In the game's main menu, SETTINGS: frame rate, 3D resolution, brightness, volume, language, player
-  name, controls, instrument, microphone, DLC and Discord status. Every setting is also in tbrb.toml,
-  next to tbrb.nro, with notes on each.
+  name, controls, instrument, microphone, DLC, Discord status and CPU cores. Every setting is also in
+  tbrb.toml, next to tbrb.nro, with notes on each.
   The debug menu (live performance, threads, graphics, audio, controls, game, diagnostics, all
   settings): L + R + D-pad right (or Minus + Plus + D-pad right). L/R tabs, D-pad rows and values,
   A choose, Y save, B close. These menus are in the game's language.
@@ -52,6 +52,13 @@ UPDATES
   Updates). Yes downloads it from GitHub, unlocks it with your game and installs it; then close the
   game and open it again from the Homebrew Menu to play the new version. Your icon, saves and settings
   stay; the old version stays as tbrb.nro.old. The Switch needs to be online.
+
+FOUR CPU CORES
+  From the Homebrew Menu a homebrew gets three CPU cores. Start the game from a Sphaira forwarder
+  installed with "CPU Cores: 4" (or with Sphaira's CPU Cores launch option set to 4) and the port runs
+  its audio and shader work on the fourth core, leaving cores 0-2 to the game. SETTINGS > SYSTEM >
+  CPU Cores: 4 (default) or 3 (core 3 left to the system). Applies at the next start. New in 1.1.0 and
+  not tested on a console yet: if the sound crackles with four cores, choose 3.
 
 CLOCKS
   The port never changes the console's clocks. For smooth songs, set a clock tool (sys-clk, hoc-clk)
@@ -104,8 +111,8 @@ MODO CINE
 
 AJUSTES
   En el menú principal del juego, AJUSTES: fotogramas, resolución 3D, brillo, volumen, idioma, nombre
-  del jugador, controles, instrumento, micrófono, DLC y estado en Discord. Todos los ajustes están
-  también en tbrb.toml, junto a tbrb.nro, con notas.
+  del jugador, controles, instrumento, micrófono, DLC, estado en Discord y núcleos de CPU. Todos los
+  ajustes están también en tbrb.toml, junto a tbrb.nro, con notas.
   El menú de depuración (rendimiento en vivo, hilos, gráficos, audio, controles, juego, diagnóstico,
   todos los ajustes): L + R + cruceta derecha (o Menos + Más + cruceta derecha). L/R pestañas,
   cruceta filas y valores, A elegir, Y guardar, B cerrar. Estos menús están en el idioma del juego.
@@ -120,6 +127,14 @@ ACTUALIZACIONES
   Actualizaciones). Sí la descarga de GitHub, la desbloquea con tu juego y la instala; después cierra el
   juego y vuelve a abrirlo desde el Homebrew Menu para jugar la versión nueva. Se conservan tu icono, tus
   partidas y tus ajustes; la versión anterior queda como tbrb.nro.old. La Switch tiene que estar conectada.
+
+CUATRO NÚCLEOS DE CPU
+  Desde el Homebrew Menu un homebrew recibe tres núcleos de CPU. Inicia el juego desde un forwarder de
+  Sphaira instalado con "CPU Cores: 4" (o con la opción de arranque CPU Cores de Sphaira en 4) y el
+  port lleva su trabajo de audio y shaders al cuarto núcleo, dejando los núcleos 0-2 para el juego.
+  AJUSTES > SISTEMA > Núcleos de CPU: 4 (por defecto) o 3 (el núcleo 3 queda para el sistema). Se
+  aplica al próximo inicio. Nuevo en la 1.1.0 y sin probar en consola: si el sonido chisporrotea con
+  cuatro núcleos, elige 3.
 
 RELOJES
   El port nunca cambia los relojes de la consola. Para canciones fluidas, pon una herramienta de

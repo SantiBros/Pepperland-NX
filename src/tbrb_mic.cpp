@@ -43,6 +43,7 @@
 #include <fmt/format.h>
 
 #include <rex/cvar.h>
+#include "tbrb_cores.h"
 #include <rex/hook.h>
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
@@ -416,6 +417,7 @@ std::thread g_capture_thread;
 void StartCapture() {
   if (g_capture_started.exchange(true)) return;
   g_capture_thread = std::thread([] {
+    TbrbPreferCore3("microphone");
 #ifdef __SWITCH__
     CaptureSwitch();
 #elif defined(TBRB_PC_TEST)

@@ -19,6 +19,7 @@
 #include <thread>
 
 #include <rex/cvar.h>
+#include "tbrb_cores.h"
 #include <rex/logging.h>
 #include <fmt/format.h>
 #include <rex/ppc/context.h>
@@ -132,6 +133,7 @@ struct GpuLoad {
 #endif
 
 void Heartbeat() {
+  TbrbPreferCore3("heartbeat");
   uint64_t last_swaps = 0;
   [[maybe_unused]] uint64_t last_yields = 0, last_sleeps = 0, last_polls = 0, last_strums = 0;
   [[maybe_unused]] uint64_t last_fret_presses[5] = {}, last_fret_strums[5] = {};
@@ -141,6 +143,7 @@ void Heartbeat() {
   gpu_load.Open();
 #endif
   while (!g_stop.load()) {
+    TbrbCoresPlaceNamed();  // the SDK's audio threads to core 3 once they exist (four cores)
     for (int i = 0; i < 50 && !g_stop.load(); ++i) {
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
 #ifdef __SWITCH__

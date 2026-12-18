@@ -104,6 +104,7 @@ REXCVAR_DECLARE(std::string, tbrb_drum_controls);
 REXCVAR_DECLARE(bool, tbrb_discord);
 REXCVAR_DECLARE(std::string, tbrb_mic);
 REXCVAR_DECLARE(bool, tbrb_dlc);
+REXCVAR_DECLARE(std::string, tbrb_cpu_cores);
 REXCVAR_DECLARE(uint32_t, tbrb_rumble_strength);
 REXCVAR_DECLARE(bool, tbrb_update_check);
 REXCVAR_DECLARE(std::string, tbrb_map_green);
@@ -512,6 +513,16 @@ int DlcSelect(size_t choice) {
   return kNextStart;  // the packages are handed to the game before it starts
 }
 
+// Three or four cores (tbrb_cores.cpp): the threads are placed when they start.
+int CoresCurrent() { return REXCVAR_GET(tbrb_cpu_cores) == "3" ? 1 : 0; }
+
+int CoresSelect(size_t choice) {
+  const char* value = choice == 0 ? "4" : "3";
+  REXCVAR_SET(tbrb_cpu_cores, std::string(value));
+  SaveSettings({{"tbrb_cpu_cores", TomlString(value)}});
+  return kNextStart;
+}
+
 const Actions kActions[] = {
     {"tbrb_frame_rate", FrameRateCurrent, FrameRateSelect, true},
     {"tbrb_resolution", ResolutionCurrent, ResolutionSelect, true},
@@ -529,6 +540,7 @@ const Actions kActions[] = {
     {"tbrb_mic", MicCurrent, MicSelect, true},
     {"tbrb_discord", DiscordCurrent, DiscordSelect, true},
     {"tbrb_dlc", DlcCurrent, DlcSelect, true},
+    {"tbrb_cpu_cores", CoresCurrent, CoresSelect, true},
 };
 
 // The menu table's setting and the port's actions for it, by token.
