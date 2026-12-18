@@ -254,7 +254,15 @@ void TbrbRumbleEvent(bool miss, int pad) {
   if (!REXCVAR_GET(tbrb_rumble)) return;
   if (pad < 0) pad = TbrbRecentPresser(400000000ull);
   if (pad < 0 || pad >= kPads) {
-    g_dropped.fetch_add(1, std::memory_order_relaxed);
+    const uint64_t dropped = g_dropped.fetch_add(1, std::memory_order_relaxed) + 1;
+#if defined(TBRB_PC_TEST)
+    if (dropped % 20 == 1) {
+      REXLOG_INFO("rumble: {} {} with no controller to give it to so far", dropped,
+                  miss ? "misses" : "hits");
+    }
+#else
+    (void)dropped;
+#endif
     return;
   }
   (miss ? g_misses : g_hits).fetch_add(1, std::memory_order_relaxed);

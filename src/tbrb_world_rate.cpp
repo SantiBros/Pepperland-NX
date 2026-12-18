@@ -22,7 +22,9 @@
 // recording shows long stretches of each), which is the uneven animation speed seen in songs.
 // Since 0.0.26 the 3 longest frames of that second do not count (one hitch dropped the venue for
 // 2-16 s in 0.0.24), and a venue that does not fit five times in a row keeps the game's rhythm
-// until the next scene instead of switching every 16 s (world_rate_adaptive.h).
+// instead of switching every 16 s (world_rate_adaptive.h). Since 1.1.0 a scene's first 25 s (its
+// loading) do not count towards that, and a settled venue is tried again after 45 s, then 90, then
+// every 180 s, instead of never until the next scene.
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -78,15 +80,19 @@ bool FullRateNow() {
   const bool full =
       g_adaptive.Frame(NowMs(), uint64_t(REXCVAR_GET(tbrb_full_rate_venue_late_ms)));
   static bool was_settled = false;
+  static uint64_t was_retries = 0;
   if (g_adaptive.settled() != was_settled) {
     was_settled = g_adaptive.settled();
     if (was_settled) {
-      REXLOG_INFO("world rate: the full-rate venue did not fit {} times in a row; the game's own "
-                  "rhythm until the next scene",
+      REXLOG_INFO("world rate: the full-rate venue did not fit ({} fallbacks); the game's own "
+                  "rhythm for a while, then it is tried again",
                   g_adaptive.fallbacks());
+    } else if (g_adaptive.retries() != was_retries) {
+      REXLOG_INFO("world rate: the full-rate venue is tried again (try {})", g_adaptive.retries());
     } else {
       REXLOG_INFO("world rate: new scene, the full-rate venue is tried again");
     }
+    was_retries = g_adaptive.retries();
   }
   return full;
 }
@@ -118,6 +124,28 @@ void TestLogProcess(const uint8_t* base, uint32_t counter, uint32_t result, floa
 
 // For the pad mapping (menus have emulate_fps 0) and the heartbeat.
 float TbrbEmulateFps() { return g_emulate_fps.load(std::memory_order_relaxed); }
+
+// Whether a song is on (1.1.0): the game's own word for it, from its gameplay screens' enter and
+// exit (tbrb_menu_patch.cpp, SongScreens). Up to 1.0.0 the stage's emulated frame rate was taken
+// for it, and some stages keep that at 0 through the song (the song then counted as a menu for the
+// buttons). The frame rate is still the answer until the game has said anything (a menu patch
+// that could not be made).
+namespace {
+std::atomic<int> g_song_state{-1};  // -1: the game has not said, 0: menus, 1: a song
+}  // namespace
+void TbrbSetInSong(bool on) {
+  const int was = g_song_state.exchange(on ? 1 : 0, std::memory_order_relaxed);
+  if (was != (on ? 1 : 0)) {
+    REXLOG_INFO("song screen: {} (stage emulate_fps {:.1f})", on ? "entered" : "left",
+                g_emulate_fps.load(std::memory_order_relaxed));
+  }
+}
+bool TbrbSongStateKnown() { return g_song_state.load(std::memory_order_relaxed) >= 0; }
+bool TbrbInSong() {
+  const int state = g_song_state.load(std::memory_order_relaxed);
+  if (state >= 0) return state == 1;
+  return g_emulate_fps.load(std::memory_order_relaxed) != 0.0f;
+}
 // The game frame of the venue's last update (ProcCommands), for telling a paused song from a
 // running one.
 uint64_t TbrbGameFrames();

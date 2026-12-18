@@ -3,12 +3,17 @@
 #include "tbrb_menu_patch.h"
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>
+#include <cstring>
 #include <functional>
 #include <set>
 #include <string_view>
 
+#include <zlib.h>
+
 #include "hx_data.h"
+#include "switch_button_glyphs.h"
 
 namespace tbrb::menu {
 
@@ -43,6 +48,10 @@ const std::vector<Setting>& Settings() {
            {"tbrb_rumble_strength",
             {"tbrb_rumble_20", "tbrb_rumble_40", "tbrb_rumble_60", "tbrb_rumble_80",
              "tbrb_rumble_100"}},
+           {"tbrb_instrument",
+            {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
+           {"tbrb_drum_layout", {"tbrb_ctl_triggers", "tbrb_drum_face"}},
+           {"tbrb_mic", {"tbrb_mic_auto", "tbrb_off"}},
        }},
       {"tbrb_system_menu",
        {},
@@ -50,6 +59,8 @@ const std::vector<Setting>& Settings() {
            {"tbrb_player_name", {"tbrb_name_profile", "tbrb_name_enter"}},
            {"tbrb_update", {}, {}, false, true},
            {"tbrb_update_check", {"tbrb_on", "tbrb_off"}},
+           {"tbrb_discord", {"tbrb_on", "tbrb_off"}},
+           {"tbrb_dlc", {"tbrb_on", "tbrb_off"}},
        }},
   };
   return settings;
@@ -441,6 +452,22 @@ const Text kTexts[] = {
     {"tbrb_vol_25", "25%", "25 %", "25 %", "25 %", "25%"},
     {"tbrb_vol_10", "10%", "10 %", "10 %", "10 %", "10%"},
     {"tbrb_system_menu", "System", "Système", "System", "Sistema", "Sistema"},
+    {"tbrb_instrument", "Instrument: %s", "Instrument : %s", "Instrument: %s", "Instrumento: %s",
+     "Strumento: %s"},
+    {"tbrb_inst_guitar", "Guitar", "Guitare", "Gitarre", "Guitarra", "Chitarra"},
+    {"tbrb_inst_bass", "Bass", "Basse", "Bass", "Bajo", "Basso"},
+    {"tbrb_inst_drums", "Drums", "Batterie", "Schlagzeug", "Batería", "Batteria"},
+    {"tbrb_inst_vocals", "Vocals", "Chant", "Gesang", "Voz", "Voce"},
+    {"tbrb_theater", "theater mode", "mode cinéma", "kinomodus", "modo cine", "modalità cinema"},
+    {"tbrb_mic", "Microphone: %s", "Micro : %s", "Mikrofon: %s", "Micrófono: %s", "Microfono: %s"},
+    {"tbrb_mic_auto", "Headset/USB", "Casque/USB", "Headset/USB", "Auriculares/USB", "Cuffie/USB"},
+    {"tbrb_drum_layout", "Drums Layout: %s", "Batterie : %s", "Schlagzeug-Belegung: %s",
+     "Botones de batería: %s", "Tasti batteria: %s"},
+    {"tbrb_drum_face", "Letters", "Lettres", "Buchstaben", "Letras", "Lettere"},
+    {"tbrb_discord", "Discord Status: %s", "Statut Discord : %s", "Discord-Status: %s",
+     "Estado en Discord: %s", "Stato su Discord: %s"},
+    {"tbrb_dlc", "Downloadable Content: %s", "Contenu téléchargeable : %s", "Zusatzinhalte: %s",
+     "Contenido descargable: %s", "Contenuti scaricabili: %s"},
     {"tbrb_update", "Updates: %s", "Mises à jour : %s", "Updates: %s", "Actualizaciones: %s",
      "Aggiornamenti: %s"},
     {"tbrb_update_check", "Automatic Updates: %s", "Mises à jour auto : %s",
@@ -825,6 +852,252 @@ bool RumblePlayer(hx::Node& root, std::string* error) {
   hx::Node call;
   if (!Parse("{printf tbrb rumble miss {$user get_pad_num}}", &call, error)) return false;
   miss->items.insert(miss->items.begin() + 2, call.items[0]);
+  return true;
+}
+
+// --- the game says when a song is on (1.1.0) -----------------------------------------------------
+
+// Up to 1.0.0 the port took "a song is on" from the stage's emulated frame rate (30 while a song
+// plays, 0 in the menus). Some stages leave it at 0 during the song: the players' logs of 1.0.0
+// show songs played with it at 0 for minutes, and there the port treated the song as a menu: B
+// went back (the orange fret sent the red one's button), strum and the pause-menu tracking were
+// off. Now the game says it itself: every gameplay screen (ui/gen/game.dta's GAME_SCREEN_HANDLERS,
+// used by the band's, practice's and the drum trainer's screens) calls {printf tbrb song 1} as it
+// is entered and {printf tbrb song 0} as it is left (a pause menu is pushed over it, not entered).
+bool SongScreens(hx::Node& root, std::string* error) {
+  hx::Node* handlers = nullptr;
+  for (size_t k = 0; k + 1 < root.items.size(); ++k) {
+    if (root.items[k].type == hx::kDefine && root.items[k].s == "GAME_SCREEN_HANDLERS" &&
+        root.items[k + 1].type == hx::kArray) {
+      handlers = &root.items[k + 1];
+    }
+  }
+  hx::Node* enter = handlers ? FindHandler(*handlers, "enter") : nullptr;
+  hx::Node* exit = handlers ? FindHandler(*handlers, "exit") : nullptr;
+  if (!enter || !exit) {
+    *error = "game: GAME_SCREEN_HANDLERS (enter ...) (exit ...) not found";
+    return false;
+  }
+  hx::Node on, off;
+  if (!Parse("{printf tbrb song 1}", &on, error) || !Parse("{printf tbrb song 0}", &off, error)) {
+    return false;
+  }
+  enter->items.insert(enter->items.begin() + 1, on.items[0]);
+  exit->items.insert(exit->items.begin() + 1, off.items[0]);
+  return true;
+}
+
+// --- Theater Mode (1.1.0) -----------------------------------------------------------------------
+//
+// Quickplay > Theater Mode: the band, the stage and the song's own film play as in Quickplay, but
+// nobody plays: every part plays itself (the game's autoplay, which its tutorials use) and the
+// note track, the score and the crowd meter are hidden. The way in is the one Quickplay takes (the
+// band screen, the song list, the parts), as its own game mode (tbrb_theater, a child of local
+// Quickplay) that never loses, sends nothing to leaderboards, needs no microphone for vocals and,
+// at the song's end, goes back to the song list without results (nothing is recorded as played).
+// The way out during a song is the pause menu's, as in any song. The port is told when it starts
+// and stops ({printf tbrb theater 1|0}) for its Discord status.
+
+bool TheaterMainMenu(hx::Node& root, std::string* error) {
+  if (root.items.empty() || !root.items[0].Heads("proj9_menu")) {
+    *error = "main_menu: no proj9_menu";
+    return false;
+  }
+  for (hx::Node& n : root.items[0].items) {
+    if (!n.Heads("quickplay")) continue;
+    for (size_t k = 1; k < n.items.size(); ++k) {
+      const hx::Node& c = n.items[k];
+      if (c.IsSym("band_quickplay") || c.Heads("band_quickplay")) {
+        n.items.insert(n.items.begin() + k + 1, hx::Node::Sym("tbrb_theater"));
+        return true;
+      }
+    }
+  }
+  *error = "main_menu: no quickplay > band_quickplay";
+  return false;
+}
+
+bool TheaterMainScript(hx::Node& root, std::string* error) {
+  hx::Node* panel = FindNew(root, "main_panel");
+  hx::Node* on_select = panel ? FindHandler(*panel, "on_select") : nullptr;
+  hx::Node* select_switch = on_select ? FindSwitch(*on_select) : nullptr;
+  if (!select_switch) {
+    *error = "main.dta: no on_select switch";
+    return false;
+  }
+  // What local Quickplay does, in the theater's mode.
+  for (const hx::Node& c : select_switch->items) {
+    if (!c.Heads("qp_local")) continue;
+    hx::Node copy = c;
+    copy.items[0] = hx::Node::Sym("tbrb_theater");
+    hx::Node* mode = FindCommand(copy, "gamemode", "set_mode");
+    if (!mode || mode->items.size() != 3 || !mode->items[2].IsSym("qp_coop_local")) break;
+    mode->items[2] = hx::Node::Sym("tbrb_theater");
+    select_switch->items.push_back(std::move(copy));
+    return true;
+  }
+  *error = "main.dta: no qp_local case to copy";
+  return false;
+}
+
+bool TheaterModes(hx::Node& root, std::string* error) {
+  hx::Node mode;
+  if (!Parse(R"DTA((tbrb_theater
+      (parent_mode qp_coop_local)
+      (can_lose FALSE)
+      (update_leaderboards FALSE)
+      (song_select_leaderboards FALSE)
+      (insta_rank FALSE)
+      (check_mics FALSE)
+      (show_crowd_meter FALSE)
+      (update_crowd_meter FALSE)
+      (show_stars FALSE)
+      (play_star_sfx FALSE)
+      (play_streak_sfx FALSE)
+      (play_track_intro_sfx FALSE)
+      (win_screen tbrb_theater_win_screen)))DTA",
+             &mode, error)) {
+    return false;
+  }
+  for (const hx::Node& n : root.items) {
+    if (n.Heads("tbrb_theater")) {
+      *error = "modes: already has tbrb_theater";
+      return false;
+    }
+  }
+  bool parent = false;
+  for (const hx::Node& n : root.items) parent = parent || n.Heads("qp_coop_local");
+  if (!parent) {
+    *error = "modes: no qp_coop_local";
+    return false;
+  }
+  root.items.push_back(mode.items[0]);
+  return true;
+}
+
+// The song's screen: in the theater, every part on autoplay and the HUD hidden when it starts, and
+// the note track hidden (checked twice a second: the game shows it again as the song starts); the
+// HUD back when it ends (the game keeps that switch for every later song).
+constexpr const char* kTheaterFuncs = R"DTA(
+  {set $tbrb_theater FALSE}
+  {func
+    tbrb_theater_begin
+    {beatmatch foreach_active_player $p {handle ($p set_auto_play TRUE)}}
+    {if {toggle_hud} {toggle_hud}}
+    {set $tbrb_theater TRUE}
+    {tbrb_theater_hide}
+    {printf tbrb theater 1}}
+  {func
+    tbrb_theater_hide
+    {if
+      $tbrb_theater
+      {do ($track {get_track_panel}) {if {&& $track {$track showing}} {$track set_showing FALSE}}}
+      {script_task kTaskUISeconds (delay 0.5) (script {tbrb_theater_hide})}}}
+  {func
+    tbrb_theater_end
+    {set $tbrb_theater FALSE}
+    {unless {toggle_hud} {toggle_hud}}
+    {printf tbrb theater 0}}
+)DTA";
+
+// The song's end in the theater: straight back to the song list, as after a lost song (lose.dta),
+// without the results and without recording the song as played (trigger_song_completion, which
+// the normal way, endgame_waiting_complete_screen, does).
+constexpr const char* kTheaterWinScreen = R"DTA(
+  {new
+    BandScreen
+    tbrb_theater_win_screen
+    (panels)
+    (TRANSITION_COMPLETE_MSG {ui goto_screen meta_loading_continue_screen})}
+)DTA";
+
+bool TheaterSongScreens(hx::Node& root, std::string* error) {
+  hx::Node* handlers = nullptr;
+  for (size_t k = 0; k + 1 < root.items.size(); ++k) {
+    if (root.items[k].type == hx::kDefine && root.items[k].s == "GAME_SCREEN_HANDLERS" &&
+        root.items[k + 1].type == hx::kArray) {
+      handlers = &root.items[k + 1];
+    }
+  }
+  hx::Node* enter = handlers ? FindHandler(*handlers, "enter") : nullptr;
+  hx::Node* exit = handlers ? FindHandler(*handlers, "exit") : nullptr;
+  if (!enter || !exit) {
+    *error = "game: GAME_SCREEN_HANDLERS (enter ...) (exit ...) not found";
+    return false;
+  }
+  hx::Node funcs, begin, end;
+  std::string funcs_text = kTheaterFuncs;
+#if defined(TBRB_PC_TEST)
+  if (std::getenv("TBRB_TEST_THEATER_TRACK")) {
+    // PC test: the track left showing, so its hits (HD Rumble's events) show the autoplay.
+    const std::string hide = "{if {&& $track {$track showing}} {$track set_showing FALSE}}";
+    const size_t at = funcs_text.find(hide);
+    if (at != std::string::npos) funcs_text.replace(at, hide.size(), "{printf tbrb test_log theater_track_kept}");
+  }
+#endif
+  if (!Parse(funcs_text, &funcs, error) ||
+      !Parse("{if {gamemode in_mode tbrb_theater} {tbrb_theater_begin}}", &begin, error) ||
+      !Parse("{if {gamemode in_mode tbrb_theater} {tbrb_theater_end}}", &end, error)) {
+    return false;
+  }
+  enter->items.push_back(begin.items[0]);
+  exit->items.insert(exit->items.begin() + 1, end.items[0]);
+#if defined(TBRB_PC_TEST)
+  if (std::getenv("TBRB_TEST_UI_LOG")) {
+    // PC test: whether the track is still hidden 1 s and 20 s into the song.
+    hx::Node check;
+    if (!Parse("{if {gamemode in_mode tbrb_theater} {script_task kTaskUISeconds (delay 1) (script "
+               "{printf tbrb test_log theater_track_1s {{get_track_panel} showing}})} "
+               "{script_task kTaskUISeconds (delay 20) (script "
+               "{printf tbrb test_log theater_track_20s {{get_track_panel} showing}} "
+               "{beatmatch foreach_active_player $p {printf tbrb test_log theater_player "
+               "{$p auto_play} {int {$p percent_hit}}}})}}",
+               &check, error)) {
+      return false;
+    }
+    enter->items.push_back(check.items[0]);
+    hx::Node song_log;
+    if (!Parse("{printf tbrb test_log song_playing {meta_performer song}}", &song_log, error)) {
+      return false;
+    }
+    enter->items.push_back(song_log.items[0]);
+    // Every player's autoplay and share of notes hit, every 30 s, in any mode.
+    if (!Parse("{func tbrb_test_players {if {game is_up} {beatmatch foreach_active_player $p "
+               "{printf tbrb test_log player {$p auto_play} {int {$p percent_hit}}}} "
+               "{script_task kTaskUISeconds (delay 30) (script {tbrb_test_players})}}}",
+               &song_log, error)) {
+      return false;
+    }
+    funcs.items.push_back(song_log.items[0]);
+    if (!Parse("{script_task kTaskUISeconds (delay 30) (script {tbrb_test_players})}", &song_log,
+               error)) {
+      return false;
+    }
+    enter->items.push_back(song_log.items[0]);
+    // PC test: the song won after N seconds (the game's own "force a win" cheat), to reach the
+    // theater's end of song without playing it all on a slow PC.
+    if (const char* after = std::getenv("TBRB_TEST_THEATER_WIN_AFTER")) {
+      hx::Node win_call;
+      if (!Parse(std::string("{if {gamemode in_mode tbrb_theater} {script_task kTaskUISeconds (delay ") +
+                     after + ") (script {printf tbrb test_log theater_force_win} "
+                     "{{beatmatch active_player 0} win 3})}}",
+                 &win_call, error)) {
+        return false;
+      }
+      enter->items.push_back(win_call.items[0]);
+    }
+  }
+#endif
+  // (enter and exit point into root: nothing above may come after root changes.)
+  // The functions go before the first screen that uses them.
+  size_t at = 0;
+  while (at < root.items.size() && root.items[at].type != hx::kDefine) ++at;
+  for (size_t k = funcs.items.size(); k-- > 0;) {
+    root.items.insert(root.items.begin() + at, funcs.items[k]);
+  }
+  hx::Node win;
+  if (!Parse(kTheaterWinScreen, &win, error)) return false;
+  root.items.push_back(win.items[0]);
   return true;
 }
 
@@ -1302,6 +1575,99 @@ bool TestFirstTimeVocals(hx::Node& root, std::string* error) {
 }
 #endif
 
+#if defined(TBRB_PC_TEST)
+// PC test only ($TBRB_TEST_UI_LOG): every menu choice and cursor move is logged with its screen
+// ("ui test: select main_screen_2 quickplay"), so a test finds its way through the menus by the log.
+bool TestUiLog(hx::Node& root, std::string* error) {
+  int done = 0;
+  for (hx::Node& n : root.items) {
+    for (const char* msg : {"SELECT_MSG", "SCROLL_MSG"}) {
+      if (!n.Heads(msg)) continue;
+      hx::Node snippet;
+      const std::string text = std::string("({printf tbrb test_log ") +
+                               (std::string(msg) == "SELECT_MSG" ? "select" : "focus") +
+                               " {symbol {{ui current_screen} name}} {symbol {$component name}}} "
+                               "{unless $tbrb_test_ticking {set $tbrb_test_ticking TRUE} {tbrb_test_tick}})";
+      if (!hx::ParseDta(text, &snippet, error) || snippet.items.empty()) return false;
+      n.items.insert(n.items.begin() + 1, snippet.items[0].items.begin(), snippet.items[0].items.end());
+      ++done;
+    }
+  }
+  if (done != 2) {
+    *error = "ui: SELECT_MSG / SCROLL_MSG not found";
+    return false;
+  }
+  // Every button pressed, with the screen it was pressed on.
+  hx::Node extra;
+  if (!hx::ParseDta("(BUTTON_DOWN_MSG {printf tbrb test_log button {symbol {{ui current_screen} name}} "
+                    "$action $raw_button} kDataEmpty)",
+                    &extra, error)) {
+    return false;
+  }
+  root.items.push_back(extra.items[0]);
+  // The current screen, every second (the port logs it when it changes).
+  for (hx::Node& n : root.items) {
+    if (!n.Heads("init")) continue;
+    hx::Node tick;
+    // Defined at start, started by the first menu choice (started at once it kept the intro movie
+    // from ending).
+    if (!hx::ParseDta("({func tbrb_test_tick {if {ui current_screen} {printf tbrb test_screen "
+                      "{symbol {{ui current_screen} name}}}} {script_task kTaskUISeconds (delay 1) "
+                      "(script {tbrb_test_tick})}})",
+                      &tick, error)) {
+      return false;
+    }
+    for (hx::Node& c : tick.items[0].items) n.items.push_back(c);
+    return true;
+  }
+  *error = "ui: no init";
+  return false;
+}
+#endif
+
+#if defined(TBRB_PC_TEST)
+// PC test only ($TBRB_TEST_UI_LOG): the band screen's slot changes and session callbacks, logged
+// with their arguments ("ui test: mm on_state_changed join choose_part").
+int TestLogHandlers(hx::Node& n, const std::set<std::string>& names) {
+  if (!hx::IsArrayType(n.type)) return 0;
+  int done = 0;
+  if (n.type == hx::kArray && n.items.size() >= 2 && n.items[0].type == hx::kSymbol &&
+      names.count(n.items[0].s)) {
+    std::string text = "({printf tbrb test_log mm_" + n.items[0].s;
+    size_t at = 1;
+    if (n.items[1].type == hx::kArray) {
+      bool vars = true;
+      for (const hx::Node& a : n.items[1].items) vars = vars && a.type == hx::kVar;
+      if (vars) {
+        for (const hx::Node& a : n.items[1].items) text += " $" + a.s;
+        at = 2;
+      }
+    }
+    text += "})";
+    hx::Node log;
+    std::string e;
+    if (hx::ParseDta(text, &log, &e) && !log.items.empty()) {
+      n.items.insert(n.items.begin() + at, log.items[0].items[0]);
+      ++done;
+    }
+  }
+  for (hx::Node& c : n.items) done += TestLogHandlers(c, names);
+  return done;
+}
+
+bool TestMatchmakingLog(hx::Node& root, std::string* error) {
+  const std::set<std::string> names = {
+      "on_state_changed", "on_user_joined", "on_join_mic_is_missing", "on_join_failed",
+      "on_join_guest_not_first", "on_join_online_required", "add_local_user_result_msg",
+      "session_ready_complete_msg", "fade_in_start_banner"};
+  if (TestLogHandlers(root, names) == 0) {
+    *error = "matchmaking: no handlers to log";
+    return false;
+  }
+  return true;
+}
+#endif
+
 bool OfflineVocalsIntro(std::vector<uint8_t>& file, std::string* error) {
   hx::Milo milo;
   if (!milo.Parse(file, error)) return false;
@@ -1421,6 +1787,184 @@ bool OfflineVocalsIntro(std::vector<uint8_t>& file, std::string* error) {
   return milo.Repack(&file, error);
 }
 
+// 1.1.0: the game's button prompts with Switch buttons. Its prompts (the menus' help bar, a few
+// texts) are drawn with a font whose letters are pictures: icons_buttons.font in
+// ui/resource/button_icon.milo and its copy in buttons_envon.milo, 20 letters in 85x85 cells of a
+// 512x512 DXT5 picture (6 a row), in this order:
+//   A B X Y      the Xbox 360 pad's face buttons (a player on a plain pad: vocals)
+//   g r b y      the guitar's green, red, blue and yellow frets (guitar and bass players)
+//   1 2 3 4      the drum kit's green, red, blue and yellow pads (drummers)
+//   R S F s G    right bumper, Start, the kick pedal, Back, the whammy bar
+//   D d 0        empty
+// Each cell the options name gets the picture of that Switch button (src/switch_button_glyphs.h,
+// original drawings); the smaller levels are made again from the full-size one.
+bool SwitchButtonGlyphs(std::vector<uint8_t>& file, const std::array<std::string, 20>& glyphs,
+                        std::string* error) {
+  hx::Milo milo;
+  if (!milo.Parse(file, error)) return false;
+  std::vector<uint8_t>& d = milo.data;
+  const std::string_view name = "../image/icons_buttons_xbox.bmp";
+  const auto found = std::search(d.begin(), d.end(), name.begin(), name.end());
+  if (found == d.end() || std::search(found + 1, d.end(), name.begin(), name.end()) != d.end()) {
+    *error = "button pictures not found";
+    return false;
+  }
+  constexpr int kSize = 512, kLevels = 6, kCell = 85, kPerRow = 6;
+  constexpr size_t kPixels = 349440;  // 512x512 and the 5 smaller levels at 1 byte per pixel
+  static const uint8_t kEnd[4] = {0xAD, 0xDE, 0xAD, 0xDE};
+  const size_t h = size_t(found - d.begin()) + name.size() + 9;
+  auto be16 = [&](size_t at) { return d[at] << 8 | d[at + 1]; };
+  if (h + 32 + kPixels + 4 > d.size() || d[h + 1] != 8 ||
+      (uint32_t(be16(h + 2)) << 16 | uint32_t(be16(h + 4))) != 24 || d[h + 6] != kLevels - 1 ||
+      be16(h + 7) != kSize || be16(h + 9) != kSize ||
+      !std::equal(kEnd, kEnd + 4, d.begin() + h + 32 + kPixels)) {
+    *error = "button pictures: unexpected format";
+    return false;
+  }
+  // The font's letters (big-endian UTF-16 after their count) and its cell size (two big-endian
+  // floats 20 and 16 bytes before them): 85 x 85 for "ABXYgrby1234RSFsGDd0".
+  static const char kLetters[] = "ABXYgrby1234RSFsGDd0";
+  std::vector<uint8_t> letters;
+  for (const char* c = kLetters; *c; ++c) {
+    letters.push_back(0);
+    letters.push_back(uint8_t(*c));
+  }
+  const auto at = std::search(d.begin(), d.end(), letters.begin(), letters.end());
+  if (at == d.end() || at - d.begin() < 20) {
+    *error = "button pictures: letters not found";
+    return false;
+  }
+  const size_t li = size_t(at - d.begin());
+  auto bef = [&](size_t off) {
+    const uint32_t v = uint32_t(d[li - off]) << 24 | uint32_t(d[li - off + 1]) << 16 |
+                       uint32_t(d[li - off + 2]) << 8 | uint32_t(d[li - off + 3]);
+    float f;
+    std::memcpy(&f, &v, sizeof(f));
+    return f;
+  };
+  if (bef(20) != float(kCell) || bef(16) != float(kCell) ||
+      (uint32_t(d[li - 4]) << 24 | uint32_t(d[li - 3]) << 16 | uint32_t(d[li - 2]) << 8 | d[li - 1]) !=
+          20u) {
+    *error = "button pictures: unexpected cell size";
+    return false;
+  }
+  uint8_t* const levels = d.data() + h + 32;
+
+  // The full-size level, decoded.
+  std::vector<std::array<int, 4>> rgba(size_t(kSize) * kSize);
+  for (int by = 0; by < kSize / 4; ++by) {
+    for (int bx = 0; bx < kSize / 4; ++bx) {
+      dxt5::Block blk;
+      blk.Load(levels + (size_t(by) * (kSize / 4) + bx) * 16);
+      int alpha[16];
+      dxt5::Rgb color[16];
+      blk.Decode(alpha, color);
+      for (int p = 0; p < 16; ++p) {
+        rgba[size_t(by * 4 + p / 4) * kSize + bx * 4 + p % 4] = {color[p].r, color[p].g,
+                                                                 color[p].b, alpha[p]};
+      }
+    }
+  }
+  // The new pictures, each in its cell: "NAME@TINT" (switch_button_glyphs.h): the glyph's three
+  // layers over each other, its body multiplied by the tint.
+  int replaced = 0;
+  for (int c = 0; c < 20; ++c) {
+    if (glyphs[c].empty()) continue;
+    const size_t at_sign = glyphs[c].find('@');
+    const std::string gname = glyphs[c].substr(0, at_sign);
+    const std::string tname = at_sign == std::string::npos ? "cream" : glyphs[c].substr(at_sign + 1);
+    const tbrb::glyphs::Glyph* g = nullptr;
+    for (const auto& k : tbrb::glyphs::kGlyphs) {
+      if (gname == k.name) g = &k;
+    }
+    const tbrb::glyphs::Tint* tint = nullptr;
+    for (const auto& k : tbrb::glyphs::kTints) {
+      if (tname == k.name) tint = &k;
+    }
+    if (!g || !tint) {
+      *error = "button pictures: no picture for " + glyphs[c];
+      return false;
+    }
+    const size_t layer = size_t(kCell) * kCell * 4;
+    std::vector<uint8_t> pic(layer * 3);
+    uLongf len = uLongf(pic.size());
+    if (uncompress(pic.data(), &len, g->data, uLong(g->size)) != Z_OK || len != pic.size()) {
+      *error = "button pictures: damaged picture " + glyphs[c];
+      return false;
+    }
+    const int tints[3] = {tint->r, tint->g, tint->b};
+    const int x0 = (c % kPerRow) * kCell, y0 = (c / kPerRow) * kCell;
+    for (int y = 0; y < kCell; ++y) {
+      for (int x = 0; x < kCell; ++x) {
+        const size_t i = (size_t(y) * kCell + x) * 4;
+        double acc[4] = {0, 0, 0, 0};  // premultiplied
+        for (int l = 0; l < 3; ++l) {
+          const uint8_t* p = &pic[l * layer + i];
+          const double a = p[3] / 255.0;
+          for (int k = 0; k < 3; ++k) {
+            const int v = l == 1 ? p[k] * tints[k] / 255 : p[k];
+            acc[k] = v * a + acc[k] * (1.0 - a);
+          }
+          acc[3] = a + acc[3] * (1.0 - a);
+        }
+        std::array<int, 4> out = {0, 0, 0, 0};
+        if (acc[3] > 0) {
+          for (int k = 0; k < 3; ++k) out[k] = std::clamp(int(acc[k] / acc[3] + 0.5), 0, 255);
+          out[3] = std::clamp(int(acc[3] * 255.0 + 0.5), 0, 255);
+        }
+        rgba[size_t(y0 + y) * kSize + x0 + x] = out;
+      }
+    }
+    ++replaced;
+  }
+  // Every level from the full-size one (alpha-weighted 2x2 averages), encoded again.
+  std::vector<std::array<int, 4>> level = rgba;
+  size_t offset = 0;
+  for (int lv = 0; lv < kLevels; ++lv) {
+    const int size = kSize >> lv, blocks = size / 4;
+    if (lv > 0) {
+      std::vector<std::array<int, 4>> next(size_t(size) * size);
+      const int prev = size * 2;
+      for (int y = 0; y < size; ++y) {
+        for (int x = 0; x < size; ++x) {
+          int a = 0, r = 0, gg = 0, b = 0;
+          for (int k = 0; k < 4; ++k) {
+            const auto& q = level[size_t(y * 2 + k / 2) * prev + x * 2 + k % 2];
+            a += q[3];
+            r += q[0] * q[3];
+            gg += q[1] * q[3];
+            b += q[2] * q[3];
+          }
+          next[size_t(y) * size + x] = a ? std::array<int, 4>{r / a, gg / a, b / a, (a + 2) / 4}
+                                          : std::array<int, 4>{0, 0, 0, 0};
+        }
+      }
+      level = std::move(next);
+    }
+    for (int by = 0; by < blocks; ++by) {
+      for (int bx = 0; bx < blocks; ++bx) {
+        int alpha[16];
+        dxt5::Rgb color[16];
+        for (int p = 0; p < 16; ++p) {
+          const auto& q = level[size_t(by * 4 + p / 4) * size + bx * 4 + p % 4];
+          alpha[p] = q[3];
+          color[p] = {q[0], q[1], q[2]};
+        }
+        dxt5::Block blk;
+        blk.EncodeAlpha(alpha);
+        blk.EncodeColor(alpha, color);
+        blk.Store(levels + offset + (size_t(by) * blocks + bx) * 16);
+      }
+    }
+    offset += size_t(blocks) * blocks * 16;
+  }
+  if (!replaced) {
+    *error = "button pictures: nothing to change";
+    return false;
+  }
+  return milo.Repack(&file, error);
+}
+
 bool PatchLocale(hx::Node& root, size_t language, std::string* error) {
   std::set<std::string> have;
   for (const hx::Node& n : root.items) {
@@ -1467,6 +2011,27 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
   if (options.settings_menu || options.offline_menus) {
     targets.push_back({"config/gen/main_menu.dtb", both(PatchMainMenu, OfflineMainMenu)});
     targets.push_back({"ui/main/gen/main.dtb", both(PatchMainScript, OfflineMainScript)});
+#if defined(TBRB_PC_TEST)
+    if (std::getenv("TBRB_TEST_UI_LOG")) {
+      // PC test: the main menu's choices by name ("ui test: main quickplay").
+      auto main_patch = targets.back().patch;
+      targets.back().patch = [main_patch](hx::Node& root, std::string* e) {
+        if (!main_patch(root, e)) return false;
+        for (hx::Node& n : root.items) {
+          if (!n.Heads("new") || n.items.size() < 3 || !n.items[2].IsSym("main_panel")) continue;
+          for (hx::Node& h : n.items) {
+            if (!h.Heads("SELECT_MSG") || h.items.size() < 2 || !h.items[1].Heads("do")) continue;
+            hx::Node snippet;
+            if (!hx::ParseDta("({printf tbrb test_log main $name})", &snippet, e)) return false;
+            h.items[1].items.insert(h.items[1].items.begin() + 2, snippet.items[0].items[0]);
+            return true;
+          }
+        }
+        *e = "main: main_panel SELECT_MSG not found";
+        return false;
+      };
+    }
+#endif
   }
   for (size_t k = 0; k < std::size(kLocales); ++k) {
     targets.push_back({std::string("ui/locale/") + kLocales[k] + "/gen/locale.dtb",
@@ -1484,7 +2049,32 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
   if (std::getenv("TBRB_TEST_FIRST_TIME_VOCALS")) {
     targets.push_back({"ui/splash/gen/splash.dtb", TestFirstTimeVocals});
   }
+  if (std::getenv("TBRB_TEST_UI_LOG")) {
+    targets.push_back({"ui/gen/ui.dtb", TestUiLog});
+    targets.push_back({"ui/matchmaking/gen/matchmaking.dtb", TestMatchmakingLog});
+  }
 #endif
+  // The song's screen entered and left (the input layer's "a song is on", 1.1.0).
+  if (options.song_events) targets.push_back({"ui/gen/game.dtb", SongScreens});
+  if (options.theater) {
+    // Added to the patches already made of these files, or on their own.
+    auto add = [&targets](const std::string& path,
+                          std::function<bool(hx::Node&, std::string*)> patch) {
+      for (Target& t : targets) {
+        if (t.path != path) continue;
+        auto before = t.patch;
+        t.patch = [before, patch](hx::Node& root, std::string* e) {
+          return before(root, e) && patch(root, e);
+        };
+        return;
+      }
+      targets.push_back({path, std::move(patch)});
+    };
+    add("config/gen/main_menu.dtb", TheaterMainMenu);
+    add("ui/main/gen/main.dtb", TheaterMainScript);
+    add("config/gen/modes.dtb", TheaterModes);
+    add("ui/gen/game.dtb", TheaterSongScreens);
+  }
   if (options.rumble_events) {
     targets.push_back({"ui/track/gen/gem_smasher.dtb", RumbleSmasher});
     targets.push_back({"config/gen/player.dtb", RumblePlayer});
@@ -1497,6 +2087,14 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
   std::vector<FileTarget> file_targets;
   if (options.offline_menus) {
     file_targets.push_back({"ui/splash/gen/first_time_vocals_keep.milo_xbox", OfflineVocalsIntro});
+  }
+  if (std::any_of(options.button_glyphs.begin(), options.button_glyphs.end(),
+                  [](const std::string& g) { return !g.empty(); })) {
+    auto glyphs = [options](std::vector<uint8_t>& f, std::string* e) {
+      return SwitchButtonGlyphs(f, options.button_glyphs, e);
+    };
+    file_targets.push_back({"ui/resource/gen/button_icon.milo_xbox", glyphs});
+    file_targets.push_back({"ui/resource/gen/buttons_envon.milo_xbox", glyphs});
   }
   if (targets.empty()) {
     *error = "nothing to change";

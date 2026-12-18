@@ -8,8 +8,29 @@
 tbrb_renderer = "native"
 
 # Instrument of each controller, per player: guitar, bass, drums, or gamepad (vocalist; needs a
-# microphone, which is not supported yet). Example: "guitar,drums".
+# microphone, see tbrb_mic). Example: "guitar,drums". SETTINGS > CONTROLS > Instrument sets one for
+# every player ("Vocals" is gamepad). Applies at the next start.
 tbrb_instruments = "guitar"
+
+# Microphone for vocals. "auto": the Switch's audio input is the game's USB microphone: a headset
+# with a microphone on the 3.5 mm jack, or another input the system lists (a USB microphone in the
+# dock, if the system offers it to applications). The game sees a microphone while the input gives
+# sound, and loses it after 3 seconds of complete silence (nothing plugged in). Bluetooth headsets
+# can't be used: the Switch's Bluetooth has no microphone audio. "off": no microphone (as in 1.0.0).
+# Also in SETTINGS > CONTROLS > Microphone. Applies at the next start.
+tbrb_mic = "auto"
+
+# Drums played with buttons (a player whose instrument is drums). "triggers": the pads on the
+# shoulder buttons, left to right as on the screen: ZL red, L yellow, R blue, ZR green; B or D-pad
+# down the kick pedal (A, Y and X also play green, yellow and blue). "face": the Switch letters as
+# the Xbox ones (A green, B red, Y yellow, X blue), any shoulder button the kick pedal. In menus the
+# pad works as usual (A selects, B goes back). Also in SETTINGS > CONTROLS > Drums Layout.
+tbrb_drum_controls = "triggers"
+
+# The game's button prompts (the menus' help bar) show the Switch buttons of your controls, drawn in
+# the game's style, instead of the Xbox 360 buttons and the guitar's coloured frets. Applies at the
+# next start, with the controls chosen then.
+tbrb_switch_prompts = true
 
 # Guitar and bass buttons. "triggers": frets on the shoulder buttons and B, as Guitar Hero with a pad
 # on the PS2 and the Guitar Hero III Switch port:
@@ -42,6 +63,22 @@ tbrb_rumble_strength = 40
 # true also looks once a little after the game starts, and the main menu says when one is out.
 # Nothing is downloaded without asking. The old version is kept as tbrb.nro.old.
 tbrb_update_check = true
+
+# Downloadable content: the songs bought for the game on the Xbox 360. Copy each package file (or the
+# whole 454108B1 folder from the Xbox's Content folder) into the dlc folder next to tbrb.nro
+# (switch/tbrb-nx/dlc/). The packages are read as they are, never extracted or changed, and their
+# songs are in the game's song list. tbrb_dlc_folder: another folder (empty: dlc next to tbrb.nro).
+# Also in SETTINGS > SYSTEM > Downloadable Content. Applies at the next start.
+tbrb_dlc = true
+tbrb_dlc_folder = ""
+
+# Discord status with Switch Discord Activity (a homebrew background module): Discord shows "The
+# Beatles: Rock Band" and whether you are in the menus or playing a song, instead of "Homebrew". It
+# needs a version of that module that reads homebrew status files (the port writes
+# sdmc:/config/switchrpc_presence while it runs). tbrb_discord_icon: the picture next to it, one of
+# the port's icons ("sunburst" or "flower") or "none". Also in SETTINGS > SYSTEM > Discord Status.
+tbrb_discord = true
+tbrb_discord_icon = "sunburst"
 # Pressing a fret button (ZL, L, R, ZR, B) also strums, so the note counts without the D-pad, as
 # Guitar Hero on the PS2 with a pad. In menus that strum moves the cursor down: use A, Y and the
 # D-pad there. false: hold the frets and strum with D-pad up/down, as on the guitar.

@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 9b3cdf56..88e84171 100644
+index 9b3cdf56..caf17eba 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -23,6 +23,7 @@ option(REXGLUE_ENABLE_SANITIZERS "Enable UndefinedBehaviorSanitizer" OFF)
@@ -89,7 +89,21 @@ index 9b3cdf56..88e84171 100644
      if(REX_TARGET_PROCESSOR MATCHES "AMD64|x86_64")
          set(REX_PLATFORM "win-amd64")
      elseif(REX_TARGET_PROCESSOR MATCHES "aarch64|ARM64|arm64")
-@@ -243,11 +280,13 @@ endif()
+@@ -186,9 +223,12 @@ add_compile_definitions(REXGLUE_BUILD_CONFIG="$<CONFIG>")
+ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rex_pch.cmake)
+ 
+ include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/rex_version.cmake)
++# pepperland-nx (1.1.0): the SDK's own tags, also when it is built inside a game's project (the
++# default, CMAKE_SOURCE_DIR, is then the game's repository: its v1.0.0 tag stopped the configure).
+ rex_resolve_version(REXGLUE_FULL_VERSION
+     FLOOR_MAJOR ${PROJECT_VERSION_MAJOR}
+-    FLOOR_MINOR ${PROJECT_VERSION_MINOR})
++    FLOOR_MINOR ${PROJECT_VERSION_MINOR}
++    SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+ 
+ # Strip the -id trailer (if any) for the numeric-only version.
+ string(REGEX REPLACE "-.*$" "" REXGLUE_NUMERIC_VERSION "${REXGLUE_FULL_VERSION}")
+@@ -243,11 +283,13 @@ endif()
  # Third-party dependencies (vendored sources only)
  add_subdirectory(thirdparty)
  
@@ -108,7 +122,7 @@ index 9b3cdf56..88e84171 100644
  
  include_directories(${REXGLUE_ROOT}/include)
  
-@@ -259,8 +298,12 @@ add_subdirectory(src/audio)
+@@ -259,8 +301,12 @@ add_subdirectory(src/audio)
  add_subdirectory(src/graphics)
  add_subdirectory(src/system)
  add_subdirectory(src/kernel)
@@ -440,10 +454,18 @@ index 00000000..d5c7756c
 +
 +}  // namespace rex::crypto
 diff --git a/include/rex/cvar.h b/include/rex/cvar.h
-index fe94186e..f159d385 100644
+index fe94186e..f12980be 100644
 --- a/include/rex/cvar.h
 +++ b/include/rex/cvar.h
-@@ -120,6 +120,19 @@ namespace rex::cvar {
+@@ -104,6 +104,7 @@
+ #include <charconv>
+ #include <cstdint>
+ #include <filesystem>
++#include <mutex>
+ #include <functional>
+ #include <optional>
+ #include <string>
+@@ -120,12 +121,34 @@ namespace rex::cvar {
  //=============================================================================
  
  std::vector<std::string> Init(int argc, char** argv);
@@ -463,6 +485,21 @@ index fe94186e..f159d385 100644
  void LoadConfig(const std::filesystem::path& config_path);
  void ApplyEnvironment();
  void FinalizeInit();
+ bool IsFinalized();
+ void SaveConfig(const std::filesystem::path& config_path);
+ 
++/// pepperland-nx (1.1.0): sets `key = value` lines in the settings file (each value already in
++/// TOML form), keeping every other line and comment, written atomically. Shares one lock with
++/// LoadConfig and SaveConfig, so two menus saving at once cannot interleave their writes.
++bool WriteConfigValues(const std::filesystem::path& config_path,
++                       const std::vector<std::pair<std::string, std::string>>& values);
++
++/// The lock around reading and writing the settings file.
++std::mutex& ConfigFileMutex();
++
+ //=============================================================================
+ // Flag Registry
+ //=============================================================================
 diff --git a/include/rex/filesystem/devices/disc_image_device.h b/include/rex/filesystem/devices/disc_image_device.h
 index 21832129..66bcfda1 100644
 --- a/include/rex/filesystem/devices/disc_image_device.h
@@ -2429,6 +2466,76 @@ index 1f524802..464f2bc3 100644
    ui::Window* window() const { return window_.get(); }
    ui::ImGuiDrawer* imgui_drawer() const { return imgui_drawer_.get(); }
    ui::ImmediateDrawer* immediate_drawer() const { return immediate_drawer_.get(); }
+diff --git a/include/rex/system/xam/content_manager.h b/include/rex/system/xam/content_manager.h
+index 949d1850..37320a56 100644
+--- a/include/rex/system/xam/content_manager.h
++++ b/include/rex/system/xam/content_manager.h
+@@ -12,6 +12,7 @@
+ #pragma once
+ 
+ #include <memory>
++#include <mutex>
+ #include <string>
+ #include <unordered_map>
+ #include <vector>
+@@ -120,8 +121,16 @@ class ContentPackage {
+  public:
+   ContentPackage(KernelState* kernel_state, const std::string_view root_name,
+                  const XCONTENT_AGGREGATE_DATA& data, const std::filesystem::path& package_path);
++  // pepperland-nx (1.1.0): a content package read straight from its STFS file (downloadable
++  // content the player copied to the SD card), mounted read-only with nothing extracted.
++  ContentPackage(KernelState* kernel_state, const std::string_view root_name,
++                 const XCONTENT_AGGREGATE_DATA& data, const std::filesystem::path& stfs_file,
++                 uint32_t license_mask);
+   ~ContentPackage();
+ 
++  // False when an STFS package could not be mounted (damaged or cut short).
++  bool mounted() const { return mounted_; }
++
+   void LoadPackageLicenseMask(const std::filesystem::path header_path);
+ 
+   const XCONTENT_AGGREGATE_DATA& GetPackageContentData() const { return content_data_; }
+@@ -137,6 +146,7 @@ class ContentPackage {
+   std::filesystem::path package_path_;
+   XCONTENT_AGGREGATE_DATA content_data_;
+   uint32_t license_ = 0;
++  bool mounted_ = true;
+ };
+ 
+ class ContentManager {
+@@ -182,7 +192,23 @@ class ContentManager {
+   // and writes a .header file for XAM enumeration.
+   X_RESULT InstallContent(const std::filesystem::path& package_path);
+ 
++  // pepperland-nx (1.1.0): downloadable content left in its STFS package (the file a console
++  // keeps in Content/0000000000000000/<title>/00000002/). The package is listed with the common
++  // (xuid 0) content of its title and mounted from the file itself when the game opens it: never
++  // extracted, never written, never deleted. Returns false, with the reason in *why, for a file
++  // that is not such a package (wrong magic, not marketplace content, unreadable header).
++  struct ExternalPackage {
++    std::filesystem::path path;
++    XCONTENT_AGGREGATE_DATA data;
++    uint32_t license_mask = 0;
++    std::string display_name;  // English, UTF-8, for the log
++  };
++  bool RegisterExternalPackage(const std::filesystem::path& path, std::string* why);
++  std::vector<ExternalPackage> external_packages() const;
++
+  private:
++  const ExternalPackage* FindExternal(const XCONTENT_AGGREGATE_DATA& data) const;
++
+   std::filesystem::path ResolvePackageRoot(uint64_t xuid, XContentType content_type,
+                                            uint32_t title_id = -1);
+   std::filesystem::path ResolvePackagePath(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data);
+@@ -203,6 +229,8 @@ class ContentManager {
+   rex::thread::global_critical_region global_critical_region_;
+   std::unordered_map<string::string_key_case, ContentPackage*, string::string_key_case::Hash>
+       open_packages_;
++  mutable std::mutex external_mutex_;
++  std::vector<ExternalPackage> external_packages_;  // under external_mutex_
+ };
+ 
+ }  // namespace xam
 diff --git a/include/rex/system/xam/user_profile.h b/include/rex/system/xam/user_profile.h
 index ec370171..b61c796f 100644
 --- a/include/rex/system/xam/user_profile.h
@@ -4371,10 +4478,31 @@ index 00f23828..408975fc 100644
    timespec tp;
    int error = clock_gettime(CLOCK_MONOTONIC_RAW, &tp);
 diff --git a/src/core/cvar.cpp b/src/core/cvar.cpp
-index 228728de..a1a9d1cf 100644
+index 228728de..de7dc7de 100644
 --- a/src/core/cvar.cpp
 +++ b/src/core/cvar.cpp
-@@ -67,6 +67,14 @@ std::unordered_map<std::string, PendingValues>& GetPendingValuesStorage() {
+@@ -7,15 +7,20 @@
+  */
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <atomic>
+ #include <cctype>
++#include <cstdio>
+ #include <charconv>
+ #include <filesystem>
+ #include <fstream>
++#include <iterator>
+ #include <mutex>
+ #include <optional>
++#include <sstream>
+ #include <string_view>
+ #include <unordered_map>
++#include <vector>
+ 
+ #include <CLI/CLI.hpp>
+ 
+@@ -67,6 +72,14 @@ std::unordered_map<std::string, PendingValues>& GetPendingValuesStorage() {
    return pending;
  }
  
@@ -4389,7 +4517,7 @@ index 228728de..a1a9d1cf 100644
  // Convert flag name to environment variable: gpu_vsync -> REX_GPU_VSYNC
  std::string FlagNameToEnvVar(std::string_view name) {
    std::string result = "REX_";
-@@ -610,13 +618,39 @@ std::vector<std::string> Init(int argc, char** argv) {
+@@ -610,13 +623,39 @@ std::vector<std::string> Init(int argc, char** argv) {
    // Stash unrecognized --options for cvars that register later. Supported
    // forms: --name=value, --name (true), --no-name (false); a separated
    // "--name value" pair is ambiguous with a positional, so never consumed.
@@ -4430,7 +4558,7 @@ index 228728de..a1a9d1cf 100644
      view.remove_prefix(2);
      std::string name;
      std::string value = "true";
-@@ -632,10 +666,18 @@ std::vector<std::string> Init(int argc, char** argv) {
+@@ -632,22 +671,184 @@ std::vector<std::string> Init(int argc, char** argv) {
      std::lock_guard lock(GetRegistryMutex());
      GetPendingValuesStorage()[name].cmdline = std::move(value);
    }
@@ -4446,9 +4574,274 @@ index 228728de..a1a9d1cf 100644
 +  return out;
 +}
 +
++std::mutex& ConfigFileMutex() {
++  static std::mutex m;
++  return m;
++}
++
++namespace {
++// pepperland-nx (1.1.0): the settings file is written to <file>.tmp and then put in place, so a
++// game closed or a console switched off while it is written never leaves half a file. If the
++// file is missing and the .tmp is there (stopped between the two steps), the .tmp is the file.
++std::filesystem::path TmpPath(const std::filesystem::path& p) {
++  std::filesystem::path t = p;
++  t += ".tmp";
++  return t;
++}
++
++void RecoverTmp(const std::filesystem::path& config_path) {
++  std::error_code ec;
++  const auto tmp = TmpPath(config_path);
++  if (!std::filesystem::exists(config_path, ec) && std::filesystem::exists(tmp, ec)) {
++    std::filesystem::rename(tmp, config_path, ec);
++    REXLOG_WARN("Config: {} restored from {} (a save had been cut short)", config_path.string(),
++                tmp.string());
++  }
++}
++
++bool WriteAtomically(const std::filesystem::path& config_path, const std::string& content) {
++  const auto tmp = TmpPath(config_path);
++  {
++    std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
++    if (!out) return false;
++    out << content;
++    out.flush();
++    if (!out) return false;
++  }
++  std::error_code ec;
++  std::filesystem::rename(tmp, config_path, ec);  // replaces it where the system allows
++  if (ec) {
++    // FAT (the Switch's SD card): rename does not replace, so remove first; a stop in between
++    // leaves the .tmp, which LoadConfig takes.
++    std::filesystem::remove(config_path, ec);
++    std::filesystem::rename(tmp, config_path, ec);
++  }
++  return !ec;
++}
++
++std::string TomlEscape(const std::string& s) {
++  std::string out = "\"";
++  for (char c : s) {
++    switch (c) {
++      case '"': out += "\\\""; break;
++      case '\\': out += "\\\\"; break;
++      case '\n': out += "\\n"; break;
++      case '\r': out += "\\r"; break;
++      case '\t': out += "\\t"; break;
++      default:
++        if (static_cast<unsigned char>(c) < 0x20) {
++          char b[8];
++          std::snprintf(b, sizeof(b), "\\u%04X", static_cast<unsigned>(static_cast<unsigned char>(c)));
++          out += b;
++        } else {
++          out += c;
++        }
++    }
++  }
++  return out + "\"";
++}
++
++std::string TomlValue(const FlagEntry& entry) {
++  const std::string v = entry.getter();
++  return entry.type == FlagType::String ? TomlEscape(v) : v;
++}
++
++// Whether the value written on a "key = value" line is the cvar's current value, so the line is
++// kept as it is written: 1.15 is 1.150000, "a\"b" is a"b, and a comment after it stays.
++bool LineHasValue(const std::string& line, const FlagEntry& entry) {
++  const size_t eq = line.find('=');
++  if (eq == std::string::npos) return false;
++  std::string raw = line.substr(eq + 1);
++  const std::string v = entry.getter();
++  if (entry.type == FlagType::String) {
++    const size_t a = raw.find('"');
++    if (a == std::string::npos) return false;
++    std::string out;
++    for (size_t i = a + 1; i < raw.size(); ++i) {
++      const char c = raw[i];
++      if (c == '"') return out == v;
++      if (c == '\\' && i + 1 < raw.size()) {
++        const char n = raw[++i];
++        out += n == 'n' ? '\n' : n == 't' ? '\t' : n == 'r' ? '\r' : n;
++      } else {
++        out += c;
++      }
++    }
++    return false;
++  }
++  if (const size_t hash = raw.find('#'); hash != std::string::npos) raw.resize(hash);
++  const size_t b = raw.find_first_not_of(" \t");
++  const size_t e = raw.find_last_not_of(" \t\r");
++  if (b == std::string::npos) return false;
++  raw = raw.substr(b, e - b + 1);
++  if (raw == v) return true;
++  if (entry.type == FlagType::Boolean) return false;
++  try {
++    size_t used_a = 0, used_b = 0;
++    const double x = std::stod(raw, &used_a), y = std::stod(v, &used_b);
++    return used_a == raw.size() && used_b == v.size() &&
++           std::abs(x - y) <= 1e-9 * std::max(1.0, std::abs(y));
++  } catch (...) {
++    return false;
++  }
++}
++
++// The key of a "key = value" line, or "" (comments, tables, blank lines).
++std::string LineKey(const std::string& line) {
++  const size_t p = line.find_first_not_of(" \t");
++  if (p == std::string::npos || line[p] == '#' || line[p] == '[') return {};
++  size_t e = p;
++  while (e < line.size() && (std::isalnum(static_cast<unsigned char>(line[e])) || line[e] == '_' ||
++                             line[e] == '-')) {
++    ++e;
++  }
++  const size_t q = line.find_first_not_of(" \t", e);
++  if (e == p || q == std::string::npos || line[q] != '=') return {};
++  return line.substr(p, e - p);
++}
++}  // namespace
++
  void LoadConfig(const std::filesystem::path& config_path) {
-   if (!std::filesystem::exists(config_path)) {
-     REXLOG_DEBUG("Config file not found: {}", config_path.string());
+-  if (!std::filesystem::exists(config_path)) {
+-    REXLOG_DEBUG("Config file not found: {}", config_path.string());
+-    return;
++  // The file is read under the lock and applied after it (a change callback may save).
++  std::string text;
++  {
++    std::lock_guard file_lock(ConfigFileMutex());
++    RecoverTmp(config_path);
++    if (!std::filesystem::exists(config_path)) {
++      REXLOG_DEBUG("Config file not found: {}", config_path.string());
++      return;
++    }
++    std::ifstream in(config_path, std::ios::binary);
++    text.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+   }
+ 
+   try {
+-    auto config = toml::parse_file(config_path.string());
++    auto config = toml::parse(text, config_path.string());
+     ApplyTomlTable(config, "");
+     REXLOG_DEBUG("Loaded config from {}", config_path.string());
+   } catch (const toml::parse_error& err) {
+-    REXLOG_ERROR("Failed to parse config {}: {}", config_path.string(), err.what());
++    // pepperland-nx (1.1.0): one bad line used to throw every setting away (all back to their
++    // defaults). Now each "key = value" line is read on its own and only the bad ones are left out.
++    REXLOG_ERROR("Failed to parse config {}: {}; reading it line by line", config_path.string(),
++                 err.what());
++    std::istringstream in(text);
++    std::string line;
++    int line_no = 0, applied = 0, bad = 0;
++    while (std::getline(in, line)) {
++      ++line_no;
++      if (LineKey(line).empty()) continue;
++      try {
++        auto one = toml::parse(line);
++        ApplyTomlTable(one, "");
++        ++applied;
++      } catch (const toml::parse_error&) {
++        ++bad;
++        REXLOG_WARN("Config: line {} left out (not valid TOML): {}", line_no, line);
++      }
++    }
++    REXLOG_WARN("Config: {} settings read, {} lines left out", applied, bad);
+   }
+ }
+ 
+@@ -691,26 +892,81 @@ bool IsFinalized() {
+ }
+ 
+ void SaveConfig(const std::filesystem::path& config_path) {
+-  std::string content = SerializeToTOML();
+-  if (content.empty()) {
+-    REXLOG_DEBUG("SaveConfig: no modified flags to save");
+-    return;
+-  }
+-
++  // pepperland-nx (1.1.0): the file is updated in place instead of replaced by a list of the
++  // settings that differ from their defaults: its comments and every other line stay, a setting
++  // it already has gets its current value (also when that is the default again), a changed one it
++  // does not have is added at the end, strings are escaped, and the file is written atomically.
++  // Up to 1.0.0 "Save to config" in the settings list rewrote the shipped tbrb.toml with only the
++  // changed values, and a name with a quote in it made the whole file unreadable at the next start.
++  std::lock_guard file_lock(ConfigFileMutex());
+   try {
+-    std::ofstream file(config_path);
+-    if (!file) {
+-      REXLOG_ERROR("SaveConfig: failed to open {}", config_path.string());
++    std::vector<std::string> lines;
++    {
++      std::ifstream in(config_path);
++      std::string line;
++      while (std::getline(in, line)) lines.push_back(line);
++    }
++    std::unordered_map<std::string, size_t> at;
++    for (size_t i = 0; i < lines.size(); ++i) {
++      const std::string key = LineKey(lines[i]);
++      if (!key.empty() && !at.count(key)) at[key] = i;
++    }
++    int changed = 0;
++    {
++      std::lock_guard lock(GetRegistryMutex());
++      for (const auto& entry : GetRegistryStorage()) {
++        const auto it = at.find(entry.name);
++        const std::string line = entry.name + " = " + TomlValue(entry);
++        if (it != at.end()) {
++          if (!LineHasValue(lines[it->second], entry)) {
++            lines[it->second] = line;
++            ++changed;
++          }
++        } else if (entry.getter() != entry.default_value && entry.category.rfind("TBRB", 0) == 0) {
++          // Only the port's own settings are added: the SDK's paths and the like come from the
++          // command line or the launcher and do not belong in the file.
++          lines.push_back(line);
++          ++changed;
++        }
++      }
++    }
++    std::string content;
++    for (const auto& line : lines) content += line + "\n";
++    if (!WriteAtomically(config_path, content)) {
++      REXLOG_ERROR("SaveConfig: could not write {}", config_path.string());
+       return;
+     }
+-    file << "# Auto-generated cvar configuration\n";
+-    file << content;
+-    REXLOG_INFO("Saved config to {}", config_path.string());
++    REXLOG_INFO("Saved config to {} ({} lines changed)", config_path.string(), changed);
+   } catch (const std::exception& e) {
+     REXLOG_ERROR("SaveConfig: {}", e.what());
+   }
+ }
+ 
++bool WriteConfigValues(const std::filesystem::path& config_path,
++                       const std::vector<std::pair<std::string, std::string>>& values) {
++  std::lock_guard file_lock(ConfigFileMutex());
++  RecoverTmp(config_path);
++  std::vector<std::string> lines;
++  {
++    std::ifstream in(config_path);
++    std::string line;
++    while (std::getline(in, line)) lines.push_back(line);
++  }
++  for (const auto& [key, value] : values) {
++    bool done = false;
++    for (std::string& line : lines) {
++      if (LineKey(line) != key) continue;
++      line = key + " = " + value;
++      done = true;
++      break;
++    }
++    if (!done) lines.push_back(key + " = " + value);
++  }
++  std::string content;
++  for (const auto& line : lines) content += line + "\n";
++  return WriteAtomically(config_path, content);
++}
++
+ namespace testing {
+ 
+ ScopedLifecycleOverride::ScopedLifecycleOverride() {
 diff --git a/src/core/dynlib_switch.cpp b/src/core/dynlib_switch.cpp
 new file mode 100644
 index 00000000..383fc38b
@@ -20584,10 +20977,190 @@ index c10694c8..57525bd5 100644
    // Register symbolic links for game: and D:
    file_system_->RegisterSymbolicLink("game:", mount_path);
 diff --git a/src/system/xam/content_manager.cpp b/src/system/xam/content_manager.cpp
-index bd6c7973..9f10af90 100644
+index bd6c7973..b0fce162 100644
 --- a/src/system/xam/content_manager.cpp
 +++ b/src/system/xam/content_manager.cpp
-@@ -442,7 +442,7 @@ X_RESULT ContentManager::UnmountAndDeleteContent(uint64_t xuid,
+@@ -9,6 +9,7 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <algorithm>
+ #include <array>
+ #include <cstring>
+ #include <queue>
+@@ -17,6 +18,7 @@
+ #include <fmt/format.h>
+ 
+ #include <rex/filesystem.h>
++#include <rex/logging.h>
+ #include <rex/filesystem/devices/host_path_device.h>
+ #include <rex/filesystem/devices/stfs_container_device.h>
+ #include <rex/string.h>
+@@ -53,6 +55,25 @@ ContentPackage::ContentPackage(KernelState* kernel_state, const std::string_view
+   fs->RegisterSymbolicLink(root_name_ + ":", device_path_);
+ }
+ 
++ContentPackage::ContentPackage(KernelState* kernel_state, const std::string_view root_name,
++                               const XCONTENT_AGGREGATE_DATA& data,
++                               const std::filesystem::path& stfs_file, uint32_t license_mask)
++    : kernel_state_(kernel_state), root_name_(root_name), package_path_(stfs_file),
++      license_(license_mask) {
++  device_path_ = fmt::format("\\Device\\Content\\{0}\\", ++content_device_id_);
++  content_data_ = data;
++
++  auto fs = kernel_state_->file_system();
++  auto device = std::make_unique<rex::filesystem::StfsContainerDevice>(device_path_, stfs_file);
++  mounted_ = device->Initialize();
++  if (!mounted_) {
++    REXSYS_WARN("DLC: could not mount {} (damaged or incomplete package?)",
++                rex::path_to_utf8(stfs_file));
++  }
++  fs->RegisterDevice(std::move(device));
++  fs->RegisterSymbolicLink(root_name_ + ":", device_path_);
++}
++
+ ContentPackage::~ContentPackage() {
+   auto fs = kernel_state_->file_system();
+   fs->UnregisterSymbolicLink(root_name_ + ":");
+@@ -170,13 +191,95 @@ std::vector<XCONTENT_AGGREGATE_DATA> ContentManager::ListContent(uint32_t device
+     }
+   }
+ 
++  // pepperland-nx (1.1.0): downloadable content left in its STFS package, with the common content.
++  if (xuid == 0 && content_type == XContentType::kMarketplaceContent) {
++    std::lock_guard<std::mutex> lock(external_mutex_);
++    for (const ExternalPackage& ext : external_packages_) {
++      if (ext.data.title_id != title_id) continue;
++      const std::string name = ext.data.file_name();
++      const bool listed = std::any_of(result.begin(), result.end(), [&](const auto& d) {
++        return rex::string::compare_case(d.file_name().c_str(), name.c_str()) == 0;
++      });
++      if (listed) continue;  // an extracted copy of the same package wins
++      XCONTENT_AGGREGATE_DATA d = ext.data;
++      d.device_id = device_id;
++      result.emplace_back(d);
++    }
++  }
++
+   return result;
+ }
+ 
++bool ContentManager::RegisterExternalPackage(const std::filesystem::path& path, std::string* why) {
++  auto set_why = [&](std::string text) {
++    if (why) *why = std::move(text);
++    return false;
++  };
++  auto header = rex::filesystem::StfsContainerDevice::ReadPackageHeader(path);
++  if (!header) return set_why("not an Xbox 360 content package (no LIVE, PIRS or CON header)");
++  if (header->metadata.content_type != XContentType::kMarketplaceContent) {
++    return set_why(fmt::format("content type {:08X}, not downloadable content (00000002)",
++                               uint32_t(header->metadata.content_type.get())));
++  }
++  ExternalPackage ext;
++  ext.path = path;
++  ext.data.device_id = static_cast<uint32_t>(DummyDeviceId::HDD);
++  ext.data.content_type = XContentType::kMarketplaceContent;
++  ext.data.title_id = header->metadata.execution_info.title_id;
++  ext.data.xuid = 0;
++  ext.data.set_file_name(rex::path_to_utf8(path.filename()));
++  std::u16string display = header->metadata.display_name(rex::system::XLanguage::kEnglish);
++  if (display.empty()) display = rex::path_to_utf16(path.filename());
++  ext.data.set_display_name(display);
++  ext.display_name = rex::string::to_utf8(display);
++  for (size_t i = 0; i < 0x10; i++) {
++    if (header->header.licenses[i].license_flags) {
++      ext.license_mask |= header->header.licenses[i].license_bits;
++    }
++  }
++  if (rex::path_to_utf8(path.filename()).size() > 42) {
++    return set_why("file name longer than 42 characters (an Xbox content name has at most 42)");
++  }
++  std::lock_guard<std::mutex> lock(external_mutex_);
++  for (const ExternalPackage& e : external_packages_) {
++    if (e.data.title_id == ext.data.title_id &&
++        rex::string::compare_case(e.data.file_name().c_str(), ext.data.file_name().c_str()) == 0) {
++      return set_why(fmt::format("same name as {}, already added", rex::path_to_utf8(e.path)));
++    }
++  }
++  external_packages_.push_back(std::move(ext));
++  return true;
++}
++
++std::vector<ContentManager::ExternalPackage> ContentManager::external_packages() const {
++  std::lock_guard<std::mutex> lock(external_mutex_);
++  return external_packages_;
++}
++
++const ContentManager::ExternalPackage* ContentManager::FindExternal(
++    const XCONTENT_AGGREGATE_DATA& data) const {
++  if (data.content_type != XContentType::kMarketplaceContent) return nullptr;
++  uint32_t title_id = data.title_id;
++  if (title_id == kCurrentlyRunningTitleId) title_id = kernel_state_->title_id();
++  std::lock_guard<std::mutex> lock(external_mutex_);
++  for (const ExternalPackage& ext : external_packages_) {
++    if (ext.data.title_id == title_id &&
++        rex::string::compare_case(ext.data.file_name().c_str(), data.file_name().c_str()) == 0) {
++      return &ext;  // the vector is only appended to before the game starts
++    }
++  }
++  return nullptr;
++}
++
+ std::unique_ptr<ContentPackage> ContentManager::ResolvePackage(
+     const std::string_view root_name, uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data) {
+   auto package_path = ResolvePackagePath(xuid, data);
+   if (!std::filesystem::exists(package_path)) {
++    if (const ExternalPackage* ext = FindExternal(data)) {
++      auto package = std::make_unique<ContentPackage>(kernel_state_, root_name, data, ext->path,
++                                                      ext->license_mask);
++      return package->mounted() ? std::move(package) : nullptr;
++    }
+     return nullptr;
+   }
+   auto package = std::make_unique<ContentPackage>(kernel_state_, root_name, data, package_path);
+@@ -185,7 +288,7 @@ std::unique_ptr<ContentPackage> ContentManager::ResolvePackage(
+ 
+ bool ContentManager::ContentExists(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data) {
+   auto path = ResolvePackagePath(xuid, data);
+-  return std::filesystem::exists(path);
++  return std::filesystem::exists(path) || FindExternal(data) != nullptr;
+ }
+ 
+ X_RESULT ContentManager::WriteContentHeaderFile(uint64_t xuid, XCONTENT_AGGREGATE_DATA data,
+@@ -295,13 +398,18 @@ X_RESULT ContentManager::OpenContent(const std::string_view root_name, uint64_t
+   }
+ 
+   auto package_path = ResolvePackagePath(xuid, data);
+-  if (!std::filesystem::exists(package_path)) {
++  const bool external = !std::filesystem::exists(package_path) && FindExternal(data) != nullptr;
++  if (!std::filesystem::exists(package_path) && !external) {
+     return X_ERROR_FILE_NOT_FOUND;
+   }
+   auto package = ResolvePackage(root_name, xuid, data);
+-  assert_not_null(package);
+-  package->LoadPackageLicenseMask(ResolvePackageHeaderPath(
+-      data.file_name(), xuid, kernel_state_->title_id(), data.content_type));
++  if (!package) {
++    return X_ERROR_FILE_NOT_FOUND;  // an STFS package that could not be mounted
++  }
++  if (!external) {
++    package->LoadPackageLicenseMask(ResolvePackageHeaderPath(
++        data.file_name(), xuid, kernel_state_->title_id(), data.content_type));
++  }
+   content_license = package->GetPackageLicense();
+ 
+   {
+@@ -373,6 +481,9 @@ X_RESULT ContentManager::DeleteContent(uint64_t xuid, const XCONTENT_AGGREGATE_D
+   }
+ 
+   auto package_path = ResolvePackagePath(xuid, data);
++  if (!std::filesystem::exists(package_path) && FindExternal(data)) {
++    return X_ERROR_ACCESS_DENIED;  // pepperland-nx: the player's own package file is never deleted
++  }
+   std::error_code ec;
+   auto dir_removed = std::filesystem::remove_all(package_path, ec);
+   if (ec) {
+@@ -442,7 +553,7 @@ X_RESULT ContentManager::UnmountAndDeleteContent(uint64_t xuid,
  
  std::filesystem::path ContentManager::ResolveGameUserContentPath() {
    auto title_id = fmt::format("{:08X}", kernel_state_->title_id());
@@ -21757,7 +22330,7 @@ index e1a5287c..c5b48423 100644
    // Keep RenderDoc optional and simply report "not connected" on this platform.
    return nullptr;
 diff --git a/src/ui/rex_app.cpp b/src/ui/rex_app.cpp
-index b94fe9e4..01af740a 100644
+index b94fe9e4..e80982be 100644
 --- a/src/ui/rex_app.cpp
 +++ b/src/ui/rex_app.cpp
 @@ -9,6 +9,7 @@
@@ -21842,10 +22415,17 @@ index b94fe9e4..01af740a 100644
  namespace rex {
  
  // --- ReXApp ---
-@@ -157,6 +204,35 @@ bool ReXApp::SetupEnvironment() {
-   if (std::filesystem::exists(config_path_))
-     rex::cvar::LoadConfig(config_path_);
+@@ -153,9 +200,38 @@ bool ReXApp::SetupEnvironment() {
+   config_path_ = path_config.config_path;
+   resolved_defaults_ = std::move(path_config);
  
+-  // Load config FIRST so log cvars have final values
+-  if (std::filesystem::exists(config_path_))
+-    rex::cvar::LoadConfig(config_path_);
++  // Load config FIRST so log cvars have final values. (pepperland-nx: also when only the .tmp of a
++  // save that was cut short is there; LoadConfig restores it, and does nothing without either.)
++  rex::cvar::LoadConfig(config_path_);
++
 +#if REX_PLATFORM_SWITCH
 +  // Both must be decided before the GPU driver starts: nvInitialize reads the
 +  // transfer memory size when the Vulkan device is created. The clock profile is
@@ -21874,10 +22454,9 @@ index b94fe9e4..01af740a 100644
 +  RexSwitchApmPedirGpuMhz(REXCVAR_GET(switch_gpu_mhz));
 +  RexSwitchApmPermitirRam1600(REXCVAR_GET(switch_allow_ram_1600) ? 1 : 0);
 +#endif
-+
+ 
    // Late-phase logging
    std::string log_file_cvar = REXCVAR_GET(log_file);
-   std::string log_level_str = REXCVAR_GET(log_level);
 @@ -207,7 +283,9 @@ bool ReXApp::ConstructRuntime(const PathConfig& paths) {
      rex::ShowSimpleMessageBox(rex::SimpleMessageBoxType::Error, msg);
      return false;
@@ -26494,3 +27073,4 @@ index 00000000..ef965e65
 +}
 +}// namespace picosha2
 +#endif  // PICOSHA2_H
+

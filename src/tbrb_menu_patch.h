@@ -71,6 +71,13 @@ struct Options {
   bool settings_menu = true;
   bool offline_menus = true;
   bool rumble_events = true;  // the game tells the port of each hit and miss (HD Rumble)
+  bool song_events = true;    // the game tells the port when a song's screen is entered and left
+  bool theater = true;        // 1.1.0: Quickplay > Theater Mode (TheaterMode in the .cpp)
+  // 1.1.0: the Switch button shown for each of the button font's 20 pictures, "NAME@TINT" (NAME
+  // as the tbrb_map_* settings name buttons, TINT one of switch_button_glyphs.h's colours; "" keeps
+  // the game's picture), in the font's order
+  // "ABXYgrby1234RSFsGDd0" (SwitchButtonGlyphs in tbrb_menu_patch.cpp).
+  std::array<std::string, 20> button_glyphs;
 };
 
 bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Options& options,

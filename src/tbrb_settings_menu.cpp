@@ -26,6 +26,7 @@
 // Saving changes only the lines of the settings involved in tbrb.toml, so its comments stay.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -91,6 +92,18 @@ REXCVAR_DECLARE(std::string, tbrb_controls);
 REXCVAR_DECLARE(bool, tbrb_auto_strum);
 REXCVAR_DECLARE(double, tbrb_display_gamma);
 REXCVAR_DECLARE(bool, tbrb_rumble);
+REXCVAR_DECLARE(std::string, tbrb_instruments);
+REXCVAR_DECLARE(bool, tbrb_menu_back_b);
+REXCVAR_DECLARE(std::string, tbrb_whammy);
+REXCVAR_DEFINE_BOOL(tbrb_switch_prompts, true, "TBRB/Controls",
+                    "Switch button prompts|The game's button prompts (the menus' help bar) show the "
+                    "Switch buttons of your controls instead of the Xbox 360 buttons and the "
+                    "guitar's coloured frets. Off: as on the Xbox 360")
+    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+REXCVAR_DECLARE(std::string, tbrb_drum_controls);
+REXCVAR_DECLARE(bool, tbrb_discord);
+REXCVAR_DECLARE(std::string, tbrb_mic);
+REXCVAR_DECLARE(bool, tbrb_dlc);
 REXCVAR_DECLARE(uint32_t, tbrb_rumble_strength);
 REXCVAR_DECLARE(bool, tbrb_update_check);
 REXCVAR_DECLARE(std::string, tbrb_map_green);
@@ -106,6 +119,8 @@ void TbrbRumbleEvent(bool miss, int pad);
 void TbrbRumbleSample();
 void TbrbCaptureStart(bool overdrive);
 int TbrbCapturePoll(std::string* button);
+void TbrbSetInSong(bool on);
+void TbrbTheaterSet(bool on);
 
 // printf's script function, and the game's evaluator of a script argument (returns the value's
 // node: a command runs, a $variable gives its value, a [property] its value).
@@ -117,7 +132,6 @@ namespace {
 rex::Runtime* g_runtime = nullptr;
 std::filesystem::path g_config_path;
 bool g_installed = false;
-std::mutex g_save_mutex;
 
 // --- tbrb.toml ---------------------------------------------------------------------------------
 
@@ -139,34 +153,17 @@ std::string TomlDouble(double v) {
 }
 
 // Sets `key = value` in the settings file: the existing line is replaced (the first one that is
-// not a comment), or the line is added at the end.
+// not a comment), or the line is added at the end. Since 1.1.0 through the SDK
+// (rex::cvar::WriteConfigValues): written to tbrb.toml.tmp and then put in place, under the same
+// lock as the debug menu's "Save", so a game closed while saving, or two saves at once, can no
+// longer leave a cut or mixed file (which at the next start lost every setting).
 void SaveSettings(const std::vector<std::pair<std::string, std::string>>& values) {
   if (g_config_path.empty()) return;
-  std::lock_guard<std::mutex> lock(g_save_mutex);
-  std::vector<std::string> lines;
-  {
-    std::ifstream in(g_config_path);
-    std::string line;
-    while (std::getline(in, line)) lines.push_back(line);
-  }
-  for (const auto& [key, value] : values) {
-    bool done = false;
-    for (std::string& line : lines) {
-      size_t p = line.find_first_not_of(" \t");
-      if (p == std::string::npos || line.compare(p, key.size(), key) != 0) continue;
-      size_t q = line.find_first_not_of(" \t", p + key.size());
-      if (q == std::string::npos || line[q] != '=') continue;
-      line = key + " = " + value;
-      done = true;
-      break;
-    }
-    if (!done) lines.push_back(key + " = " + value);
-  }
-  std::ofstream out(g_config_path, std::ios::trunc);
-  for (const std::string& line : lines) out << line << '\n';
-  if (!out) {
+  if (!rex::cvar::WriteConfigValues(g_config_path, values)) {
     REXLOG_WARN("settings menu: could not write {}", g_config_path.string());
+    return;
   }
+  for (const auto& [key, value] : values) REXLOG_INFO("settings menu: saved {} = {}", key, value);
 }
 
 // --- the settings ------------------------------------------------------------------------------
@@ -456,6 +453,65 @@ struct Actions {
   bool label_shows_value;
 };
 
+// 1.1.0: the instrument every controller plays (tbrb_instruments, read at start), the drums'
+// buttons, the Discord status and the downloadable content.
+// "gamepad" is the vocalist's controller (the game offers vocals when a microphone is connected).
+const char* const kInstruments[] = {"guitar", "bass", "drums", "gamepad"};
+
+int InstrumentCurrent() {
+  const std::string v = REXCVAR_GET(tbrb_instruments);
+  for (int k = 0; k < 4; ++k) {
+    if (v == kInstruments[k]) return k;
+  }
+  return -1;  // several instruments, set in tbrb.toml
+}
+
+int InstrumentSelect(size_t choice) {
+  REXCVAR_SET(tbrb_instruments, std::string(kInstruments[choice]));
+  SaveSettings({{"tbrb_instruments", TomlString(kInstruments[choice])}});
+  return kNextStart;  // the game reads what each controller is when it starts
+}
+
+const char* const kDrumLayouts[] = {"triggers", "face"};
+
+int DrumLayoutCurrent() {
+  const std::string v = REXCVAR_GET(tbrb_drum_controls);
+  for (int k = 0; k < 2; ++k) {
+    if (v == kDrumLayouts[k]) return k;
+  }
+  return -1;
+}
+
+int DrumLayoutSelect(size_t choice) {
+  REXCVAR_SET(tbrb_drum_controls, std::string(kDrumLayouts[choice]));
+  SaveSettings({{"tbrb_drum_controls", TomlString(kDrumLayouts[choice])}});
+  return kNow;
+}
+
+int MicCurrent() { return REXCVAR_GET(tbrb_mic) == "off" ? 1 : 0; }
+
+int MicSelect(size_t choice) {
+  REXCVAR_SET(tbrb_mic, std::string(choice == 0 ? "auto" : "off"));
+  SaveSettings({{"tbrb_mic", TomlString(choice == 0 ? "auto" : "off")}});
+  return kNextStart;  // the game's microphone threads start with the game
+}
+
+int DiscordCurrent() { return REXCVAR_GET(tbrb_discord) ? 0 : 1; }
+
+int DiscordSelect(size_t choice) {
+  REXCVAR_SET(tbrb_discord, choice == 0);
+  SaveSettings({{"tbrb_discord", choice == 0 ? "true" : "false"}});
+  return kNow;  // tbrb_discord.cpp writes or removes its file within 2 s
+}
+
+int DlcCurrent() { return REXCVAR_GET(tbrb_dlc) ? 0 : 1; }
+
+int DlcSelect(size_t choice) {
+  REXCVAR_SET(tbrb_dlc, choice == 0);
+  SaveSettings({{"tbrb_dlc", choice == 0 ? "true" : "false"}});
+  return kNextStart;  // the packages are handed to the game before it starts
+}
+
 const Actions kActions[] = {
     {"tbrb_frame_rate", FrameRateCurrent, FrameRateSelect, true},
     {"tbrb_resolution", ResolutionCurrent, ResolutionSelect, true},
@@ -468,6 +524,11 @@ const Actions kActions[] = {
     {"tbrb_rumble", RumbleCurrent, RumbleSelect, true},
     {"tbrb_rumble_strength", StrengthCurrent, StrengthSelect, true},
     {"tbrb_update_check", UpdateCheckCurrent, UpdateCheckSelect, true},
+    {"tbrb_instrument", InstrumentCurrent, InstrumentSelect, true},
+    {"tbrb_drum_layout", DrumLayoutCurrent, DrumLayoutSelect, true},
+    {"tbrb_mic", MicCurrent, MicSelect, true},
+    {"tbrb_discord", DiscordCurrent, DiscordSelect, true},
+    {"tbrb_dlc", DlcCurrent, DlcSelect, true},
 };
 
 // The menu table's setting and the port's actions for it, by token.
@@ -543,6 +604,35 @@ int EvaluatedInt(PPCContext& ctx, uint8_t* base, uint32_t node, int fallback) {
 int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
   const std::string command = size > 2 ? LiteralSymbol(base, nodes + 16) : std::string();
   if (command == "capture_poll") return CapturePoll();
+#if defined(TBRB_PC_TEST)
+  if (command == "test_screen") {
+    static std::string last;
+    const std::string screen = size > 3 ? EvaluatedSymbol(ctx, base, nodes + 24) : std::string();
+    if (screen != last) REXLOG_INFO("ui test: screen {}", screen);
+    last = screen;
+    return 0;
+  }
+  if (command == "test_log") {
+    // {printf tbrb test_log WHAT ARG...}: each argument evaluated, a symbol or an integer.
+    std::string line = size > 3 ? LiteralSymbol(base, nodes + 24) : std::string();
+    for (int k = 4; k < size; ++k) {
+      const uint32_t node = nodes + 8 * uint32_t(k);
+      ctx.r3.u64 = node;
+      __imp__sub_823A51E8(ctx, base);
+      const uint32_t value = ctx.r3.u32;
+      const uint32_t type = value ? Load32(base, value + 4) : 0xFFFFFFFFu;
+      if (type == kNodeSymbol || type == 0x12) {  // a symbol, or a string (kString)
+        line += " " + CString(base, Load32(base, value));
+      } else if (type == kNodeInt) {
+        line += " " + std::to_string(int32_t(Load32(base, value)));
+      } else {
+        line += " <type " + std::to_string(type) + ">";
+      }
+    }
+    REXLOG_INFO("ui test: {}", line);
+    return 0;
+  }
+#endif
   // Updates (tbrb_update.cpp): {printf tbrb update_state}, update_open, update_act, update_notify,
   // update_percent, {printf tbrb update_version N}
   if (command == "update_state") return TbrbUpdateState();
@@ -554,6 +644,14 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
   if (command == "update_notify") return TbrbUpdateNotify();
   if (command == "update_percent") return TbrbUpdatePercent();
   if (command == "update_version") return TbrbUpdateVersionPart(size > 3 ? EvaluatedInt(ctx, base, nodes + 24, 0) : 0);
+  if (command == "song") {  // {printf tbrb song 1|0}: a gameplay screen entered or left
+    TbrbSetInSong(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
+    return 0;
+  }
+  if (command == "theater") {  // {printf tbrb theater 1|0}: Theater Mode's song started or ended
+    TbrbTheaterSet(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
+    return 0;
+  }
   if (command == "rumble") {
     // {printf tbrb rumble hit} or {printf tbrb rumble miss PAD}
     const std::string kind = size > 3 ? LiteralSymbol(base, nodes + 24) : std::string();
@@ -607,6 +705,37 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
 
 }  // namespace
 
+// 1.1.0: the Switch button each of the button font's pictures stands for, with the controls at
+// start (tbrb_menu_patch.cpp, SwitchButtonGlyphs; the font's order is "ABXYgrby1234RSFsGDd0").
+// The menus' meaning wins where a picture means two buttons: A selects and B goes back there.
+std::array<std::string, 20> SwitchPromptGlyphs() {
+  // Each picture keeps the game's colour for what it means (green selects, red goes back, the
+  // frets' and pads' colours), drawn as the Switch button that does it.
+  auto named = [](std::string b, const char* tint) {
+    return b == "none" || b.empty() ? std::string() : b + "@" + tint;
+  };
+  std::array<std::string, 20> g;
+  g[0] = "A@green";  // a plain pad (vocals): the SDK gives each Switch letter the Xbox one
+  g[1] = "B@red";
+  g[2] = "X@blue";
+  g[3] = "Y@yellow";
+  g[4] = "A@green";  // the green fret: A selects in every layout
+  g[5] = REXCVAR_GET(tbrb_menu_back_b) ? "B@red" : named(TbrbLayoutButton(1), "red");  // back
+  g[6] = named(TbrbLayoutButton(3), "blue");
+  g[7] = named(TbrbLayoutButton(2), "yellow");
+  g[8] = "A@green";  // the drum pads: in menus the Switch letters as the Xbox ones
+  g[9] = "B@red";
+  g[10] = "X@blue";
+  g[11] = "Y@yellow";
+  g[12] = "R@cream";
+  g[13] = "Plus@cream";
+  g[14] = REXCVAR_GET(tbrb_drum_controls) == "face" ? "L@orange" : "B@orange";  // the kick pedal
+  g[15] = "Minus@cream";
+  const std::string whammy = REXCVAR_GET(tbrb_whammy);
+  g[16] = whammy == "left stick" ? "LStick@cream" : whammy == "off" ? "" : "RStick@cream";
+  return g;
+}
+
 // printf's script function: r3 = the result node, r4 = the call's array (nodes at +0, count at
 // +8; node 0 is the function's name).
 REX_HOOK_RAW(sub_823BA8D8) {
@@ -645,7 +774,10 @@ void TbrbSettingsMenuInstall(rex::Runtime* runtime, const std::filesystem::path&
   options.offline_menus = REXCVAR_GET(tbrb_offline_menus);
   // The hit and miss events for HD Rumble: when vibration is on, or can be turned on in the menu.
   options.rumble_events = options.settings_menu || REXCVAR_GET(tbrb_rumble);
-  if (!options.settings_menu && !options.offline_menus && !options.rumble_events) {
+  if (REXCVAR_GET(tbrb_switch_prompts)) options.button_glyphs = SwitchPromptGlyphs();
+  const bool glyphs = !options.button_glyphs[0].empty();
+  if (!options.settings_menu && !options.offline_menus && !options.rumble_events && !glyphs &&
+      !options.song_events) {
     REXLOG_INFO("game menus: as on the disc (tbrb_settings_menu, tbrb_offline_menus and "
                 "tbrb_rumble off)");
     return;

@@ -38,6 +38,12 @@ void TbrbSpinConfigure();
 void TbrbDiagStop();
 // src/tbrb_locale.cpp: the game's language and the player's name, before the game starts.
 void TbrbApplyLocale(rex::Runtime* runtime);
+// src/tbrb_dlc.cpp: the downloadable content packages in the dlc folder, for the game to find.
+void TbrbDlcRegister(rex::Runtime* runtime);
+// src/tbrb_discord.cpp: what Switch Discord Activity shows while the port runs.
+void TbrbDiscordStart();
+void TbrbDiscordStop();
+void TbrbMicStop();
 // src/tbrb_settings_menu.cpp: the Settings pop-up in the game's main menu, before the game starts.
 void TbrbSettingsMenuInstall(rex::Runtime* runtime, const std::filesystem::path& config_path,
                              uint32_t image_base, uint32_t image_size);
@@ -65,6 +71,8 @@ REXCVAR_DECLARE(std::string, tbrb_commit_blocks);
 REXCVAR_DECLARE(bool, tbrb_stack_sampling);
 
 void TbrbCreateShaderDialog(rex::ui::ImGuiDrawer* drawer);
+// src/tbrb_debug_menu.cpp: the debug menu, on the shortcut that opened the SDK's settings list.
+void TbrbDebugMenuInstall(rex::ui::ImGuiDrawer* drawer, const std::filesystem::path& config_path);
 // src/tbrb_rumble.cpp: ends HD Rumble's worker thread.
 void TbrbRumbleStop();
 
@@ -93,7 +101,13 @@ class TbrbApp : public rex::ReXApp {
     // its port changes a limit shared by every application on the console (src/ui/switch_saltynx.cpp).
     RexSwitchSaltyNxHabilitar(REXCVAR_GET(tbrb_saltynx) ? 1 : 0);
 #endif
+#if defined(TBRB_PC_TEST)
+    // PC test only: the debug menu's "Save to tbrb.toml" (rex::cvar::SaveConfig) at start.
+    if (std::getenv("TBRB_TEST_SAVE_CONFIG")) rex::cvar::SaveConfig(config_path());
+#endif
     TbrbApplyLocale(runtime());
+    TbrbDlcRegister(runtime());
+    TbrbDiscordStart();
     TbrbLogInstrumentConfig();
     TbrbSpinConfigure();
     TbrbDiagStart();
@@ -116,13 +130,27 @@ class TbrbApp : public rex::ReXApp {
   // The executable is loaded and its main thread not started yet: the Settings menu's changes to
   // the game's scripts and their checksums go in now.
   void OnPostLaunchModule(rex::system::XThread* thread) override {
+#if defined(TBRB_PC_TEST)
+    // PC test only: the loaded image, for reading its strings while developing.
+    if (const char* dump = std::getenv("TBRB_TEST_DUMP_IMAGE")) {
+      if (FILE* f = std::fopen(dump, "wb")) {
+        const uint8_t* img = runtime()->memory()->TranslateVirtual<const uint8_t*>(
+            uint32_t(PPCImageConfig.image_base));
+        std::fwrite(img, 1, size_t(PPCImageConfig.image_size), f);
+        std::fclose(f);
+      }
+    }
+#endif
     (void)thread;
     TbrbSettingsMenuInstall(runtime(), config_path(), uint32_t(PPCImageConfig.image_base),
                             uint32_t(PPCImageConfig.image_size));
   }
 
   // The shader precompilation window (src/tbrb_shader_dialog.cpp).
-  void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override { TbrbCreateShaderDialog(drawer); }
+  void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {
+    TbrbCreateShaderDialog(drawer);
+    TbrbDebugMenuInstall(drawer, config_path());
+  }
 
   // No achievement toast: a registered ImGui dialog makes the presenter paint from the UI thread,
   // which dropped guest frames in the Linux port of this game (its KI-14).
@@ -135,6 +163,8 @@ class TbrbApp : public rex::ReXApp {
     // The port's own worker threads end here: none is ever detached (libnx has no
     // pthread_detach; see tbrb_update.cpp).
     TbrbUpdateStop();
+    TbrbDiscordStop();
+    TbrbMicStop();
     TbrbRumbleStop();
     TbrbDiagStop();
     tbrb::apm::Restore();

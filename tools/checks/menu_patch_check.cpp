@@ -12,7 +12,8 @@
 // 4. With IMAGE_DUMP, finds the changed files' entries in the game's checksum table.
 // 5. Scene files: every .milo_xbox unpacks and packs back to the same bytes; a changed one reads
 //    back, unpacks, and differs from the original only inside the changed picture. Its unpacked
-//    bytes go to OUT_DIR too (name.unpacked).
+//    bytes go to OUT_DIR too (name.unpacked). The button prompts' pictures are made as with the
+//    default controls.
 //
 // Build: c++ -std=c++20 -O1 -o menu_patch_check tools/checks/menu_patch_check.cpp src/hx_data.cpp \
 //          src/tbrb_menu_patch.cpp -lz
@@ -111,7 +112,13 @@ int main(int argc, char** argv) {
 
   // 2. The patch.
   tbrb::menu::Result r;
-  if (!tbrb::menu::Build(header, read, tbrb::menu::Options{}, &r, &e)) {
+  tbrb::menu::Options options;
+  // The button prompts as with the default controls (tbrb_settings_menu.cpp, SwitchPromptGlyphs).
+  options.button_glyphs = {"A@green",  "B@red",       "X@blue",       "Y@yellow",  "A@green",
+                           "B@red",    "ZR@blue",     "R@yellow",     "A@green",   "B@red",
+                           "X@blue",   "Y@yellow",    "R@cream",      "Plus@cream", "B@orange",
+                           "Minus@cream", "RStick@cream", "", "", ""};
+  if (!tbrb::menu::Build(header, read, options, &r, &e)) {
     std::printf("FAIL build: %s\n", e.c_str());
     return 1;
   }

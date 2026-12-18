@@ -57,6 +57,11 @@ add_executable(tbrb
     src/tbrb_job_barrier.cpp
     src/tbrb_shader_dialog.cpp
     src/tbrb_diag.cpp
+    src/tbrb_dlc.cpp
+    src/tbrb_debug_menu.cpp
+    src/tbrb_theater.cpp
+    src/tbrb_discord.cpp
+    src/tbrb_mic.cpp
     src/native/tbrb_native_system.cpp
     src/native/native_renderer.cpp
     src/native/native_textures.cpp

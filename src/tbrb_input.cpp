@@ -66,6 +66,9 @@ REXCVAR_DEFINE_BOOL(tbrb_auto_strum, true, "TBRB/Gameplay",
                     "without the D-pad (Guitar Hero on PS2). Off: hold the frets and strum with "
                     "D-pad up/down, as on the guitar");
 float TbrbEmulateFps();
+bool TbrbInSong();
+std::string TbrbLayoutButton(int action);
+bool TbrbSongStateKnown();
 void TbrbRumbleStrum(int pad);
 uint64_t TbrbGameFrames();
 uint64_t TbrbVenueLastFrame();
@@ -84,6 +87,17 @@ REXCVAR_DEFINE_STRING(tbrb_whammy, "right stick", "TBRB/Gameplay",
                       "Whammy|Which stick bends sustained notes (how far it is pushed, any "
                       "direction)")
     .allowed({"right stick", "left stick", "off"});
+
+// 1.1.0: drums played with buttons, as the PlayStation 3 game's button-drum mods do: each pad and
+// the kick pedal on a Switch button. The game reads an Xbox 360 Rock Band drum kit: a pad hit is
+// its colour's face button (green A, red B, yellow Y, blue X) together with the right stick's click
+// (the kit's "pad" flag), the kick pedal is LB; Start, Back and the D-pad as on a gamepad.
+REXCVAR_DEFINE_STRING(tbrb_drum_controls, "triggers", "TBRB/Controls",
+                      "Drums layout|For a player on drums. triggers: ZL red, L yellow, R blue, ZR "
+                      "green (the pads left to right, as on the screen), B or D-pad down the kick "
+                      "pedal. face: the Switch letters as the Xbox ones (A green, B red, Y yellow, X "
+                      "blue), any shoulder button the kick pedal")
+    .allowed({"triggers", "face"});
 
 #define TBRB_BUTTONS                                                                         \
   {"ZL", "L", "R", "ZR", "A", "B", "X", "Y", "Up", "Down", "Left", "Right", "Plus", "Minus",   \
@@ -308,9 +322,27 @@ const Layout& CurrentLayout() {
   const uint64_t now = NowNs();
   if (!logged || now - built_ns > 250000000ull) {
     Layout fresh = BuildLayout();
-    if (!logged || fresh.name != layout.name) {
-      REXLOG_INFO("controls: {} layout, auto strum {}", fresh.name,
-                  REXCVAR_GET(tbrb_auto_strum) ? "on" : "off");
+    bool changed = !logged || fresh.name != layout.name;
+    for (int a = 0; a < kActions && !changed; ++a) changed = fresh.buttons[a] != layout.buttons[a];
+    if (changed) {
+      // 1.1.0: with the buttons, so a player's log says what each fret was on.
+      REXLOG_INFO("controls: {} layout, auto strum {} (green {}, red {}, yellow {}, blue {}, orange "
+                  "{}, overdrive {})",
+                  fresh.name, REXCVAR_GET(tbrb_auto_strum) ? "on" : "off", TbrbLayoutButton(0),
+                  TbrbLayoutButton(1), TbrbLayoutButton(2), TbrbLayoutButton(3), TbrbLayoutButton(4),
+                  TbrbLayoutButton(5));
+      if (fresh.name == "custom") {
+        for (int a = 1; a < 5; ++a) {
+          for (int b = 0; b < a; ++b) {
+            const uint32_t both = SwitchButton(TbrbLayoutButton(a)) & SwitchButton(TbrbLayoutButton(b));
+            if (both) {
+              REXLOG_WARN("controls: frets {} and {} are on the same button ({}): set them apart in "
+                          "SETTINGS > CONTROLS > Button Mapping",
+                          a, b, TbrbLayoutButton(a));
+            }
+          }
+        }
+      }
     }
     layout = std::move(fresh);
     built_ns = now;
@@ -459,10 +491,12 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
 
   // B goes back in menus. In the triggers layout B is also the orange fret, so it is "back" (the
   // red fret, XInput B, as on a guitar) wherever no song is being played:
-  // - menus: the game's post-processing has emulate_fps 0 there (see tbrb_world_rate.cpp), unless
-  //   three other fret buttons were pressed in the last 2 s (a song with emulate_fps 0 being
-  //   played: 0.0.17 kept B orange for 3 s after any fret button, which in menus, where the fret
-  //   buttons also move the cursor, could leave B orange most of the time);
+  // - menus: since 1.1.0 the game itself says when a song's screen is entered and left
+  //   (TbrbInSong, tbrb_world_rate.cpp). Up to 1.0.0 this was the stage's emulate_fps, which some
+  //   stages keep at 0 through the song: there B was "back" (the red fret's button) whenever fewer
+  //   than three other fret buttons had been pressed in the last 2 s, so orange notes came out red
+  //   and were missed (players' logs: hundreds of "B as back in menus" during songs). The 2 s rule
+  //   is only left for when the game has not said (a menu patch that could not be made);
   // - a song's pause menu: from + (Start) pressed during a song until + again or another fret
   //   button (ZL, L, R, ZR: playing again), or until the song is left.
   bool menu_back = false;
@@ -471,14 +505,15 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
     const uint64_t now = NowNs();
     const uint32_t pressed = sw & ~g_last_sw_raw[slot];
     g_last_sw_raw[slot] = sw;
-    const bool in_song = TbrbEmulateFps() != 0.0f;
+    const bool in_song = TbrbInSong();
+    const bool known = TbrbSongStateKnown();
     if (pressed & layout.strum_frets & ~(kSwB | kSwA)) {
       g_fret_ns[0] = g_fret_ns[1];
       g_fret_ns[1] = g_fret_ns[2];
       g_fret_ns[2] = now;
       g_pause_menu = false;
     }
-    const bool playing = g_fret_ns[0] && now - g_fret_ns[0] < 2000000000ull;
+    const bool playing = !known && g_fret_ns[0] && now - g_fret_ns[0] < 2000000000ull;
     if (!in_song) g_pause_menu = false;
     if ((pressed & kSwPlus) && in_song) {
       g_pause_menu = !g_pause_menu;
@@ -542,7 +577,7 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
     g_pause_last_out[slot] = out;
     // HD Rumble: a strum in a song (not in its pause menu) vibrates even when the game does not
     // judge it (tbrb_rumble.cpp).
-    if ((rise & (kDpadDown | kDpadUp)) && !g_pause_menu && TbrbEmulateFps() != 0.0f) {
+    if ((rise & (kDpadDown | kDpadUp)) && !g_pause_menu && TbrbInSong()) {
       TbrbRumbleStrum(int(slot));
     }
     if (g_pause_menu) {
@@ -569,7 +604,7 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
   {
     // Whether the venue keeps updating while the song is paused (to detect a pause from the game).
     static bool venue_idle = false;
-    const bool idle = TbrbEmulateFps() != 0.0f && TbrbGameFrames() >= TbrbVenueLastFrame() + 3;
+    const bool idle = TbrbInSong() && TbrbGameFrames() >= TbrbVenueLastFrame() + 3;
     if (idle != venue_idle) {
       venue_idle = idle;
       REXLOG_INFO("test pad: venue {} (frame {}, last venue update {}, pause flag {})",
@@ -580,9 +615,9 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
     static uint16_t last_out[4] = {};
     if (slot < 4 && out != last_out[slot]) {
       last_out[slot] = out;
-      REXLOG_INFO("test pad: game sees {:04X}{} (emulate_fps {:.0f}; pause menu {}, item {}, depth {})",
-                  out, menu_back ? ", B as back" : "", TbrbEmulateFps(), g_pause_menu, g_pause_item,
-                  g_pause_depth);
+      REXLOG_INFO("test pad: game sees {:04X}{} (song {}, emulate_fps {:.0f}; pause menu {}, item {}, depth {})",
+                  out, menu_back ? ", B as back" : "", TbrbInSong(), TbrbEmulateFps(), g_pause_menu,
+                  g_pause_item, g_pause_depth);
     }
   }
 #endif
@@ -609,6 +644,58 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
   StoreI16(gamepad + 8, int16_t(std::clamp<int32_t>(whammy_value, -32768, 32767)));
   StoreI16(gamepad + 10, 0);  // right Y (tilt)
 }
+// Drums (tbrb_drum_controls): rewrites the gamepad the SDK filled in (Switch letters as the Xbox
+// ones) into the Xbox 360 drum kit the game reads. Only during a song: in menus and in a song's pause
+// menu (the venue stops updating while paused) the pad is left as the SDK made it, so A selects, B
+// goes back and the D-pad moves, as on the kit (green, red, the kit's D-pad). Returns whether the
+// gamepad was changed.
+std::atomic<uint64_t> g_drum_hits{0};
+bool ApplyDrums(uint8_t* gamepad, uint32_t slot) {
+  const bool in_song = TbrbInSong();
+  const bool paused = in_song && TbrbGameFrames() >= TbrbVenueLastFrame() + 3;
+  if (!in_song || paused) return false;
+  const uint32_t sw = SwitchButtonsOf(gamepad);
+  const uint16_t in = uint16_t(gamepad[0] << 8 | gamepad[1]);
+  const bool face = REXCVAR_GET(tbrb_drum_controls) == "face";
+  uint16_t pads = 0, out = in & (kStart | kBack | kGuide | kDpadUp | kDpadLeft | kDpadRight);
+  bool kick = false;
+  if (face) {
+    if (sw & kSwA) pads |= kA;
+    if (sw & kSwB) pads |= kB;
+    if (sw & kSwY) pads |= kY;
+    if (sw & kSwX) pads |= kX;
+    kick = (sw & (kSwL | kSwR | kSwZL | kSwZR)) != 0;
+    if (sw & kSwDown) out |= kDpadDown;
+  } else {
+    if (sw & kSwZL) pads |= kB;              // red
+    if (sw & (kSwL | kSwY)) pads |= kY;      // yellow
+    if (sw & (kSwR | kSwX)) pads |= kX;      // blue
+    if (sw & (kSwZR | kSwA)) pads |= kA;     // green
+    kick = (sw & (kSwB | kSwDown)) != 0;
+  }
+  out |= pads;
+  if (pads) out |= kRightThumb;  // the kit's "pad" flag
+  if (kick) out |= kLeftShoulder;
+  if (slot < kMaxUsers) {
+    static uint16_t last[kMaxUsers] = {};
+    const uint16_t rise = out & ~last[slot] & (kA | kB | kX | kY | kLeftShoulder);
+    last[slot] = out;
+    if (rise) g_drum_hits.fetch_add(uint64_t(__builtin_popcount(rise)), std::memory_order_relaxed);
+#if defined(TBRB_PC_TEST)
+    if (rise) REXLOG_INFO("test pad: drums {:04X} (switch {:04X})", out, sw);
+#endif
+  }
+  gamepad[0] = uint8_t(out >> 8);
+  gamepad[1] = uint8_t(out);
+  gamepad[2] = 0;
+  gamepad[3] = 0;
+  StoreI16(gamepad + 4, 0);
+  StoreI16(gamepad + 6, 0);
+  StoreI16(gamepad + 8, 0);
+  StoreI16(gamepad + 10, 0);
+  return true;
+}
+
 // Settings > Controls > Button Mapping: the next button pressed on any controller is taken for an
 // action (TbrbCaptureStart). Until it is, and until every button is let go after it, the game sees
 // no buttons. Plus keeps the current button; after 20 s nothing pressed keeps it too. Buttons held
@@ -756,6 +843,9 @@ void TbrbBackCounts(uint64_t* menus, uint64_t* pause) {
   *pause = g_back_pause.load(std::memory_order_relaxed);
 }
 
+// For the heartbeat and the debug menu: drum pad and pedal hits sent to the game since the start.
+uint64_t TbrbDrumHits() { return g_drum_hits.load(std::memory_order_relaxed); }
+
 // For the heartbeat: presses and strums per fret button since the start (ZL, L, R, ZR, B).
 void TbrbFretCounts(uint64_t presses[5], uint64_t strums[5]) {
   for (int f = 0; f < 5; ++f) {
@@ -869,6 +959,17 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
     st[5] = uint8_t(b);
     st[6] = lt;
     st[7] = rt;
+    // A new packet number when the test buttons change, as the SDK does for a real pad (drums and
+    // the plain gamepad keep the SDK's number outside a song).
+    static uint32_t test_packet = 0x10000;
+    static uint32_t last_test = 0xFFFFFFFFu;
+    const uint32_t now_test = uint32_t(b) | uint32_t(lt) << 16 | uint32_t(rt) << 24;
+    if (now_test != last_test) ++test_packet;
+    last_test = now_test;
+    st[0] = uint8_t(test_packet >> 24);
+    st[1] = uint8_t(test_packet >> 16);
+    st[2] = uint8_t(test_packet >> 8);
+    st[3] = uint8_t(test_packet);
     ctx.r3.u64 = 0;
   }
 #endif
@@ -879,8 +980,13 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
   RecordPress(slot, base + state_ptr + 4);
   if (CaptureStep(base + state_ptr + 4, slot)) return;
   const uint8_t sub_type = SubTypes()[slot];
-  if (sub_type != 0x06 && sub_type != 0x0B) return;  // guitar or bass
-  ApplyGuitar(base + state_ptr + 4, slot);
+  if (sub_type == 0x08) {  // drums
+    if (!ApplyDrums(base + state_ptr + 4, slot)) return;
+  } else if (sub_type != 0x06 && sub_type != 0x0B) {
+    return;  // a plain gamepad (vocals): as the SDK made it
+  } else {
+    ApplyGuitar(base + state_ptr + 4, slot);
+  }
   // The SDK only changes dwPacketNumber when the Switch buttons change, and the game ignores a read
   // whose packet number did not change. The auto strum turns the strum on and off between button
   // changes, so in 0.0.10 (strum 25 ms after the press) the game almost never saw it; in 0.0.9 it

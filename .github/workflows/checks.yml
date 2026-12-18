@@ -55,3 +55,7 @@ jobs:
           assert unlock_bytes(lock_bytes(nro, xex), xex) == nro
           print('lock and unlock: ok')
           PY
+      - name: The full-rate venue rule
+        run: |
+          c++ -std=c++20 -O2 -I src tools/checks/world_rate_check.cpp -o /tmp/world_rate_check
+          /tmp/world_rate_check
