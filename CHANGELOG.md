@@ -38,6 +38,18 @@ The full notes of the recent versions, with what was measured and what was not, 
   venue's full-rate share, the clocks and memory; FPS in Status Monitor), Graphics, Audio (with the
   microphone's state), Controls, Game (DLC found, Discord), Diagnostics, Advanced and All settings.
   Every option it had is still there.
+- The debug menu redrawn after the game menus of the GTA IV and Prototype Switch ports (same SDK):
+  rows drawn one by one in the console's own font and the game's colours, values between arrows,
+  groups in every tab, the chosen row's explanation at the bottom, Y to save, a colour and a
+  background setting for the menu itself. While it is open the controllers belong to the menu and
+  no button reaches the game. New: a live Performance card (frame rate, frame times and their
+  graph, GPU time, the venue's full-rate share, the song's speed, clocks, memory, the main thread's
+  CPU) and a Threads tab (every thread's CPU, priority and cores). Everything the earlier menu had
+  is still there.
+- The game's main thread first (tbrb_cpu_layout = main_first, the default): it runs before the
+  game's other threads, as the console profiles show it is the thread that limits the frame rate.
+  main_core also keeps it on core 0; game is the layout before. Not measured on a console yet: the
+  Threads tab is there to compare them.
 - The port's own menus in the game's five languages (English, French, German, Spanish, Italian),
   following the language setting: Theater Mode and every text of the SETTINGS menu (as since 1.0.0),
   and now also the debug menu (its tabs, every setting's name and explanation, the choices, the

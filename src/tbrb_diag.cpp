@@ -288,7 +288,9 @@ REX_EXTERN(__wrap___imp__NtOpenFile) {
 // Frames the game has handed to the GPU so far (the input layer measures pauses in frames).
 uint64_t TbrbGameFrames() { return g_swaps.load(std::memory_order_relaxed); }
 
+void TbrbPerfOnFrame();  // tbrb_perf.cpp: frame times, the main thread's CPU layout
 REX_EXTERN(__wrap___imp__VdSwap) {
   g_swaps.fetch_add(1);
+  TbrbPerfOnFrame();
   __real___imp__VdSwap(ctx, base);
 }

@@ -21,6 +21,7 @@
 #include "tbrb_native_system.h"
 #include "../frame_cap.h"
 #include "../guest_pacing_stats.h"
+#include "../tbrb_perf.h"
 #include "native_present_wait.h"
 #include "native_renderer.h"
 
@@ -599,9 +600,16 @@ class NativeGraphicsSystem final : public rex::system::IGraphicsSystem {
     // core of its own it is not migrated around the game's threads.
     {
       const int32_t core = REXCVAR_GET(switch_cp_core);
+      int layout_core = 2;
+      const uint64_t layout_mask = TbrbCpuLayoutRenderMask(&layout_core);
       if (core >= 0 && core <= 2) {
         const Result result = svcSetThreadCoreMask(CUR_THREAD_HANDLE, core, 1u << core);
         REXLOG_INFO("[native] Ring thread on core {}: result {:08X}", core, uint32_t(result));
+      } else if (layout_mask) {
+        // tbrb_cpu_layout = main_core: cores 1 and 2, core 0 is the game's main thread's.
+        const Result result = svcSetThreadCoreMask(CUR_THREAD_HANDLE, 2, uint32_t(layout_mask));
+        REXLOG_INFO("[native] Ring thread on cores 1-2 (cpu layout main_core): result {:08X}",
+                    uint32_t(result));
       }
     }
 #endif

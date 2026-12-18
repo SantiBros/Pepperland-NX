@@ -62,6 +62,7 @@ add_executable(tbrb
     src/tbrb_theater.cpp
     src/tbrb_discord.cpp
     src/tbrb_mic.cpp
+    src/tbrb_perf.cpp
     src/native/tbrb_native_system.cpp
     src/native/native_renderer.cpp
     src/native/native_textures.cpp
@@ -104,7 +105,8 @@ if(NOT REXGLUE_PLATFORM_SWITCH)
     # PC test build (Linux): the same port with the same native renderer, run on the developer's
     # machine with a software Vulkan driver, scripted input and frame captures. Not a release.
     rexglue_configure_target(tbrb GPU_PLUGINS xenos)
-    target_compile_definitions(tbrb PRIVATE TBRB_PC_TEST=1)
+    target_compile_definitions(tbrb PRIVATE TBRB_PC_TEST=1
+        TBRB_IMGUI_FONT_DIR="${REXSDK_DIR}/thirdparty/imgui/misc/fonts")
     # The Switch's libnx limits, for PC runs with TBRB_TEST_SWITCH_LIMITS=1 (pthread_detach).
     target_sources(tbrb PRIVATE src/tbrb_pc_switch_limits.cpp)
     target_link_libraries(tbrb PRIVATE ${CMAKE_DL_LIBS})

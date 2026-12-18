@@ -711,7 +711,18 @@ REX_HOOK_RAW(sub_824AEB48) {
 namespace {
 double g_song_clock_first = -1.0, g_song_clock_last = -1.0;
 uint64_t g_song_clock_since = 0;
+// The last 10 s window's speed, for the debug menu (TbrbSongSpeed).
+std::atomic<double> g_song_speed{-1.0};
+std::atomic<uint64_t> g_song_speed_at{0};
 }  // namespace
+
+// Song time against real time over the last 10 s of a song (1.000: its real speed); -1 when no
+// song has reported in the last 15 s.
+double TbrbSongSpeed() {
+  const uint64_t at = g_song_speed_at.load(std::memory_order_relaxed);
+  if (!at || MonoNs() - at > 15'000'000'000ull) return -1.0;
+  return g_song_speed.load(std::memory_order_relaxed);
+}
 extern "C" REX_FUNC(__imp__sub_823B2660);
 REX_HOOK_RAW(sub_823B2660) {
   if (uint32_t(ctx.lr) == 0x82254F2Cu) {
@@ -725,6 +736,8 @@ REX_HOOK_RAW(sub_823B2660) {
       if (moved > 0.0) {
         REXLOG_INFO("song clock: {:.2f} s of song in {:.2f} s ({:.3f} of real time), now at {:.1f} s",
                     moved, real, moved / real, song);
+        g_song_speed.store(moved / real, std::memory_order_relaxed);
+        g_song_speed_at.store(now, std::memory_order_relaxed);
       }
       g_song_clock_first = song;
       g_song_clock_since = now;

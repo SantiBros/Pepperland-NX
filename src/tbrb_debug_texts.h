@@ -58,6 +58,65 @@ inline const TbrbSettingText kTbrbSettingTexts[] = {
      {"2 = 30 fps, 1 = up to 60 fps.", "2 = 30 i/s, 1 = jusqu'à 60 i/s.",
       "2 = 30 fps, 1 = bis zu 60 fps.", "2 = 30 fps, 1 = hasta 60 fps.",
       "2 = 30 fps, 1 = fino a 60 fps."}},
+    {"tbrb_cpu_layout",
+     {"CPU layout", "Répartition CPU", "CPU-Aufteilung", "Reparto de la CPU", "Ripartizione CPU"},
+     {"Main first: the game's main thread, the one that limits the frame rate, runs before the "
+      "game's other threads; the audio and the renderer still come first. Main on core 0: the "
+      "same, with the main thread on core 0 and, from the next start, the renderer on cores 1-2. "
+      "Game: every game thread equal, as before. Compare them in the Threads tab.",
+      "Principal d'abord : le thread principal du jeu, celui qui limite la fréquence, passe avant "
+      "les autres threads du jeu ; l'audio et le rendu restent prioritaires. Principal sur le "
+      "cœur 0 : pareil, avec le thread principal sur le cœur 0 et, au prochain démarrage, le rendu "
+      "sur les cœurs 1-2. Jeu : tous les threads égaux, comme avant. Comparez-les dans l'onglet "
+      "Threads.",
+      "Hauptthread zuerst: Der Hauptthread des Spiels, der die Bildrate begrenzt, läuft vor den "
+      "anderen Spiel-Threads; Audio und Renderer kommen weiter zuerst. Hauptthread auf Kern 0: "
+      "dasselbe, der Hauptthread auf Kern 0 und ab dem nächsten Start der Renderer auf Kern 1-2. "
+      "Spiel: alle Spiel-Threads gleich, wie zuvor. Vergleiche sie im Reiter Threads.",
+      "Principal primero: el hilo principal del juego, el que limita los fotogramas, va antes que "
+      "los demás hilos del juego; el audio y el renderizador siguen primero. Principal en el "
+      "núcleo 0: lo mismo, con el hilo principal en el núcleo 0 y, desde el próximo inicio, el "
+      "renderizador en los núcleos 1-2. Juego: todos los hilos iguales, como antes. Compáralos en "
+      "la pestaña Hilos.",
+      "Principale prima: il thread principale del gioco, quello che limita i fotogrammi, passa "
+      "prima degli altri thread del gioco; audio e renderer restano davanti. Principale sul core "
+      "0: lo stesso, con il thread principale sul core 0 e, dal prossimo avvio, il renderer sui "
+      "core 1-2. Gioco: tutti i thread uguali, come prima. Confrontali nella scheda Thread."}},
+    {"tbrb_saltynx",
+     {"FPS for console overlays", "FPS pour les overlays", "FPS für Konsolen-Overlays",
+      "FPS para overlays de la consola", "FPS per gli overlay della console"},
+     {"With SaltyNX installed, Status Monitor and similar overlays show the game's frame rate. "
+      "Off by default: it raises a limit every application shares until the console restarts.",
+      "Avec SaltyNX installé, Status Monitor et les overlays semblables affichent la fréquence du "
+      "jeu. Désactivé par défaut : cela relève une limite partagée par toutes les applications "
+      "jusqu'au redémarrage de la console.",
+      "Mit installiertem SaltyNX zeigen Status Monitor und ähnliche Overlays die Bildrate des "
+      "Spiels. Standardmäßig aus: Es hebt ein Limit an, das alle Anwendungen bis zum Neustart der "
+      "Konsole teilen.",
+      "Con SaltyNX instalado, Status Monitor y overlays parecidos muestran los fps del juego. "
+      "Desactivado por defecto: sube un límite que comparten todas las aplicaciones hasta "
+      "reiniciar la consola.",
+      "Con SaltyNX installato, Status Monitor e overlay simili mostrano il frame rate del gioco. "
+      "Disattivato di default: alza un limite condiviso da tutte le applicazioni fino al riavvio "
+      "della console."}},
+    {"tbrb_menu_color",
+     {"Menu colour", "Couleur du menu", "Menüfarbe", "Color del menú", "Colore del menu"},
+     {"The colour of this menu's highlights. Rainbow turns through every colour.",
+      "La couleur des éléments mis en valeur de ce menu. Arc-en-ciel passe par toutes les "
+      "couleurs.",
+      "Die Farbe der Hervorhebungen dieses Menüs. Regenbogen wechselt durch alle Farben.",
+      "El color de los resaltados de este menú. Arcoíris pasa por todos los colores.",
+      "Il colore degli elementi evidenziati di questo menu. Arcobaleno passa per tutti i "
+      "colori."}},
+    {"tbrb_menu_opacity",
+     {"Menu background (%)", "Fond du menu (%)", "Menühintergrund (%)", "Fondo del menú (%)",
+      "Sfondo del menu (%)"},
+     {"How opaque this menu's background is, 40 to 100: lower lets the game show through.",
+      "Opacité du fond de ce menu, de 40 à 100 : plus bas laisse voir le jeu.",
+      "Wie deckend der Hintergrund dieses Menüs ist, 40 bis 100: niedriger lässt das Spiel "
+      "durchscheinen.",
+      "Lo opaco que es el fondo de este menú, de 40 a 100: más bajo deja ver el juego.",
+      "Quanto è opaco lo sfondo di questo menu, da 40 a 100: più basso lascia vedere il gioco."}},
     {"tbrb_switch_gpu_boost",
      {"GPU 460 MHz mode", "Mode GPU 460 MHz", "GPU-Modus 460 MHz", "Modo GPU 460 MHz",
       "Modalità GPU 460 MHz"},
@@ -773,6 +832,21 @@ inline const char* TbrbChoiceText(const std::string& value) {
       {"sunburst", {"Sunburst", "Soleil", "Sonne", "Sol", "Sole"}},
       {"flower", {"Flower", "Fleur", "Blume", "Flor", "Fiore"}},
       {"none", {"None", "Aucune", "Keine", "Ninguna", "Nessuna"}},
+      // tbrb_cpu_layout
+      {"main_first", {"Main first", "Principal d'abord", "Hauptthread zuerst", "Principal primero",
+                      "Principale prima"}},
+      {"main_core", {"Main on core 0", "Principal sur le cœur 0", "Hauptthread auf Kern 0",
+                     "Principal en el núcleo 0", "Principale sul core 0"}},
+      {"game", {"Game", "Jeu", "Spiel", "Juego", "Gioco"}},
+      // tbrb_menu_color
+      {"orange", {"Orange", "Orange", "Orange", "Naranja", "Arancione"}},
+      {"yellow", {"Yellow", "Jaune", "Gelb", "Amarillo", "Giallo"}},
+      {"red", {"Red", "Rouge", "Rot", "Rojo", "Rosso"}},
+      {"blue", {"Blue", "Bleu", "Blau", "Azul", "Blu"}},
+      {"green", {"Green", "Vert", "Grün", "Verde", "Verde"}},
+      {"pink", {"Pink", "Rose", "Rosa", "Rosa", "Rosa"}},
+      {"white", {"White", "Blanc", "Weiß", "Blanco", "Bianco"}},
+      {"rainbow", {"Rainbow", "Arc-en-ciel", "Regenbogen", "Arcoíris", "Arcobaleno"}},
       // Languages by their own names, as language lists usually are.
       {"english", {"English", "English", "English", "English", "English"}},
       {"french", {"Français", "Français", "Français", "Français", "Français"}},

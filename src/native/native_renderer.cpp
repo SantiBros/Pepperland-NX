@@ -72,6 +72,7 @@ extern "C" {
 #include "native_edram_samples.h"
 #include "native_invisible.h"
 #include "native_scene_scale.h"
+#include "tbrb_perf.h"
 #include "native_scene_dynamic.h"
 #include "native_scene_cas.h"
 #include "native_scene_upscale.h"
@@ -267,6 +268,23 @@ static_assert(uint32_t(VK_FORMAT_D32_SFLOAT_S8_UINT) == tbrb::native::format_log
 // contagem, o log e a política pura (native_present_ring.h) ficam errados — o build avisa aqui.
 static_assert(rex::ui::vulkan::VulkanPresenter::kMaxActiveGuestOutputImageVersions ==
               tbrb::native::present_ring::kOutputSlots);
+
+// The GPU time per frame of the last sampled-profile report (tbrb_native_gpu_profile), for the
+// debug menu; -1 when the profile is off or has not reported in the last 30 s.
+namespace {
+std::atomic<double> g_profile_gpu_ms{-1.0};
+std::atomic<int64_t> g_profile_gpu_at{0};
+int64_t ProfileNowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+}  // namespace
+double TbrbNativeGpuMs() {
+  const int64_t at = g_profile_gpu_at.load(std::memory_order_relaxed);
+  if (!at || ProfileNowMs() - at > 30000) return -1.0;
+  return g_profile_gpu_ms.load(std::memory_order_relaxed);
+}
 
 namespace tbrb::native {
 
@@ -1332,8 +1350,11 @@ struct Renderer::Impl {
   void RecordThread() {
 #if defined(__SWITCH__)
     svcSetThreadPriority(CUR_THREAD_HANDLE, 0x2C);
-    // Off the ring thread's core.
-    svcSetThreadCoreMask(CUR_THREAD_HANDLE, 1, 0x3);
+    // Off the ring thread's core. With tbrb_cpu_layout = main_core, on cores 1 and 2 (core 0 is the
+    // game's main thread's).
+    int layout_core = 1;
+    const uint64_t layout_mask = TbrbCpuLayoutRenderMask(&layout_core);
+    svcSetThreadCoreMask(CUR_THREAD_HANDLE, layout_core, layout_mask ? uint32_t(layout_mask) : 0x3);
 #endif
     uint32_t idle = 0;
     while (true) {
@@ -2475,6 +2496,8 @@ void Renderer::Impl::ProfileReport() {
   std::string line = fmt::format("[native] GPU by pass, ms per frame (sampled, as the driver "
                                  "reports it): total {:.1f}",
                                  profiled_ns / 1e6 / frames);
+  g_profile_gpu_ms.store(profiled_ns / 1e6 / frames, std::memory_order_relaxed);
+  g_profile_gpu_at.store(ProfileNowMs(), std::memory_order_relaxed);
   for (size_t i = 0; i < sorted.size() && i < 14; ++i) {
     const ProfileTotal& t = sorted[i].second;
     line += fmt::format(" | {}: {:.2f} ({:.1f}x, {:.0f} draws)", ProfileKeyText(sorted[i].first),

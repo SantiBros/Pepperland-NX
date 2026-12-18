@@ -26,6 +26,13 @@ Taken from other GPL-3.0 Xbox 360 Switch ports (0.0.7-0.0.8):
     NX (mp3/src/mp3_gpu.cpp, GammaRampWrite).
   src/tbrb_spin.cpp follows the GPU-wait yield of gh3-nx (src/guest_waits.h) and Gears of War 2 NX
     (VasilkovND/gears2-nx, gow2/src/gow2_perf_hooks.cpp).
+  src/tbrb_debug_menu.cpp is adapted from the game menus of the GTA IV port (TheGabr0-AI/BigTheftNX-4,
+    ultimate/app/src/game_menu.cpp) and the Prototype port (lemasterxar5/blacklight_reswitch,
+    app/src/game_menu.cpp), both GPL-3.0: rows drawn one by one with their values between arrows,
+    the tab bar with L and R, the explanation at the bottom, the console's shared font, and the
+    controllers kept from the game while it is open. src/tbrb_perf.cpp's main-thread priority
+    follows the "main at 0x3A" layout of the GTA IV port's CPU notes (docs/switch-port/
+    21-u20-cpu-layout.md).
 
 From the PC port of this game (mercurialw0rld/thebeatlesrockband-pcport, same default.xex), facts
 and approach, no code copied: src/tbrb_audio_threads.cpp raises the music refill and audio render

@@ -86,13 +86,37 @@ reach the game, not whole songs.
   - Checked: the file on the PC build, in the menus and in Theater Mode; the module with the change
     builds.
     **Not tested on a console:** the module reading it and Discord showing it.
-- **Debug menu, redesigned** (L + R + D-pad right, or Minus + Plus + D-pad right): tabs for
-  Performance (frame rate, the venue's full-rate share, the CPU, GPU and memory clocks the system
-  reports, memory in use; Status Monitor for the frame rate without the menu open), Graphics,
-  Audio (with the microphone's state and level), Controls, Game (DLC found, Discord), Diagnostics,
-  Advanced (every other port setting) and All settings (the full list as before). L and R change
-  tabs, B or + closes it. Player options stay in the game's SETTINGS menu.
-  - Checked on the PC build: it opens, goes through every tab and closes. **Not seen on a console.**
+- **Debug menu, redesigned** (L + R + D-pad right, or Minus + Plus + D-pad right). Its look and
+  handling follow the game menus of the GTA IV and Prototype Switch ports (same SDK), adapted to
+  this game: drawn in the console's own font and the game's colours, L and R go through the tabs,
+  the D-pad through the rows, left and right change a value between its arrows, A chooses (a text
+  setting opens the keyboard), Y saves to tbrb.toml, B or + closes it, and the chosen row's
+  explanation stays at the bottom. While it is open the controllers belong to the menu, not to the
+  game, and they go back to the game once every button is up. Its tabs, each in groups:
+  Performance (a live card with the frame rate, the frame times and their graph, the GPU time,
+  the venue's full-rate share, the song's speed, the clocks, memory and the main thread's CPU),
+  Threads (every thread's CPU, priority and cores, live), Graphics, Audio (with the microphone's
+  state), Controls, Game (DLC found, Discord, and the menu's own colour and background), Diagnostics
+  (with live counters), Advanced (every other port setting) and All settings (save, and the SDK's
+  full list as before; + comes back). A "next start" setting has a `*` and shows when a change is
+  waiting for the next start. Player options stay in the game's SETTINGS menu.
+  - Checked on the PC build: it opens on the main menu, goes through every tab, changes a value with
+    the arrows, saves, opens the SDK's full list and comes back with +, and closes; the Threads tab
+    lists the PC's threads; the tabs fit in German. **Not seen on a console**, where it uses the
+    console's shared font (the PC uses another font) and reads each thread's CPU from the system.
+- **The game's main thread first (CPU layout).** The console profiles of earlier versions show the
+  game's main thread using 88-96% of a core at the system's clocks while every other thread stays
+  far below: it is the one that limits the frame rate and the venue's full rate. It shared the same
+  priority with four busy game threads, which the system rotates every 10 ms, so a frame could lose
+  a slice of its core to a thread that could have waited. Now (`tbrb_cpu_layout = main_first`, the
+  default) the main thread runs before the other game threads; the audio and the renderer still
+  come before it. `main_core` also keeps it on core 0 and the renderer's threads on cores 1 and 2
+  (from the next start); `game` is the layout before 1.1.0. All three can be switched live in the
+  debug menu (Performance > CPU layout) and compared in its Threads tab.
+  - Checked on the PC build: the main thread is found when it presents its first frame and the
+    setting changes live. **Not measured on a console:** whether it raises the frame rate or the
+    venue's full-rate share, or lets the game hold them at lower clocks, is what a test on the
+    Switch has to show. If songs stutter or the audio crackles with it, set it to Game.
 - **The port's menus in every language of the game.** Theater Mode and the SETTINGS menu (as
   before) and now the debug menu too follow the game's language (English, French, German, Spanish,
   Italian): the debug menu's tabs, every setting's name and explanation, the choices in its lists,
@@ -729,14 +753,39 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
   forwarder. AJUSTES > SISTEMA > Estado en Discord (`tbrb_discord`), icono `tbrb_discord_icon`.
   - Comprobado: el archivo en PC, en los menús y en el Modo Cine; el módulo con el cambio compila.
     **Sin probar en consola:** que el módulo lo lea y Discord lo muestre.
-- **Menú de depuración rediseñado** (L + R + cruceta derecha, o Menos + Más + cruceta derecha):
-  pestañas de Rendimiento (fps, la parte del escenario a velocidad completa, las velocidades de CPU,
-  GPU y memoria que informa el sistema, la memoria en uso; Status Monitor para ver los fps sin el
-  menú abierto), Gráficos, Audio (con el estado y el nivel del micrófono), Controles, Juego (DLC
-  encontrado, Discord), Diagnóstico, Avanzado (todos los demás ajustes del port) y Todos los ajustes
-  (la lista completa de antes). L y R cambian de pestaña, B o + lo cierran. Las opciones del jugador
-  siguen en el menú AJUSTES del juego.
-  - Comprobado en PC: se abre, recorre todas las pestañas y se cierra. **Sin ver en consola.**
+- **Menú de depuración rediseñado** (L + R + cruceta derecha, o Menos + Más + cruceta derecha). Su
+  aspecto y manejo siguen los menús de juego de los ports de GTA IV y Prototype para Switch (el mismo
+  SDK), adaptados a este juego: con la fuente de la propia consola y los colores del juego, L y R
+  recorren las pestañas, la cruceta las filas, izquierda y derecha cambian un valor entre sus
+  flechas, A elige (un ajuste de texto abre el teclado), Y guarda en tbrb.toml, B o + lo cierran, y la
+  explicación de la fila elegida queda abajo. Mientras está abierto, los mandos son del menú y no del
+  juego, y vuelven al juego cuando se sueltan todos los botones. Sus pestañas, cada una por grupos:
+  Rendimiento (una tarjeta en vivo con los fps, los tiempos de fotograma y su gráfica, el tiempo de
+  GPU, la parte del escenario a velocidad completa, la velocidad de la canción, los relojes, la
+  memoria y la CPU del hilo principal), Hilos (la CPU, la prioridad y los núcleos de cada hilo, en
+  vivo), Gráficos, Audio (con el estado del micrófono), Controles, Juego (DLC encontrado, Discord, y
+  el color y el fondo del propio menú), Diagnóstico (con contadores en vivo), Avanzado (todos los
+  demás ajustes del port) y Todos los ajustes (guardar, y la lista completa del SDK de antes; + vuelve
+  al menú). Un ajuste de "próximo inicio" lleva `*` y muestra cuándo un cambio espera al próximo
+  inicio. Las opciones del jugador siguen en el menú AJUSTES del juego.
+  - Comprobado en PC: se abre en el menú principal, recorre todas las pestañas, cambia un valor con
+    las flechas, guarda, abre la lista completa del SDK y vuelve con +, y se cierra; la pestaña Hilos
+    muestra los hilos del PC; las pestañas caben en alemán. **Sin ver en consola**, donde usa la
+    fuente compartida de la consola (el PC usa otra) y lee la CPU de cada hilo del sistema.
+- **El hilo principal del juego primero (reparto de la CPU).** Los perfiles de consola de versiones
+  anteriores muestran el hilo principal del juego usando el 88-96 % de un núcleo a los relojes del
+  sistema, mientras todos los demás hilos quedan muy por debajo: es el que limita los fps y la
+  velocidad completa del escenario. Compartía prioridad con cuatro hilos ocupados del juego, que el
+  sistema rota cada 10 ms, así que un fotograma podía perder un trozo de su núcleo por un hilo que
+  podía esperar. Ahora (`tbrb_cpu_layout = main_first`, por defecto) el hilo principal va antes que
+  los demás hilos del juego; el audio y el renderizador siguen yendo antes que él. `main_core`
+  además lo deja en el núcleo 0 y los hilos del renderizador en los núcleos 1 y 2 (desde el próximo
+  inicio); `game` es el reparto de antes de la 1.1.0. Los tres se cambian en vivo en el menú de
+  depuración (Rendimiento > Reparto de la CPU) y se comparan en su pestaña Hilos.
+  - Comprobado en PC: el hilo principal se encuentra cuando presenta su primer fotograma y el ajuste
+    cambia en vivo. **Sin medir en consola:** si sube los fps o la parte del escenario a velocidad
+    completa, o deja al juego mantenerlos con relojes más bajos, es lo que tiene que mostrar una
+    prueba en la Switch. Si las canciones dan tirones o el audio cruje con él, ponlo en Juego.
 - **Los menús del port en todos los idiomas del juego.** El Modo Cine y el menú AJUSTES (como antes)
   y ahora también el menú de depuración siguen el idioma del juego (inglés, francés, alemán, español,
   italiano): las pestañas del menú de depuración, el nombre y la explicación de cada ajuste, las

@@ -40,6 +40,7 @@
 #include <string_view>
 
 #include <rex/cvar.h>
+#include <rex/ui/keybinds.h>
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
 #include <rex/ppc/func.h>
@@ -954,7 +955,9 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
     std::fill(st + 4, st + 16, uint8_t(0));
     uint8_t lt = 0, rt = 0;
     TestDumpGuestMemory(base);
-    const uint16_t b = TestPadXbox(&lt, &rt);
+    uint16_t b = TestPadXbox(&lt, &rt);
+    // As the SDK does for a real controller while the debug menu has the controllers.
+    if (rex::ui::GameInputBlocked()) b = 0, lt = rt = 0;
     st[4] = uint8_t(b >> 8);
     st[5] = uint8_t(b);
     st[6] = lt;

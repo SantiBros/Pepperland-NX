@@ -25,6 +25,14 @@ What the port does on its own, at any clock:
   for sockets that never get data, the CPU core sleeps instead of checking over and over. On the PC
   this took the port from 147% of one CPU core to 63% in the same song. It lowers the heat at any
   clock.
+- **The game's main thread first** (since 1.1.0, TBRB > Performance > CPU layout, on by default).
+  The console profiles show the game's main thread at 88-96% of a core at the system's clocks and
+  every other thread far below: that thread is what limits the frame rate and the venue's full
+  rate. It used to share its priority with four busy game threads, which the system rotates every
+  10 ms. Now it runs before them (the audio and the renderer still come first). **Not measured on a
+  console yet.** The debug menu's Threads tab and its Performance card show, live, each thread's
+  CPU, the frame times and the venue's full-rate share: with them you can compare Main first,
+  Main on core 0 and Game at the clocks you use, and find the lowest clocks that hold a song.
 
 The log says which clocks the console had when the port started: look for
 `clocks: CPU ... MHz, GPU ... MHz at start` in `logs/tbrb_*.log`.
@@ -128,6 +136,16 @@ Lo que el port hace por su cuenta, con cualquier reloj:
   a sockets que nunca reciben datos, el núcleo de la CPU duerme en vez de revisar una y otra vez. En
   el PC esto llevó el port del 147% de un núcleo al 63% en la misma canción. Reduce el calor con
   cualquier reloj.
+- **El hilo principal del juego primero** (desde la 1.1.0, TBRB > Performance > Reparto de la CPU,
+  activado por defecto). Los perfiles de consola muestran el hilo principal del juego al 88-96 % de
+  un núcleo con los relojes del sistema y todos los demás hilos muy por debajo: ese hilo es el que
+  limita los fps y la velocidad completa del escenario. Compartía prioridad con cuatro hilos
+  ocupados del juego, que el sistema rota cada 10 ms. Ahora va antes que ellos (el audio y el
+  renderizador siguen yendo primero). **Todavía sin medir en consola.** La pestaña Hilos del menú de
+  depuración y su tarjeta de Rendimiento muestran en vivo la CPU de cada hilo, los tiempos de
+  fotograma y la parte del escenario a velocidad completa: con ellos puedes comparar Principal
+  primero, Principal en el núcleo 0 y Juego a los relojes que uses, y encontrar los relojes más
+  bajos que aguantan una canción.
 
 El registro dice qué relojes tenía la consola al arrancar el port: busca
 `clocks: CPU ... MHz, GPU ... MHz at start` en `logs/tbrb_*.log`.

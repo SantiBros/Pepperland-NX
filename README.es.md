@@ -156,9 +156,12 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 - **Un menú de Ajustes en el menú principal del juego**, con el estilo del propio juego y en sus cinco idiomas:
   fotogramas, resolución 3D, brillo, volumen, idioma, nombre del jugador (con el teclado de la Switch), controles,
   instrumento, micrófono, contenido descargable y estado en Discord.
-- **Un menú de depuración con categorías** *(rediseñado en la 1.1.0)*: rendimiento (fps, relojes, memoria), gráficos,
-  audio, controles, juego, diagnóstico y todos los ajustes avanzados, con L + R + cruceta derecha. Como el Modo Cine y
-  el menú de Ajustes, está en el idioma del juego.
+- **Un menú de depuración con categorías** *(rediseñado en la 1.1.0)*, a partir de los menús de los ports de GTA IV y
+  Prototype para Switch: rendimiento en vivo (fps, tiempos de fotograma con gráfica, tiempo de GPU, relojes, memoria) y
+  la CPU de cada hilo, y luego gráficos, audio, controles, juego, diagnóstico y todos los ajustes avanzados, con L + R +
+  cruceta derecha. Como el Modo Cine y el menú de Ajustes, está en el idioma del juego.
+- **El hilo principal del juego primero** *(nuevo en la 1.1.0)*: el hilo que limita los fps ahora va antes que los
+  demás hilos del juego. Todavía sin medir en consola; el menú de depuración muestra los números para comparar.
 - **Menús sin las funciones online.** Se quitan las partes de Xbox LIVE, las clasificaciones y la Music Store, y el
   resto de cada menú se cierra.
 - **En tu idioma.** El texto del juego en inglés, francés, alemán, español o italiano, según el idioma de la Switch, y
@@ -332,10 +335,11 @@ Discord**; **Contenido descargable**). Cada elección se guarda en `tbrb.toml` e
 Switch Lite no tienen motores de vibración, así que en una Lite hace falta un Pro Controller o unos Joy-Con emparejados.
 
 **El menú de depuración:** mantén **L + R** (o **Menos + Más**) y pulsa **cruceta derecha**. Sus pestañas (en el idioma
-del juego): Rendimiento (fps, los relojes de CPU, GPU y memoria, la memoria en uso), Gráficos, Audio (con el
-micrófono), Controles, Juego (DLC, Discord), Diagnóstico, Avanzado y Todos los ajustes, la lista completa del SDK (en
-inglés), donde las opciones propias del port están en **TBRB**: controles, juego, imagen y rendimiento. L y R cambian
-de pestaña, B lo cierra. Todos los ajustes están también en `tbrb.toml`,
+del juego): Rendimiento (una tarjeta en vivo con los fps, los tiempos de fotograma y su gráfica, el tiempo de GPU, los
+relojes y la memoria), Hilos (la CPU de cada hilo, en vivo), Gráficos, Audio (con el micrófono), Controles, Juego
+(DLC, Discord), Diagnóstico, Avanzado y Todos los ajustes (guardar, y la lista completa del SDK en inglés, donde las
+opciones propias del port están en **TBRB**). L y R cambian de pestaña, la cruceta se mueve y cambia valores, A elige,
+Y guarda, B lo cierra. Mientras está abierto, el juego no recibe tus botones. Todos los ajustes están también en `tbrb.toml`,
 junto a `tbrb.nro`, con una nota sobre cada uno.
 
 <a name="relojes"></a>
@@ -520,6 +524,7 @@ las licencias y de dónde sale exactamente cada archivo.
 | [nfscarbon-nx](https://github.com/Kaays/nfscarbon-nx) | Los spinlocks del juego que duermen tras 64 intentos |
 | [Max Payne 3 NX](https://github.com/VasilkovND/mp3-nx) | Las barreras de ARM para las de PowerPC, y la rampa de gamma |
 | [Gears of War 2 NX](https://github.com/VasilkovND/gears2-nx) | La cesión al esperar a la GPU |
+| [BigTheftNX-4](https://github.com/TheGabr0-AI/BigTheftNX-4) (GTA IV) y [blacklight_reswitch](https://github.com/lemasterxar5/blacklight_reswitch) (Prototype) | El aspecto y el manejo del menú de depuración, adaptados de sus menús de juego (GPL-3.0), y el reparto de la CPU con el hilo principal primero, de las notas del port de GTA IV |
 
 **Otros ports de este juego**
 

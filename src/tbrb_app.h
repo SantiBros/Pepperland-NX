@@ -73,6 +73,7 @@ REXCVAR_DECLARE(bool, tbrb_stack_sampling);
 void TbrbCreateShaderDialog(rex::ui::ImGuiDrawer* drawer);
 // src/tbrb_debug_menu.cpp: the debug menu, on the shortcut that opened the SDK's settings list.
 void TbrbDebugMenuInstall(rex::ui::ImGuiDrawer* drawer, const std::filesystem::path& config_path);
+void TbrbDebugMenuFonts(ImFontAtlas* atlas);
 // src/tbrb_rumble.cpp: ends HD Rumble's worker thread.
 void TbrbRumbleStop();
 
@@ -147,6 +148,9 @@ class TbrbApp : public rex::ReXApp {
   }
 
   // The shader precompilation window (src/tbrb_shader_dialog.cpp).
+  // The debug menu's fonts (the console's own font), in the menus' atlas.
+  void OnConfigureFonts(ImFontAtlas* atlas) override { TbrbDebugMenuFonts(atlas); }
+
   void OnCreateDialogs(rex::ui::ImGuiDrawer* drawer) override {
     TbrbCreateShaderDialog(drawer);
     TbrbDebugMenuInstall(drawer, config_path());

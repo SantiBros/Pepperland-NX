@@ -152,9 +152,12 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 - **A Settings menu in the game's main menu**, in the game's own style and its five languages: frame rate, 3D
   resolution, brightness, volume, language, player name (with the Switch's keyboard), controls, instrument,
   microphone, downloadable content and Discord status.
-- **A debug menu with categories** *(redesigned in 1.1.0)*: performance (frame rate, clocks, memory), graphics, audio,
-  controls, game, diagnostics and every advanced setting, opened with L + R + D-pad right. Like Theater Mode and the
-  Settings menu, it is in the game's language.
+- **A debug menu with categories** *(redesigned in 1.1.0)*, after the GTA IV and Prototype Switch ports' menus: live
+  performance (frame rate, frame times with a graph, GPU time, clocks, memory) and every thread's CPU, then graphics,
+  audio, controls, game, diagnostics and every advanced setting, opened with L + R + D-pad right. Like Theater Mode
+  and the Settings menu, it is in the game's language.
+- **The game's main thread first** *(new in 1.1.0)*: the thread that limits the frame rate now runs before the game's
+  other threads. Not measured on a console yet; the debug menu shows the numbers to compare.
 - **Menus without the online features.** The Xbox LIVE parts, leaderboards and the Music Store are taken out and the
   rest of each menu closes up.
 - **In your language.** The game's text in English, French, German, Spanish or Italian, following the Switch's
@@ -324,10 +327,11 @@ changing only its own line.
 rumble motors, so on a Lite it needs a paired Pro Controller or Joy-Con.
 
 **The debug menu:** hold **L + R** (or **Minus + Plus**) and press **D-pad right**. Its tabs (in the game's
-language): Performance (frame rate, the CPU, GPU and memory clocks, memory in use), Graphics, Audio (with the
-microphone), Controls, Game (DLC, Discord), Diagnostics, Advanced, and All settings, the SDK's full list (in English),
-where the port's own options are under **TBRB**: controls, gameplay, picture and performance. L and R change tabs, B
-closes it. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
+language): Performance (a live card with the frame rate, frame times and their graph, GPU time, clocks and memory),
+Threads (every thread's CPU, live), Graphics, Audio (with the microphone), Controls, Game (DLC, Discord), Diagnostics,
+Advanced, and All settings (save, and the SDK's full list in English, where the port's own options are under
+**TBRB**). L and R change tabs, the D-pad moves and changes values, A chooses, Y saves, B closes it. While it is open
+the game does not get your buttons. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
 note on each.
 
 <a name="clocks"></a>
@@ -503,6 +507,7 @@ and exactly which files come from where.
 | [nfscarbon-nx](https://github.com/Kaays/nfscarbon-nx) | Guest spinlocks that sleep after 64 tries |
 | [Max Payne 3 NX](https://github.com/VasilkovND/mp3-nx) | The ARM fences for PowerPC barriers, and the gamma ramp |
 | [Gears of War 2 NX](https://github.com/VasilkovND/gears2-nx) | The GPU-wait yield |
+| [BigTheftNX-4](https://github.com/TheGabr0-AI/BigTheftNX-4) (GTA IV) and [blacklight_reswitch](https://github.com/lemasterxar5/blacklight_reswitch) (Prototype) | The look and handling of the debug menu, adapted from their game menus (GPL-3.0), and the main-thread-first CPU layout from the GTA IV port's notes |
 
 **Other ports of this game**
 
