@@ -621,8 +621,11 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
       __imp__sub_823A51E8(ctx, base);
       const uint32_t value = ctx.r3.u32;
       const uint32_t type = value ? Load32(base, value + 4) : 0xFFFFFFFFu;
-      if (type == kNodeSymbol || type == 0x12) {  // a symbol, or a string (kString)
+      if (type == kNodeSymbol) {
         line += " " + CString(base, Load32(base, value));
+      } else if (type == 0x12) {  // a string: its node holds an array whose first word is the text
+        const uint32_t array = Load32(base, value);
+        line += " \"" + (array ? CString(base, Load32(base, array)) : std::string()) + "\"";
       } else if (type == kNodeInt) {
         line += " " + std::to_string(int32_t(Load32(base, value)));
       } else {

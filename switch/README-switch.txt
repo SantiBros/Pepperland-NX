@@ -31,14 +31,15 @@ VOCALS (SETTINGS > CONTROLS > Instrument: Vocals)
   as a microphone: the Switch's Bluetooth has no microphone audio. SETTINGS > CONTROLS > Microphone.
 
 THEATER MODE
-  QUICKPLAY > THEATER MODE: watch a song with nobody playing, the track and HUD hidden. Leave with +.
+  In the main menu, under QUICKPLAY: watch a song with nobody playing, the track and HUD hidden.
+  Leave with +.
 
 SETTINGS
   In the game's main menu, SETTINGS: frame rate, 3D resolution, brightness, volume, language, player
   name, controls, instrument, microphone, DLC and Discord status. Every setting is also in tbrb.toml,
   next to tbrb.nro, with notes on each.
   The debug menu (performance, graphics, audio, controls, game, diagnostics, all settings):
-  L + R + D-pad right (or Minus + Plus + D-pad right).
+  L + R + D-pad right (or Minus + Plus + D-pad right). These menus are in the game's language.
 
 HD RUMBLE
   A light tick when you hit a note, a duller double buzz for a wrong press. Joy-Con and Pro Controller
@@ -97,15 +98,16 @@ VOZ (AJUSTES > CONTROLES > Instrumento: Voz)
   AJUSTES > CONTROLES > Micrófono.
 
 MODO CINE
-  JUEGO RÁPIDO > MODO CINE: mira una canción sin que nadie toque, con la pista y la interfaz ocultas.
-  Se sale con +.
+  En el menú principal, debajo de JUEGO RÁPIDO: mira una canción sin que nadie toque, con la pista y
+  la interfaz ocultas. Se sale con +.
 
 AJUSTES
   En el menú principal del juego, AJUSTES: fotogramas, resolución 3D, brillo, volumen, idioma, nombre
   del jugador, controles, instrumento, micrófono, DLC y estado en Discord. Todos los ajustes están
   también en tbrb.toml, junto a tbrb.nro, con notas.
   El menú de depuración (rendimiento, gráficos, audio, controles, juego, diagnóstico, todos los
-  ajustes): L + R + cruceta derecha (o Menos + Más + cruceta derecha).
+  ajustes): L + R + cruceta derecha (o Menos + Más + cruceta derecha). Estos menús están en el idioma
+  del juego.
 
 HD RUMBLE
   Un toque suave al acertar una nota y una vibración doble más sorda al fallar. Solo Joy-Con y Pro

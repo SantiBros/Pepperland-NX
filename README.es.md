@@ -144,8 +144,9 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   en la Xbox 360 y estarán en la lista de canciones, leídas de sus paquetes tal como son.
 - **Botones de Switch en las indicaciones del juego** *(nuevo en la 1.1.0)*. La barra de ayuda y cada dibujo de botón
   muestran el botón de Switch que pulsas (B, A, +, -, los botones superiores), con el estilo brillante del juego.
-- **Modo Cine (Theater Mode)** *(nuevo en la 1.1.0)*. En Juego Rápido: mira la actuación de una canción y escucha su
-  música sin que nadie toque, con la pista de notas y la interfaz ocultas. Nada queda registrado como tocado.
+- **Modo Cine (Theater Mode)** *(nuevo en la 1.1.0)*. En el menú principal, debajo de JUEGO RÁPIDO: mira la actuación
+  de una canción y escucha su música sin que nadie toque, con la pista de notas y la interfaz ocultas. Nada queda
+  registrado como tocado.
 - **Estado en Discord** *(nuevo en la 1.1.0)*. Con Switch Discord Activity, Discord muestra *The Beatles: Rock Band* y
   lo que estás haciendo en vez de "Homebrew" (necesita un pequeño cambio en ese módulo, en `tools/discord/`).
 - **Tus propios botones.** En el propio menú del juego, elige un traste (o el Overdrive) y pulsa el botón que quieras
@@ -156,7 +157,8 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   fotogramas, resolución 3D, brillo, volumen, idioma, nombre del jugador (con el teclado de la Switch), controles,
   instrumento, micrófono, contenido descargable y estado en Discord.
 - **Un menú de depuración con categorías** *(rediseñado en la 1.1.0)*: rendimiento (fps, relojes, memoria), gráficos,
-  audio, controles, juego, diagnóstico y todos los ajustes avanzados, con L + R + cruceta derecha.
+  audio, controles, juego, diagnóstico y todos los ajustes avanzados, con L + R + cruceta derecha. Como el Modo Cine y
+  el menú de Ajustes, está en el idioma del juego.
 - **Menús sin las funciones online.** Se quitan las partes de Xbox LIVE, las clasificaciones y la Music Store, y el
   resto de cada menú se cierra.
 - **En tu idioma.** El texto del juego en inglés, francés, alemán, español o italiano, según el idioma de la Switch, y
@@ -329,10 +331,11 @@ Discord**; **Contenido descargable**). Cada elección se guarda en `tbrb.toml` e
 **La vibración** funciona en los Joy-Con (puestos o separados) y en el Pro Controller. Los controles propios de una
 Switch Lite no tienen motores de vibración, así que en una Lite hace falta un Pro Controller o unos Joy-Con emparejados.
 
-**El menú de depuración:** mantén **L + R** (o **Menos + Más**) y pulsa **cruceta derecha**. Sus pestañas: Performance
-(fps, los relojes de CPU, GPU y memoria, la memoria en uso), Graphics, Audio (con el micrófono), Controls, Game (DLC,
-Discord), Diagnostics, Advanced y All settings, donde las opciones propias del port están en **TBRB**: controles,
-juego, imagen y rendimiento. L y R cambian de pestaña, B lo cierra. Todos los ajustes están también en `tbrb.toml`,
+**El menú de depuración:** mantén **L + R** (o **Menos + Más**) y pulsa **cruceta derecha**. Sus pestañas (en el idioma
+del juego): Rendimiento (fps, los relojes de CPU, GPU y memoria, la memoria en uso), Gráficos, Audio (con el
+micrófono), Controles, Juego (DLC, Discord), Diagnóstico, Avanzado y Todos los ajustes, la lista completa del SDK (en
+inglés), donde las opciones propias del port están en **TBRB**: controles, juego, imagen y rendimiento. L y R cambian
+de pestaña, B lo cierra. Todos los ajustes están también en `tbrb.toml`,
 junto a `tbrb.nro`, con una nota sobre cada uno.
 
 <a name="relojes"></a>

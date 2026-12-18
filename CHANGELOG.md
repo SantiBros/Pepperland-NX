@@ -23,10 +23,13 @@ The full notes of the recent versions, with what was measured and what was not, 
   CONTROLS > Instrument: Vocals, and Microphone (Headset/USB or Off; tbrb_mic). The game's Mic Gain
   option works on it. Bluetooth headsets (AirPods and the like) can't be used: the Switch's Bluetooth
   carries no microphone audio.
-- Theater Mode, in Quickplay: watch a song's performance and hear its music with nobody playing. The
-  band, the stage and its effects play as in Quickplay while every part plays itself, with the note
-  track, score and crowd meter hidden. Pause and leave as in any song; at its end it goes back to the
-  song list, without results, and nothing is recorded as played.
+- Theater Mode, in the main menu with the other modes (under QUICKPLAY): watch a song's performance
+  and hear its music with nobody playing. The band, the stage and its effects play as in Quickplay
+  while every part plays itself, with the note track, score and crowd meter hidden. Pause and leave as
+  in any song; at its end it goes back to the song list, without results, and nothing is recorded as
+  played. Back in the main menu, THEATER MODE is the choice selected. (With the online menus turned
+  back on, tbrb_offline_menus = false, the main menu has no room left and it is in QUICKPLAY's
+  pop-up instead.)
 - Discord status with Switch Discord Activity: Discord shows "The Beatles: Rock Band" and whether you
   are in the menus, playing a song or watching one in Theater Mode, instead of "Homebrew", with the
   port's icon. It needs a version of that module that reads homebrew status files (the change is in
@@ -35,6 +38,12 @@ The full notes of the recent versions, with what was measured and what was not, 
   venue's full-rate share, the clocks and memory; FPS in Status Monitor), Graphics, Audio (with the
   microphone's state), Controls, Game (DLC found, Discord), Diagnostics, Advanced and All settings.
   Every option it had is still there.
+- The port's own menus in the game's five languages (English, French, German, Spanish, Italian),
+  following the language setting: Theater Mode and every text of the SETTINGS menu (as since 1.0.0),
+  and now also the debug menu (its tabs, every setting's name and explanation, the choices, the
+  microphone and Discord status lines) and the shader precompilation window. Only the SDK's full
+  settings list (All settings) stays in English. A new language applies when the game starts again,
+  as for the game's own text.
 - Fixes from a player's logs:
   - Buttons not read during a song: the port knew a song was on from the stage's frame rate, which is
     0 for the first seconds of a song and in some songs; there it treated B as "back" and the fret

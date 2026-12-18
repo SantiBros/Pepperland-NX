@@ -458,10 +458,10 @@ const Text kTexts[] = {
     {"tbrb_inst_bass", "Bass", "Basse", "Bass", "Bajo", "Basso"},
     {"tbrb_inst_drums", "Drums", "Batterie", "Schlagzeug", "Batería", "Batteria"},
     {"tbrb_inst_vocals", "Vocals", "Chant", "Gesang", "Voz", "Voce"},
-    {"tbrb_theater", "theater mode", "mode cinéma", "kinomodus", "modo cine", "modalità cinema"},
+    {"tbrb_theater", "THEATER MODE", "MODE CINÉMA", "KINOMODUS", "MODO CINE", "MODALITÀ CINEMA"},
     {"tbrb_mic", "Microphone: %s", "Micro : %s", "Mikrofon: %s", "Micrófono: %s", "Microfono: %s"},
     {"tbrb_mic_auto", "Headset/USB", "Casque/USB", "Headset/USB", "Auriculares/USB", "Cuffie/USB"},
-    {"tbrb_drum_layout", "Drums Layout: %s", "Batterie : %s", "Schlagzeug-Belegung: %s",
+    {"tbrb_drum_layout", "Drums Layout: %s", "Touches batterie : %s", "Schlagzeug-Belegung: %s",
      "Botones de batería: %s", "Tasti batteria: %s"},
     {"tbrb_drum_face", "Letters", "Lettres", "Buchstaben", "Letras", "Lettere"},
     {"tbrb_discord", "Discord Status: %s", "Statut Discord : %s", "Discord-Status: %s",
@@ -889,7 +889,7 @@ bool SongScreens(hx::Node& root, std::string* error) {
 
 // --- Theater Mode (1.1.0) -----------------------------------------------------------------------
 //
-// Quickplay > Theater Mode: the band, the stage and the song's own film play as in Quickplay, but
+// THEATER MODE, in the main menu: the band, the stage and the song's own film play as in Quickplay, but
 // nobody plays: every part plays itself (the game's autoplay, which its tutorials use) and the
 // note track, the score and the crowd meter are hidden. The way in is the one Quickplay takes (the
 // band screen, the song list, the parts), as its own game mode (tbrb_theater, a child of local
@@ -898,26 +898,71 @@ bool SongScreens(hx::Node& root, std::string* error) {
 // The way out during a song is the pause menu's, as in any song. The port is told when it starts
 // and stops ({printf tbrb theater 1|0}) for its Discord status.
 
-bool TheaterMainMenu(hx::Node& root, std::string* error) {
+// In the main menu itself, after QUICKPLAY, like the game's other modes. The menu has buttons for
+// seven entries (as many as the Settings list); with the online entries kept (offline_menus off)
+// the main menu already has seven, and then it goes in QUICKPLAY's list instead.
+constexpr size_t kMainMenuButtons = 7;
+
+bool TheaterMainMenu(hx::Node& root, bool top, std::string* error) {
   if (root.items.empty() || !root.items[0].Heads("proj9_menu")) {
     *error = "main_menu: no proj9_menu";
     return false;
   }
-  for (hx::Node& n : root.items[0].items) {
-    if (!n.Heads("quickplay")) continue;
-    for (size_t k = 1; k < n.items.size(); ++k) {
-      const hx::Node& c = n.items[k];
+  hx::Node& menu = root.items[0];
+  for (size_t k = 1; k < menu.items.size(); ++k) {
+    if (!menu.items[k].Heads("quickplay")) continue;
+    if (top) {
+      if (menu.items.size() - 1 >= kMainMenuButtons) {
+        *error = "main_menu: no free button for THEATER MODE";
+        return false;
+      }
+      menu.items.insert(menu.items.begin() + k + 1, hx::Node::Sym("tbrb_theater"));
+      return true;
+    }
+    hx::Node& qp = menu.items[k];
+    for (size_t j = 1; j < qp.items.size(); ++j) {
+      const hx::Node& c = qp.items[j];
       if (c.IsSym("band_quickplay") || c.Heads("band_quickplay")) {
-        n.items.insert(n.items.begin() + k + 1, hx::Node::Sym("tbrb_theater"));
+        qp.items.insert(qp.items.begin() + j + 1, hx::Node::Sym("tbrb_theater"));
         return true;
       }
     }
   }
-  *error = "main_menu: no quickplay > band_quickplay";
+  *error = "main_menu: no quickplay";
   return false;
 }
 
-bool TheaterMainScript(hx::Node& root, std::string* error) {
+// Back from a theater song, the main menu opens on THEATER MODE (the game's own list does this for
+// each mode in setup_menu_for_current_mode; without this branch the theater, a child of Quickplay,
+// would open Quickplay's list). Only when the entry is in the main menu itself.
+bool TheaterReturnFocus(hx::Node& panel, bool top, std::string* error) {
+  if (!top) return true;
+  hx::Node* setup = FindHandler(panel, "setup_menu_for_current_mode");
+  hx::Node* conds = nullptr;
+  if (setup) {
+    for (hx::Node& c : setup->items) {
+      if (c.type == hx::kCommand && c.Heads("do")) {
+        for (hx::Node& d : c.items) {
+          if (d.type == hx::kCommand && d.Heads("cond")) conds = &d;
+        }
+      }
+    }
+  }
+  if (!conds) {
+    *error = "main.dta: setup_menu_for_current_mode has no cond";
+    return false;
+  }
+  hx::Node branch;
+  if (!Parse("(({gamemode in_mode tbrb_theater} {main_screen set last_focus tbrb_theater} "
+             "{main_panel set last_main_screen main_screen} {main_panel set dyn_file \"main.milo\"}))",
+             &branch, error)) {
+    return false;
+  }
+  conds->items.insert(conds->items.begin() + 1, branch.items[0].items[0]);
+  return true;
+}
+
+bool TheaterMainScript(hx::Node& root, bool top, std::string* error) {
   hx::Node* panel = FindNew(root, "main_panel");
   hx::Node* on_select = panel ? FindHandler(*panel, "on_select") : nullptr;
   hx::Node* select_switch = on_select ? FindSwitch(*on_select) : nullptr;
@@ -934,7 +979,7 @@ bool TheaterMainScript(hx::Node& root, std::string* error) {
     if (!mode || mode->items.size() != 3 || !mode->items[2].IsSym("qp_coop_local")) break;
     mode->items[2] = hx::Node::Sym("tbrb_theater");
     select_switch->items.push_back(std::move(copy));
-    return true;
+    return TheaterReturnFocus(*panel, top, error);
   }
   *error = "main.dta: no qp_local case to copy";
   return false;
@@ -1587,7 +1632,7 @@ bool TestUiLog(hx::Node& root, std::string* error) {
       const std::string text = std::string("({printf tbrb test_log ") +
                                (std::string(msg) == "SELECT_MSG" ? "select" : "focus") +
                                " {symbol {{ui current_screen} name}} {symbol {$component name}}} "
-                               "{unless $tbrb_test_ticking {set $tbrb_test_ticking TRUE} {tbrb_test_tick}})";
+                               "{unless $tbrb_test_ticking {set $tbrb_test_ticking TRUE} {tbrb_test_loc}} {tbrb_test_tick})";
       if (!hx::ParseDta(text, &snippet, error) || snippet.items.empty()) return false;
       n.items.insert(n.items.begin() + 1, snippet.items[0].items.begin(), snippet.items[0].items.end());
       ++done;
@@ -1610,7 +1655,9 @@ bool TestUiLog(hx::Node& root, std::string* error) {
     if (!n.Heads("init")) continue;
     hx::Node tick;
     // Defined at start, started by the first menu choice (started at once it kept the intro movie
-    // from ending).
+    // from ending), and again by every later choice or cursor move: a task ends with the panel it
+    // was started from (the first one ended when a song loaded). The port logs a screen once, so
+    // several running at the same time log nothing twice.
     if (!hx::ParseDta("({func tbrb_test_tick {if {ui current_screen} {printf tbrb test_screen "
                       "{symbol {{ui current_screen} name}}}} {script_task kTaskUISeconds (delay 1) "
                       "(script {tbrb_test_tick})}})",
@@ -1618,6 +1665,16 @@ bool TestUiLog(hx::Node& root, std::string* error) {
       return false;
     }
     for (hx::Node& c : tick.items[0].items) n.items.push_back(c);
+    // Every port text as the game shows it in the chosen language ("ui test: loc tbrb_theater
+    // \"THEATER MODE\""), logged once at the first menu choice.
+    std::string loc = "({func tbrb_test_loc";
+    for (const Text& t : kTexts) {
+      loc += std::string(" {printf tbrb test_log loc ") + t.token + " {localize " + t.token + "}}";
+    }
+    loc += "})";
+    hx::Node loc_func;
+    if (!hx::ParseDta(loc, &loc_func, error)) return false;
+    for (hx::Node& c : loc_func.items[0].items) n.items.push_back(c);
     return true;
   }
   *error = "ui: no init";
@@ -2022,7 +2079,7 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
           for (hx::Node& h : n.items) {
             if (!h.Heads("SELECT_MSG") || h.items.size() < 2 || !h.items[1].Heads("do")) continue;
             hx::Node snippet;
-            if (!hx::ParseDta("({printf tbrb test_log main $name})", &snippet, e)) return false;
+            if (!hx::ParseDta("({printf tbrb test_log main $name {localize $name}})", &snippet, e)) return false;
             h.items[1].items.insert(h.items[1].items.begin() + 2, snippet.items[0].items[0]);
             return true;
           }
@@ -2070,8 +2127,14 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
       }
       targets.push_back({path, std::move(patch)});
     };
-    add("config/gen/main_menu.dtb", TheaterMainMenu);
-    add("ui/main/gen/main.dtb", TheaterMainScript);
+    // The main menu has six entries (QUICKPLAY, STORY, TRAINING, OPTIONS, EXTRAS, MUSIC STORE),
+    // SETTINGS adds one and the offline menus take MUSIC STORE away.
+    const bool top = 6 + (options.settings_menu ? 1 : 0) - (options.offline_menus ? 1 : 0) <
+                     int(kMainMenuButtons);
+    add("config/gen/main_menu.dtb",
+        [top](hx::Node& root, std::string* e) { return TheaterMainMenu(root, top, e); });
+    add("ui/main/gen/main.dtb",
+        [top](hx::Node& root, std::string* e) { return TheaterMainScript(root, top, e); });
     add("config/gen/modes.dtb", TheaterModes);
     add("ui/gen/game.dtb", TheaterSongScreens);
   }

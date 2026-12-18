@@ -58,17 +58,24 @@ reach the game, not whole songs.
     harmony parts are offered), starts it in the song, and its analysis buffer holds the tone at
     its full level. **Not tested on a console:** the Switch's audio input itself (audin), with a
     real headset, and how well the game follows your singing.
-- **Theater Mode** (QUICKPLAY > THEATER MODE). The band, the stage, its effects and the song play
+- **Theater Mode** (THEATER MODE in the main menu, right under QUICKPLAY, with the other modes).
+  The band, the stage, its effects and the song play
   as in Quickplay, with nobody playing: every part plays itself (the game's autoplay, which its
   tutorials use), and the note track, score and crowd meter are hidden. Choose players and parts as
   in Quickplay (any part: vocals need no microphone here). Leave with + and the pause menu, as any
   song; at its end it goes back to the song list, with no results screen, and the song is not
   recorded as played (no scores, stars or unlocks). It is a game mode of its own, a copy of local
-  Quickplay that cannot fail and sends nothing to leaderboards.
-  - Checked on the PC build: the mode, the menu entry, every player on autoplay (its share of notes
-    hit rises with no input), the track hidden and still hidden 20 seconds in, the end of the song
-    back to the song list, and the save file unchanged. **Not seen on a screen yet:** how it looks
-    with the HUD hidden.
+  Quickplay that cannot fail and sends nothing to leaderboards. Back in the main menu, THEATER
+  MODE is the choice selected. The main menu has room for seven choices: with the online menus
+  turned back on (`tbrb_offline_menus = false`, which brings back the Music Store) there is none
+  left, and Theater Mode is in QUICKPLAY's pop-up instead.
+  - Checked on the PC build: THEATER MODE chosen from the main menu itself, every player on
+    autoplay (its share of notes hit rises with no input), the track hidden and still hidden 20
+    seconds in, the end of the song back to the song list, back through the band screen to the
+    main menu with THEATER MODE selected (A there starts it again), Quickplay still starting its
+    songs, and the save file unchanged. **Not seen on a screen yet:** how it looks with the HUD
+    hidden. Leaving through the pause menu was not checked: the PC build runs songs at about one
+    frame a second, too slow for the pause menu's buttons.
 - **Discord status.** With [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity)
   a homebrew shows as "Homebrew". The port now writes what it is in `sdmc:/config/switchrpc_presence`
   (its name, "In the menus", "Playing a song" or "Watching a song in Theater Mode", the port's
@@ -86,6 +93,17 @@ reach the game, not whole songs.
   Advanced (every other port setting) and All settings (the full list as before). L and R change
   tabs, B or + closes it. Player options stay in the game's SETTINGS menu.
   - Checked on the PC build: it opens, goes through every tab and closes. **Not seen on a console.**
+- **The port's menus in every language of the game.** Theater Mode and the SETTINGS menu (as
+  before) and now the debug menu too follow the game's language (English, French, German, Spanish,
+  Italian): the debug menu's tabs, every setting's name and explanation, the choices in its lists,
+  the microphone and Discord lines, and the shader precompilation window. Only All settings, the
+  SDK's own full list, stays in English, and the values typed into a text setting (such as
+  `tbrb_instruments`) stay the English words. Like the game's own text, a new language applies
+  when the game starts again.
+  - Checked on the PC build in each of the five languages: every one of the port's 113 menu texts
+    as the game itself shows it (its `localize`) is the translation for that language, and the
+    debug menu opens with its tabs and settings in that language. **Not seen on a console**, where
+    the same files and code run.
 - **Fixes from a player's logs.**
   - **Buttons not read in a song.** The port knew that a song was on from the stage's update rate,
     which is 0 for the first seconds of a song and in some songs. Then B went back as in menus and
@@ -682,18 +700,26 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
     armonía), lo inicia en la canción, y su búfer de análisis tiene el tono a su nivel completo.
     **Sin probar en consola:** la propia entrada de audio de la Switch (audin) con unos auriculares
     reales, y lo bien que el juego sigue tu canto.
-- **Modo Cine** (Theater Mode; JUEGO RÁPIDO > MODO CINE). La banda, el escenario, sus efectos y la canción se ven
+- **Modo Cine** (Theater Mode; MODO CINE en el menú principal, justo debajo de JUEGO RÁPIDO, con los
+  demás modos). La banda, el escenario, sus efectos y la canción se ven
   como en Juego Rápido, sin que nadie toque: cada parte se toca sola (el autoplay del juego, que usan
   sus tutoriales), y la pista de notas, la puntuación y el medidor del público están ocultos. Elige
   jugadores y partes como en Juego Rápido (cualquier parte: la voz no necesita micrófono aquí). Se
   sale con + y el menú de pausa, como en cualquier canción; al terminar vuelve a la lista de
   canciones, sin pantalla de resultados, y la canción no queda registrada como tocada (sin
   puntuaciones, estrellas ni desbloqueos). Es un modo de juego propio, una copia del Juego Rápido
-  local que no se puede perder y no envía nada a las clasificaciones.
-  - Comprobado en PC: el modo, la entrada del menú, todos los jugadores en autoplay (su parte de
-    notas acertadas sube sin tocar nada), la pista oculta y todavía oculta a los 20 segundos, el
-    final de la canción de vuelta a la lista, y el archivo de guardado sin cambios. **Todavía no visto
-    en una pantalla:** cómo se ve con la interfaz oculta.
+  local que no se puede perder y no envía nada a las clasificaciones. Al volver al menú principal,
+  MODO CINE es la opción seleccionada. El menú principal tiene sitio para siete opciones: con los
+  menús online de nuevo activados (`tbrb_offline_menus = false`, que devuelve la Music Store) no
+  queda ninguno, y el Modo Cine está entonces en la ventana de JUEGO RÁPIDO.
+  - Comprobado en PC: MODO CINE elegido desde el propio menú principal, todos los jugadores en
+    autoplay (su parte de notas acertadas sube sin tocar nada), la pista oculta y todavía oculta a
+    los 20 segundos, el final de la canción de vuelta a la lista, la vuelta por la pantalla de la
+    banda al menú principal con MODO CINE seleccionado (A ahí lo vuelve a empezar), el Juego Rápido
+    empezando sus canciones como antes, y el archivo de guardado sin cambios. **Todavía no visto en
+    una pantalla:** cómo se ve con la interfaz oculta. No se comprobó salir por el menú de pausa: la
+    versión para PC mueve las canciones a un fotograma por segundo, demasiado lento para los botones
+    del menú de pausa.
 - **Estado en Discord.** Con [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity)
   un homebrew aparece como "Homebrew". Ahora el port escribe qué es en
   `sdmc:/config/switchrpc_presence` (su nombre, "In the menus", "Playing a song" o "Watching a song
@@ -701,16 +727,27 @@ de canciones comprueban que las cosas empiezan y llegan al juego, no canciones e
   y lo borra al cerrarse. **Ese módulo necesita un cambio para leerlo**, que está en
   `tools/discord/switch-discord-activity-homebrew-presence.patch`; funciona con hbmenu y con un
   forwarder. AJUSTES > SISTEMA > Estado en Discord (`tbrb_discord`), icono `tbrb_discord_icon`.
-  - Comprobado: el archivo en PC, en los menús y en el Modo Teatro; el módulo con el cambio compila.
+  - Comprobado: el archivo en PC, en los menús y en el Modo Cine; el módulo con el cambio compila.
     **Sin probar en consola:** que el módulo lo lea y Discord lo muestre.
 - **Menú de depuración rediseñado** (L + R + cruceta derecha, o Menos + Más + cruceta derecha):
-  pestañas de Performance (fps, la parte del escenario a velocidad completa, las velocidades de CPU,
+  pestañas de Rendimiento (fps, la parte del escenario a velocidad completa, las velocidades de CPU,
   GPU y memoria que informa el sistema, la memoria en uso; Status Monitor para ver los fps sin el
-  menú abierto), Graphics, Audio (con el estado y el nivel del micrófono), Controls, Game (DLC
-  encontrado, Discord), Diagnostics, Advanced (todos los demás ajustes del port) y All settings (la
-  lista completa de antes). L y R cambian de pestaña, B o + lo cierran. Las opciones del jugador
+  menú abierto), Gráficos, Audio (con el estado y el nivel del micrófono), Controles, Juego (DLC
+  encontrado, Discord), Diagnóstico, Avanzado (todos los demás ajustes del port) y Todos los ajustes
+  (la lista completa de antes). L y R cambian de pestaña, B o + lo cierran. Las opciones del jugador
   siguen en el menú AJUSTES del juego.
   - Comprobado en PC: se abre, recorre todas las pestañas y se cierra. **Sin ver en consola.**
+- **Los menús del port en todos los idiomas del juego.** El Modo Cine y el menú AJUSTES (como antes)
+  y ahora también el menú de depuración siguen el idioma del juego (inglés, francés, alemán, español,
+  italiano): las pestañas del menú de depuración, el nombre y la explicación de cada ajuste, las
+  opciones de sus listas, las líneas del micrófono y de Discord, y la ventana de precompilación de
+  shaders. Solo Todos los ajustes, la lista completa del propio SDK, sigue en inglés, y los valores
+  que se escriben en un ajuste de texto (como `tbrb_instruments`) siguen siendo las palabras en
+  inglés. Como el texto del propio juego, un idioma nuevo se aplica al volver a iniciar el juego.
+  - Comprobado en PC en cada uno de los cinco idiomas: cada uno de los 113 textos de menú del port,
+    tal como el propio juego los muestra (su `localize`), es la traducción de ese idioma, y el menú
+    de depuración se abre con sus pestañas y ajustes en ese idioma. **Sin ver en consola**, donde
+    corren los mismos archivos y el mismo código.
 - **Arreglos a partir de los logs de un jugador.**
   - **Botones no leídos en una canción.** El port sabía que había una canción por la velocidad de
     actualización del escenario, que es 0 los primeros segundos de una canción y en algunas

@@ -32,6 +32,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
@@ -46,6 +47,8 @@
 #include <rex/logging.h>
 #include <rex/ppc/context.h>
 #include <rex/ppc/func.h>
+
+#include "tbrb_ui_text.h"
 
 #ifdef __SWITCH__
 #include <malloc.h>
@@ -115,7 +118,10 @@ class Ring {
 Ring g_ring;
 std::mutex g_state_mutex;
 std::string g_device;  // the input in use, for the log and the debug menu
-std::string g_status = "not started";
+// What the debug menu shows: one of these, with its detail.
+enum class Status { kNotStarted, kNoService, kNoInput, kCapturing, kNoBuildInput };
+Status g_status = Status::kNotStarted;
+std::string g_status_detail;
 std::vector<std::string> g_inputs;  // what the system lists
 std::atomic<bool> g_capture_started{false};
 std::atomic<bool> g_capture_running{false};
@@ -131,10 +137,11 @@ int64_t NowMs() {
       .count();
 }
 
-void SetStatus(std::string status) {
-  REXLOG_INFO("mic: {}", status);
+void SetStatus(Status status, std::string detail, const std::string& log) {
+  REXLOG_INFO("mic: {}", log);
   std::lock_guard<std::mutex> lock(g_state_mutex);
-  g_status = std::move(status);
+  g_status = status;
+  g_status_detail = std::move(detail);
 }
 
 // Called by the capture backends with interleaved 16-bit samples.
@@ -309,7 +316,8 @@ bool StartInput(const std::string& want, Capture& cap) {
 void CaptureSwitch() {
   Result rc = smGetService(&g_audin_srv, "audin:u");
   if (R_FAILED(rc)) {
-    SetStatus(fmt::format("no audio input service (audin:u: {:#x})", rc));
+    SetStatus(Status::kNoService, fmt::format("{:#x}", rc),
+              fmt::format("no audio input service (audin:u: {:#x})", rc));
     return;
   }
   std::vector<std::string> names;
@@ -338,7 +346,7 @@ void CaptureSwitch() {
     if ((open = StartInput(n, cap))) break;
   }
   if (!open) {
-    SetStatus("no usable audio input");
+    SetStatus(Status::kNoInput, "", "no usable audio input");
     serviceClose(&g_audin_srv);
     return;
   }
@@ -346,7 +354,7 @@ void CaptureSwitch() {
     std::lock_guard<std::mutex> lock(g_state_mutex);
     g_device = cap.name;
   }
-  SetStatus(fmt::format("capturing from '{}'", cap.name));
+  SetStatus(Status::kCapturing, cap.name, fmt::format("capturing from '{}'", cap.name));
   g_capture_running = true;
   while (g_capture_running) {
     if (R_FAILED(eventWait(&g_buffer_event, 100'000'000ULL))) continue;
@@ -375,14 +383,14 @@ void CaptureSwitch() {
 void CaptureTest(const std::string& spec) {
   double hz = 220.0, on_s = 0, off_s = 0;
   if (std::sscanf(spec.c_str(), "sine:%lf:%lf,%lf", &hz, &on_s, &off_s) < 1) {
-    SetStatus("TBRB_TEST_MIC: expected sine:<hz>");
+    SetStatus(Status::kNoBuildInput, "", "TBRB_TEST_MIC: expected sine:<hz>");
     return;
   }
   {
     std::lock_guard<std::mutex> lock(g_state_mutex);
     g_device = "test tone " + spec;
   }
-  SetStatus("capturing from test tone " + spec);
+  SetStatus(Status::kCapturing, "test tone " + spec, "capturing from test tone " + spec);
   g_capture_running = true;
   double phase = 0;
   const auto start = std::chrono::steady_clock::now();
@@ -415,10 +423,10 @@ void StartCapture() {
     if (spec && *spec) {
       CaptureTest(spec);
     } else {
-      SetStatus("no audio input on this build (TBRB_TEST_MIC not set)");
+      SetStatus(Status::kNoBuildInput, "", "no audio input on this build (TBRB_TEST_MIC not set)");
     }
 #else
-    SetStatus("no audio input on this build");
+    SetStatus(Status::kNoBuildInput, "", "no audio input on this build");
 #endif
   });
 }
@@ -588,17 +596,71 @@ void TbrbMicStop() {
   if (g_capture_thread.joinable()) g_capture_thread.join();
 }
 
-// For the debug menu.
+// For the debug menu, in the game's language.
 std::vector<std::string> TbrbMicLines() {
+  static const TbrbText kSetting = {"Setting: %s", "Réglage : %s", "Einstellung: %s", "Ajuste: %s",
+                                    "Impostazione: %s"};
+  static const TbrbText kAuto = {"Headset/USB", "Casque/USB", "Headset/USB", "Auriculares/USB",
+                                 "Cuffie/USB"};
+  static const TbrbText kOff = {"Off", "Non", "Aus", "No", "No"};
+  static const TbrbText kStatus = {"Status: %s", "État : %s", "Status: %s", "Estado: %s",
+                                   "Stato: %s"};
+  static const TbrbText kNotStarted = {"not started (the game starts it)", "pas démarré (le jeu le démarre)",
+                                       "nicht gestartet (das Spiel startet es)",
+                                       "sin iniciar (lo inicia el juego)",
+                                       "non avviato (lo avvia il gioco)"};
+  static const TbrbText kNoService = {"no audio input service (%s)", "aucun service d'entrée audio (%s)",
+                                      "kein Audioeingangsdienst (%s)",
+                                      "sin servicio de entrada de audio (%s)",
+                                      "nessun servizio di ingresso audio (%s)"};
+  static const TbrbText kNoInput = {"no usable audio input", "aucune entrée audio utilisable",
+                                    "kein nutzbarer Audioeingang", "ninguna entrada de audio usable",
+                                    "nessun ingresso audio utilizzabile"};
+  static const TbrbText kCapturing = {"capturing from \"%s\"", "capture depuis « %s »",
+                                      "Aufnahme von „%s“", "capturando de \"%s\"",
+                                      "acquisizione da \"%s\""};
+  static const TbrbText kNoBuild = {"no audio input on this build", "pas d'entrée audio sur cette version",
+                                    "kein Audioeingang in dieser Version",
+                                    "sin entrada de audio en esta versión",
+                                    "nessun ingresso audio in questa versione"};
+  static const TbrbText kInputs = {"Inputs listed by the system: %s", "Entrées listées par le système : %s",
+                                   "Vom System gelistete Eingänge: %s",
+                                   "Entradas que lista el sistema: %s",
+                                   "Ingressi elencati dal sistema: %s"};
+  static const TbrbText kNone = {"none", "aucune", "keine", "ninguna", "nessuno"};
+  static const TbrbText kConnected = {"Connected to the game: %s", "Connecté au jeu : %s",
+                                      "Mit dem Spiel verbunden: %s", "Conectado al juego: %s",
+                                      "Collegato al gioco: %s"};
+  static const TbrbText kYes = {"yes", "oui", "ja", "sí", "sì"};
+  static const TbrbText kNo = {"no", "non", "nein", "no", "no"};
+  static const TbrbText kLevel = {"Level: %d%%", "Niveau : %d%%", "Pegel: %d%%", "Nivel: %d%%",
+                                  "Livello: %d%%"};
+  static const TbrbText kSamples = {"Samples given to the game: %llu", "Échantillons donnés au jeu : %llu",
+                                    "An das Spiel gegebene Samples: %llu",
+                                    "Muestras entregadas al juego: %llu",
+                                    "Campioni forniti al gioco: %llu"};
+  auto f = [](const TbrbText& t, auto... args) {
+    char buf[512];
+    std::snprintf(buf, sizeof(buf), TbrbTr(t), args...);
+    return std::string(buf);
+  };
   std::vector<std::string> lines;
   std::lock_guard<std::mutex> lock(g_state_mutex);
-  lines.push_back("Setting: " + REXCVAR_GET(tbrb_mic));
-  lines.push_back("Status: " + g_status);
+  lines.push_back(f(kSetting, TbrbTr(REXCVAR_GET(tbrb_mic) == "off" ? kOff : kAuto)));
+  std::string status;
+  switch (g_status) {
+    case Status::kNotStarted: status = TbrbTr(kNotStarted); break;
+    case Status::kNoService: status = f(kNoService, g_status_detail.c_str()); break;
+    case Status::kNoInput: status = TbrbTr(kNoInput); break;
+    case Status::kCapturing: status = f(kCapturing, g_status_detail.c_str()); break;
+    case Status::kNoBuildInput: status = TbrbTr(kNoBuild); break;
+  }
+  lines.push_back(f(kStatus, status.c_str()));
   std::string inputs;
   for (const std::string& n : g_inputs) inputs += (inputs.empty() ? "" : ", ") + n;
-  lines.push_back("Inputs listed by the system: " + (inputs.empty() ? std::string("none") : inputs));
-  lines.push_back(std::string("Connected to the game: ") + (g_connected ? "yes" : "no"));
-  lines.push_back(fmt::format("Level: {}%", g_level.load() * 100 / 32767));
-  lines.push_back(fmt::format("Samples given to the game: {}", g_samples_to_game.load()));
+  lines.push_back(f(kInputs, inputs.empty() ? TbrbTr(kNone) : inputs.c_str()));
+  lines.push_back(f(kConnected, TbrbTr(g_connected ? kYes : kNo)));
+  lines.push_back(f(kLevel, int(g_level.load() * 100 / 32767)));
+  lines.push_back(f(kSamples, (unsigned long long)g_samples_to_game.load()));
   return lines;
 }

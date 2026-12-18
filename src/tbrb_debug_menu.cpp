@@ -40,6 +40,9 @@
 #include <rex/ui/overlay/debug_overlay.h>
 #include <rex/ui/overlay/settings_overlay.h>
 
+#include "tbrb_debug_texts.h"
+#include "tbrb_ui_text.h"
+
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
@@ -77,54 +80,114 @@ uint32_t ClockHz(PcvModuleId module) {
 
 // The tabs and the settings each one shows, in this order. A TBRB setting no tab names goes to
 // Advanced, so none is ever out of reach.
+enum class TabId { kPerformance, kGraphics, kAudio, kControls, kGame, kDiagnostics, kAdvanced };
+
 struct Tab {
-  const char* title;
-  const char* blurb;
+  TabId id;
+  TbrbText title;
+  TbrbText blurb;
   std::vector<const char*> names;
 };
 
 const std::vector<Tab>& Tabs() {
   static const std::vector<Tab> tabs = {
-      {"Performance",
-       "How fast the game runs. The port never changes the console's clocks: raise them with a "
-       "clock tool if you want (see the README).",
+      {TabId::kPerformance,
+       {"Performance", "Performances", "Leistung", "Rendimiento", "Prestazioni"},
+       {"How fast the game runs. The port never changes the console's clocks: raise them with a "
+        "clock tool if you want (see the README).",
+        "La vitesse du jeu. Le port ne change jamais les fréquences de la console : augmentez-les "
+        "avec un outil de fréquences si vous le souhaitez (voir le README).",
+        "Wie schnell das Spiel läuft. Der Port ändert nie die Taktraten der Konsole: Erhöhe sie bei "
+        "Bedarf mit einem Takt-Tool (siehe README).",
+        "La velocidad del juego. El port nunca cambia los relojes de la consola: súbelos con una "
+        "herramienta de relojes si quieres (mira el README).",
+        "La velocità del gioco. Il port non cambia mai le frequenze della console: aumentale con uno "
+        "strumento apposito se vuoi (vedi il README)."},
        {"tbrb_full_rate_venue", "tbrb_full_rate_venue_late_ms", "tbrb_frame_vblanks_handheld",
         "tbrb_frame_vblanks_docked", "tbrb_switch_gpu_boost", "tbrb_native_scene_dynamic",
         "tbrb_native_scene_scale", "tbrb_precompile_shaders", "tbrb_native_async_pipelines",
         "tbrb_native_msaa_as_samples", "tbrb_native_gpu_profile"}},
-      {"Graphics",
-       "The picture: brightness, colour and sharpness, the 3D scene's size and its effects.",
+      {TabId::kGraphics,
+       {"Graphics", "Graphismes", "Grafik", "Gráficos", "Grafica"},
+       {"The picture: brightness, colour and sharpness, the 3D scene's size and its effects.",
+        "L'image : luminosité, couleurs et netteté, la taille de la scène 3D et ses effets.",
+        "Das Bild: Helligkeit, Farbe und Schärfe, die Größe der 3D-Szene und ihre Effekte.",
+        "La imagen: brillo, color y nitidez, el tamaño de la escena 3D y sus efectos.",
+        "L'immagine: luminosità, colore e nitidezza, la dimensione della scena 3D e i suoi effetti."},
        {"tbrb_display_gamma", "tbrb_display_saturation", "tbrb_display_sharpness",
         "tbrb_native_max_anisotropy", "tbrb_native_msaa", "tbrb_native_scene_upscale",
         "tbrb_native_scene_cas", "tbrb_native_scene_cas_sharpness", "tbrb_native_skip_bloom",
         "tbrb_native_skip_shadows", "tbrb_native_depth24", "tbrb_renderer"}},
-      {"Audio", "The sound: volume, how the songs' audio is fed, and the microphone.",
+      {TabId::kAudio,
+       {"Audio", "Audio", "Audio", "Audio", "Audio"},
+       {"The sound: volume, how the songs' audio is fed, and the microphone.",
+        "Le son : volume, alimentation de l'audio des chansons et micro.",
+        "Der Ton: Lautstärke, die Zufuhr des Song-Audios und das Mikrofon.",
+        "El sonido: volumen, cómo se alimenta el audio de las canciones y el micrófono.",
+        "Il suono: volume, come viene fornito l'audio dei brani e il microfono."},
        {"tbrb_volume", "tbrb_mic", "tbrb_audio_poll_60hz", "tbrb_audio_thread_priority",
         "tbrb_music_refill_after_mix", "tbrb_song_stream_catchup"}},
-      {"Controls",
-       "The buttons: layouts for guitar and drums, Auto Strum, HD Rumble, the prompts.",
+      {TabId::kControls,
+       {"Controls", "Commandes", "Steuerung", "Controles", "Comandi"},
+       {"The buttons: layouts for guitar and drums, Auto Strum, HD Rumble, the prompts.",
+        "Les boutons : dispositions pour guitare et batterie, grattage auto, HD Rumble, les icônes "
+        "de boutons.",
+        "Die Tasten: Belegungen für Gitarre und Schlagzeug, Auto-Anschlag, HD Rumble, die "
+        "Tastensymbole.",
+        "Los botones: esquemas de guitarra y batería, Rasgueo automático, HD Rumble, las "
+        "indicaciones.",
+        "I tasti: schemi per chitarra e batteria, pennata automatica, HD Rumble, le icone dei tasti."},
        {"tbrb_instruments", "tbrb_controls", "tbrb_auto_strum", "tbrb_chord_window_ms",
         "tbrb_whammy", "tbrb_menu_back_b", "tbrb_drum_controls", "tbrb_switch_prompts",
         "tbrb_rumble", "tbrb_rumble_strength", "tbrb_map_green", "tbrb_map_red", "tbrb_map_yellow",
         "tbrb_map_blue", "tbrb_map_orange", "tbrb_map_overdrive", "tbrb_map_strum_up",
         "tbrb_map_strum_down", "input_xbox_layout"}},
-      {"Game",
-       "The game itself: language, name, menus, downloadable content, updates and Discord.",
+      {TabId::kGame,
+       {"Game", "Jeu", "Spiel", "Juego", "Gioco"},
+       {"The game itself: language, name, menus, downloadable content, updates and Discord.",
+        "Le jeu lui-même : langue, nom, menus, contenu téléchargeable, mises à jour et Discord.",
+        "Das Spiel selbst: Sprache, Name, Menüs, Zusatzinhalte, Updates und Discord.",
+        "El propio juego: idioma, nombre, menús, contenido descargable, actualizaciones y Discord.",
+        "Il gioco stesso: lingua, nome, menu, contenuti scaricabili, aggiornamenti e Discord."},
        {"tbrb_language", "tbrb_player_name", "tbrb_dlc", "tbrb_dlc_folder", "tbrb_discord",
         "tbrb_discord_icon", "tbrb_update_check", "tbrb_settings_menu", "tbrb_offline_menus"}},
-      {"Diagnostics", "What the port writes to its logs (logs/ next to tbrb.nro), and live counters.",
+      {TabId::kDiagnostics,
+       {"Diagnostics", "Diagnostic", "Diagnose", "Diagnóstico", "Diagnostica"},
+       {"What the port writes to its logs (logs/ next to tbrb.nro), and live counters.",
+        "Ce que le port écrit dans ses journaux (logs/ à côté de tbrb.nro), et des compteurs en "
+        "direct.",
+        "Was der Port in seine Protokolle schreibt (logs/ neben tbrb.nro), und Live-Zähler.",
+        "Lo que el port escribe en sus registros (logs/ junto a tbrb.nro), y contadores en vivo.",
+        "Cosa scrive il port nei suoi log (logs/ accanto a tbrb.nro), e contatori in tempo reale."},
        {"tbrb_diagnostics", "tbrb_slow_frame_log_ms", "tbrb_stack_sampling",
         "tbrb_native_format_log", "tbrb_native_swap_log", "tbrb_native_rt_trace",
         "tbrb_native_texture_trace", "tbrb_native_texture_trace_addr",
         "tbrb_native_texture_trace_every", "tbrb_native_gpu_profile_every",
         "tbrb_native_gpu_profile_slow_ms"}},
-      {"Advanced",
-       "For testing only: settings that change how the port works inside. The defaults are the "
-       "tested ones.",
+      {TabId::kAdvanced,
+       {"Advanced", "Avancé", "Erweitert", "Avanzado", "Avanzate"},
+       {"For testing only: settings that change how the port works inside. The defaults are the "
+        "tested ones.",
+        "Pour les tests uniquement : des réglages qui changent le fonctionnement interne du port. "
+        "Les valeurs par défaut sont celles testées.",
+        "Nur für Tests: Einstellungen, die das Innere des Ports ändern. Die Standardwerte sind die "
+        "getesteten.",
+        "Solo para pruebas: ajustes que cambian cómo funciona el port por dentro. Los valores por "
+        "defecto son los probados.",
+        "Solo per i test: impostazioni che cambiano il funzionamento interno del port. I valori "
+        "predefiniti sono quelli testati."},
        {}},
   };
   return tabs;
 }
+
+// The menu's other texts.
+const TbrbText kAllSettings = {"All settings", "Tous les réglages", "Alle Einstellungen",
+                               "Todos los ajustes", "Tutte le impostazioni"};
+const TbrbText kNextStart = {"(next start)", "(au prochain démarrage)", "(beim nächsten Start)",
+                             "(al próximo inicio)", "(al prossimo avvio)"};
+const TbrbText kOn = {"On", "Oui", "An", "Sí", "Sì"};
+const TbrbText kOff = {"Off", "Non", "Aus", "No", "No"};
 
 std::set<std::string> NamedSettings() {
   std::set<std::string> named;
@@ -176,16 +239,23 @@ void Row(rex::cvar::FlagEntry& entry) {
   ImGui::PushID(entry.name.c_str());
   const bool read_only = entry.lifecycle == rex::cvar::Lifecycle::kInitOnly;
   if (read_only) ImGui::BeginDisabled();
+  // The label and explanation in the game's language (tbrb_debug_texts.h), else the setting's own
+  // description ("Label|Explanation").
+  const TbrbSettingText* text = TbrbFindSettingText(entry.name);
   const size_t bar = entry.description.find('|');
-  const std::string label = bar == std::string::npos ? entry.name : entry.description.substr(0, bar);
+  const std::string label = text ? TbrbTr(text->label)
+                            : bar == std::string::npos ? entry.name
+                                                       : entry.description.substr(0, bar);
   const std::string explanation =
-      bar == std::string::npos ? entry.description : entry.description.substr(bar + 1);
+      text ? TbrbTr(text->help)
+      : bar == std::string::npos ? entry.description
+                                 : entry.description.substr(bar + 1);
   const bool restart = entry.lifecycle == rex::cvar::Lifecycle::kRequiresRestart;
   ImGui::AlignTextToFramePadding();
   ImGui::TextUnformatted(label.c_str());
   if (restart) {
     ImGui::SameLine();
-    ImGui::TextColored(kWarn, "(next start)");
+    ImGui::TextColored(kWarn, "%s", TbrbTr(kNextStart));
   }
   const float control_x = std::max(ImGui::GetContentRegionAvail().x * 0.55f, 260.0f);
   ImGui::SameLine(control_x);
@@ -193,7 +263,8 @@ void Row(rex::cvar::FlagEntry& entry) {
   const std::string current = entry.getter();
   if (entry.type == rex::cvar::FlagType::Boolean) {
     bool v = rex::string::from_string<bool>(current, false);
-    if (ImGui::Checkbox(v ? "On##v" : "Off##v", &v)) {
+    const std::string box = std::string(TbrbTr(v ? kOn : kOff)) + "##v";
+    if (ImGui::Checkbox(box.c_str(), &v)) {
       rex::cvar::SetFlagByName(entry.name, v ? "true" : "false");
     }
   } else if (entry.type == rex::cvar::FlagType::String && !entry.constraints.allowed_values.empty()) {
@@ -202,9 +273,14 @@ void Row(rex::cvar::FlagEntry& entry) {
     for (int i = 0; i < int(opts.size()); ++i) {
       if (opts[i] == current) cur = i;
     }
-    if (ImGui::BeginCombo("##v", opts[cur].c_str())) {
+    // Each choice by its word in the game's language; the value saved stays the same.
+    auto shown = [&opts](int i) {
+      const char* word = TbrbChoiceText(opts[i]);
+      return std::string(word ? word : opts[i].c_str()) + "##" + opts[i];
+    };
+    if (ImGui::BeginCombo("##v", shown(cur).c_str())) {
       for (int i = 0; i < int(opts.size()); ++i) {
-        if (ImGui::Selectable(opts[i].c_str(), i == cur)) rex::cvar::SetFlagByName(entry.name, opts[i]);
+        if (ImGui::Selectable(shown(i).c_str(), i == cur)) rex::cvar::SetFlagByName(entry.name, opts[i]);
         if (i == cur) ImGui::SetItemDefaultFocus();
       }
       ImGui::EndCombo();
@@ -248,7 +324,16 @@ std::unique_ptr<rex::ui::SettingsDialog> g_full_list;  // the SDK's list, from t
 class DebugMenu final : public rex::ui::ImGuiDialog {
  public:
   explicit DebugMenu(rex::ui::ImGuiDrawer* drawer) : rex::ui::ImGuiDialog(drawer) {
-    REXLOG_INFO("debug menu: opened");
+    REXLOG_INFO("debug menu: opened (language {})", TbrbUiLanguage());
+#if defined(TBRB_PC_TEST)
+    // PC test: the menu's texts as shown in this language.
+    for (const Tab& t : Tabs()) {
+      const char* first = t.names.empty() ? "" : t.names[0];
+      const TbrbSettingText* text = TbrbFindSettingText(first);
+      REXLOG_INFO("debug menu test: tab \"{}\" first \"{}\"", TbrbTr(t.title),
+                  text ? TbrbTr(text->label) : first);
+    }
+#endif
   }
   void RequestClose() { Close(); }
 
@@ -282,9 +367,12 @@ class DebugMenu final : public rex::ui::ImGuiDialog {
       if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false)) want = (tab_ + 1) % count;
       if (ImGui::BeginTabBar("##tabs", ImGuiTabBarFlags_FittingPolicyScroll)) {
         for (int t = 0; t < count; ++t) {
-          const char* title = t < count - 1 ? Tabs()[t].title : "All settings";
+          // The tab's own name after "###", so a change of language keeps the tab chosen.
+          const std::string title =
+              std::string(t < count - 1 ? TbrbTr(Tabs()[t].title) : TbrbTr(kAllSettings)) + "###tab" +
+              std::to_string(t);
           const ImGuiTabItemFlags tf = want == t ? ImGuiTabItemFlags_SetSelected : 0;
-          if (ImGui::BeginTabItem(title, nullptr, tf)) {
+          if (ImGui::BeginTabItem(title.c_str(), nullptr, tf)) {
             tab_ = t;
             ImGui::BeginChild("##page", ImVec2(0, -ImGui::GetFrameHeightWithSpacing() * 1.4f), false);
             if (t < count - 1) {
@@ -350,30 +438,50 @@ class DebugMenu final : public rex::ui::ImGuiDialog {
   void Header() {
     ImGui::TextColored(kAccent, "PEPPERLAND NX");
     ImGui::SameLine();
+    static const TbrbText kTitle = {"debug menu", "menu de débogage", "Debug-Menü",
+                                    "menú de depuración", "menu di debug"};
 #ifdef TBRB_VERSION_STRING
-    ImGui::TextDisabled("debug menu  ·  %s", TBRB_VERSION_STRING);
+    ImGui::TextDisabled("%s  ·  %s", TbrbTr(kTitle), TBRB_VERSION_STRING);
 #else
-    ImGui::TextDisabled("debug menu");
+    ImGui::TextDisabled("%s", TbrbTr(kTitle));
 #endif
     // The numbers strip.
     ImGui::Separator();
     ImGui::TextColored(stats_.fps >= 29.0 ? kGood : kWarn, "%.1f FPS", stats_.fps);
     ImGui::SameLine(0, 24);
-    ImGui::Text("%.1f ms a frame", stats_.frame_time_ms);
+    static const TbrbText kFrameMs = {"%.1f ms a frame", "%.1f ms par image", "%.1f ms pro Bild",
+                                      "%.1f ms por fotograma", "%.1f ms per fotogramma"};
+    static const TbrbText kStageMenus = {"stage: menus", "scène : menus", "Bühne: Menüs",
+                                         "escenario: menús", "palco: menu"};
+    static const TbrbText kStageFull = {"stage at full rate %.0f%%", "scène à pleine cadence %.0f%%",
+                                        "Bühne mit voller Rate %.0f%%",
+                                        "escenario a velocidad completa %.0f%%",
+                                        "palco a frequenza piena %.0f%%"};
+    ImGui::Text(TbrbTr(kFrameMs), stats_.frame_time_ms);
     ImGui::SameLine(0, 24);
     if (venue_share_ < 0) {
-      ImGui::TextDisabled("stage: menus");
+      ImGui::TextDisabled("%s", TbrbTr(kStageMenus));
     } else {
-      ImGui::TextColored(venue_share_ > 0.9 ? kGood : kWarn, "stage at full rate %.0f%%", venue_share_ * 100.0);
+      ImGui::TextColored(venue_share_ > 0.9 ? kGood : kWarn, TbrbTr(kStageFull), venue_share_ * 100.0);
     }
 #ifdef __SWITCH__
     ImGui::SameLine(0, 24);
-    ImGui::Text("CPU %.0f  GPU %.1f  memory %.0f MHz", cpu_mhz_, gpu_mhz_, mem_mhz_);
+    static const TbrbText kClocks = {"CPU %.0f  GPU %.1f  memory %.0f MHz",
+                                     "CPU %.0f  GPU %.1f  mémoire %.0f MHz",
+                                     "CPU %.0f  GPU %.1f  Speicher %.0f MHz",
+                                     "CPU %.0f  GPU %.1f  memoria %.0f MHz",
+                                     "CPU %.0f  GPU %.1f  memoria %.0f MHz"};
+    ImGui::Text(TbrbTr(kClocks), cpu_mhz_, gpu_mhz_, mem_mhz_);
     ImGui::SameLine(0, 24);
     ImGui::Text("%.0f MB", committed_mb_);
 #else
     ImGui::SameLine(0, 24);
-    ImGui::TextDisabled("PC test build: no console clocks");
+    static const TbrbText kPc = {"PC test build: no console clocks",
+                                 "version de test PC : pas de fréquences console",
+                                 "PC-Testversion: keine Konsolentakte",
+                                 "versión de prueba de PC: sin relojes de consola",
+                                 "versione di prova PC: nessuna frequenza della console"};
+    ImGui::TextDisabled("%s", TbrbTr(kPc));
 #endif
     ImGui::Separator();
   }
@@ -381,13 +489,13 @@ class DebugMenu final : public rex::ui::ImGuiDialog {
   void Page(int t) {
     const Tab& tab = Tabs()[size_t(t)];
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("%s", tab.blurb);
+    ImGui::TextDisabled("%s", TbrbTr(tab.blurb));
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
-    if (std::string_view(tab.title) == "Performance") StatusMonitorSection();
-    if (std::string_view(tab.title) == "Diagnostics") Counters();
-    if (std::string_view(tab.title) == "Game") GameSection();
-    if (std::string_view(tab.title) == "Audio") MicSection();
+    if (tab.id == TabId::kPerformance) StatusMonitorSection();
+    if (tab.id == TabId::kDiagnostics) Counters();
+    if (tab.id == TabId::kGame) GameSection();
+    if (tab.id == TabId::kAudio) MicSection();
     std::vector<rex::cvar::FlagEntry*> rows;
     if (!tab.names.empty()) {
       for (const char* n : tab.names) {
@@ -400,83 +508,163 @@ class DebugMenu final : public rex::ui::ImGuiDialog {
       }
       std::sort(rows.begin(), rows.end(), [](auto* a, auto* b) { return a->name < b->name; });
     }
-    ImGui::SeparatorText("Settings");
+    static const TbrbText kSettings = {"Settings", "Réglages", "Einstellungen", "Ajustes",
+                                       "Impostazioni"};
+    ImGui::SeparatorText(TbrbTr(kSettings));
     for (auto* e : rows) Row(*e);
   }
 
   void StatusMonitorSection() {
-    ImGui::SeparatorText("FPS in Status Monitor");
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled(
+    static const TbrbText kHead = {"FPS in Status Monitor", "FPS dans Status Monitor",
+                                   "FPS in Status Monitor", "FPS en Status Monitor",
+                                   "FPS in Status Monitor"};
+    static const TbrbText kText = {
         "Status Monitor Overlay (and its forks) shows the game's frame rate when SaltyNX is "
         "installed and \"FPS for console overlays\" below is on (it applies at the next start). "
         "The port then publishes its frame rate where the overlay reads it; it is off by default "
-        "because it raises a limit every application shares until the console restarts.");
+        "because it raises a limit every application shares until the console restarts.",
+        "Status Monitor Overlay (et ses dérivés) affiche la cadence du jeu quand SaltyNX est "
+        "installé et que « FPS for console overlays » ci-dessous est activé (au prochain "
+        "démarrage). Le port publie alors sa cadence là où l'overlay la lit ; c'est désactivé par "
+        "défaut car cela relève une limite partagée par toutes les applications jusqu'au "
+        "redémarrage de la console.",
+        "Status Monitor Overlay (und seine Ableger) zeigt die Bildrate des Spiels, wenn SaltyNX "
+        "installiert und „FPS for console overlays“ unten aktiv ist (ab dem nächsten Start). Der "
+        "Port veröffentlicht seine Bildrate dann dort, wo das Overlay sie liest; standardmäßig aus, "
+        "weil es ein Limit anhebt, das alle Anwendungen bis zum Neustart der Konsole teilen.",
+        "Status Monitor Overlay (y sus variantes) muestra los fps del juego cuando SaltyNX está "
+        "instalado y \"FPS for console overlays\" (abajo) está activado (al próximo inicio). "
+        "Entonces el port publica sus fps donde el overlay los lee; viene desactivado porque sube "
+        "un límite que comparten todas las aplicaciones hasta reiniciar la consola.",
+        "Status Monitor Overlay (e le sue varianti) mostra il frame rate del gioco quando SaltyNX "
+        "è installato e \"FPS for console overlays\" qui sotto è attivo (dal prossimo avvio). Il "
+        "port pubblica allora il suo frame rate dove l'overlay lo legge; è disattivato di "
+        "default perché alza un limite condiviso da tutte le applicazioni fino al riavvio della "
+        "console."};
+    ImGui::SeparatorText(TbrbTr(kHead));
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextDisabled("%s", TbrbTr(kText));
     ImGui::PopTextWrapPos();
     if (auto* e = Find("tbrb_saltynx")) Row(*e);
   }
 
   void MicSection() {
-    ImGui::SeparatorText("Microphone");
+    static const TbrbText kMic = {"Microphone", "Micro", "Mikrofon", "Micrófono", "Microfono"};
+    ImGui::SeparatorText(TbrbTr(kMic));
     for (const std::string& line : TbrbMicLines()) ImGui::TextDisabled("%s", line.c_str());
   }
 
   void GameSection() {
-    ImGui::SeparatorText("Downloadable content");
+    static const TbrbText kDlc = {"Downloadable content", "Contenu téléchargeable", "Zusatzinhalte",
+                                  "Contenido descargable", "Contenuti scaricabili"};
+    static const TbrbText kFolder = {"Folder: %s", "Dossier : %s", "Ordner: %s", "Carpeta: %s",
+                                     "Cartella: %s"};
+    static const TbrbText kNotRead = {"(not read: DLC off)", "(non lu : DLC désactivé)",
+                                      "(nicht gelesen: DLC aus)", "(sin leer: DLC desactivado)",
+                                      "(non letto: DLC disattivati)"};
+    static const TbrbText kNone = {"No packages loaded.", "Aucun paquet chargé.",
+                                   "Keine Pakete geladen.", "No hay paquetes cargados.",
+                                   "Nessun pacchetto caricato."};
+    static const TbrbText kSkipped = {"skipped: %s", "ignoré : %s", "übersprungen: %s",
+                                      "omitido: %s", "saltato: %s"};
+    ImGui::SeparatorText(TbrbTr(kDlc));
     std::vector<std::string> skipped;
     std::string folder;
     const auto found = TbrbDlcLines(&skipped, &folder);
-    ImGui::TextDisabled("Folder: %s", folder.empty() ? "(not read: DLC off)" : folder.c_str());
-    if (found.empty()) ImGui::TextDisabled("No packages loaded.");
+    ImGui::TextDisabled(TbrbTr(kFolder), folder.empty() ? TbrbTr(kNotRead) : folder.c_str());
+    if (found.empty()) ImGui::TextDisabled("%s", TbrbTr(kNone));
     for (const std::string& line : found) {
       const size_t a = line.find('|'), b = line.rfind('|');
       ImGui::BulletText("%s  (%s MB)", line.substr(0, a).c_str(), line.substr(b + 1).c_str());
     }
-    for (const std::string& s : skipped) ImGui::TextColored(kWarn, "skipped: %s", s.c_str());
+    for (const std::string& s : skipped) ImGui::TextColored(kWarn, TbrbTr(kSkipped), s.c_str());
     ImGui::SeparatorText("Discord");
     ImGui::TextDisabled("%s", TbrbDiscordState().c_str());
   }
 
   void Counters() {
-    ImGui::SeparatorText("Live counters");
+    static const TbrbText kHead = {"Live counters", "Compteurs en direct", "Live-Zähler",
+                                   "Contadores en vivo", "Contatori in tempo reale"};
+    static const TbrbText kPads = {"Pad reads %llu, auto strums %llu, drum hits %llu",
+                                   "Lectures de manette %llu, grattages auto %llu, coups de batterie %llu",
+                                   "Controller-Abfragen %llu, Auto-Anschläge %llu, Schlagzeugschläge %llu",
+                                   "Lecturas del mando %llu, rasgueos automáticos %llu, golpes de batería %llu",
+                                   "Letture del controller %llu, pennate automatiche %llu, colpi di batteria %llu"};
+    static const TbrbText kBack = {"B as back: %llu in menus, %llu in the pause menu",
+                                   "B pour retour : %llu dans les menus, %llu dans le menu pause",
+                                   "B als Zurück: %llu in Menüs, %llu im Pausenmenü",
+                                   "B como atrás: %llu en menús, %llu en el menú de pausa",
+                                   "B come indietro: %llu nei menu, %llu nel menu di pausa"};
+    static const TbrbText kFrames = {"Game frames so far: %llu", "Images du jeu jusqu'ici : %llu",
+                                     "Bisherige Spielbilder: %llu",
+                                     "Fotogramas del juego hasta ahora: %llu",
+                                     "Fotogrammi del gioco finora: %llu"};
+    ImGui::SeparatorText(TbrbTr(kHead));
     uint64_t polls = 0, strums = 0, back_menu = 0, back_pause = 0;
     TbrbInputCounts(&polls, &strums);
     TbrbBackCounts(&back_menu, &back_pause);
-    ImGui::Text("Pad reads %llu, auto strums %llu, drum hits %llu", (unsigned long long)polls,
+    ImGui::Text(TbrbTr(kPads), (unsigned long long)polls,
                 (unsigned long long)strums, (unsigned long long)TbrbDrumHits());
-    ImGui::Text("B as back: %llu in menus, %llu in the pause menu", (unsigned long long)back_menu,
+    ImGui::Text(TbrbTr(kBack), (unsigned long long)back_menu,
                 (unsigned long long)back_pause);
-    ImGui::Text("Game frames so far: %llu", (unsigned long long)stats_.frame_count);
+    ImGui::Text(TbrbTr(kFrames), (unsigned long long)stats_.frame_count);
   }
 
   void FullListPage() {
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled(
+    static const TbrbText kText = {
         "The SDK's own list of every setting, the port's and the SDK's, by folder (what this key "
-        "opened up to 1.0.0). It opens in its own window; close it here.");
+        "opened up to 1.0.0). It opens in its own window, in English; close it here.",
+        "La liste du SDK de tous les réglages, ceux du port et ceux du SDK, par dossier (ce que "
+        "cette touche ouvrait jusqu'à la 1.0.0). Elle s'ouvre dans sa propre fenêtre, en anglais ; "
+        "fermez-la ici.",
+        "Die Liste des SDK mit allen Einstellungen, denen des Ports und des SDK, nach Ordnern (was "
+        "diese Taste bis 1.0.0 öffnete). Sie öffnet sich in einem eigenen Fenster, auf Englisch; "
+        "schließe sie hier.",
+        "La lista del SDK con todos los ajustes, los del port y los del SDK, por carpetas (lo que "
+        "abría este atajo hasta la 1.0.0). Se abre en su propia ventana, en inglés; ciérrala aquí.",
+        "L'elenco dell'SDK di tutte le impostazioni, del port e dell'SDK, per cartella (ciò che "
+        "apriva questo tasto fino alla 1.0.0). Si apre in una finestra a parte, in inglese; "
+        "chiudila qui."};
+    static const TbrbText kOpen = {"Open the full list of settings", "Ouvrir la liste complète",
+                                   "Vollständige Liste öffnen", "Abrir la lista completa",
+                                   "Apri l'elenco completo"};
+    static const TbrbText kClose = {"Close the full list of settings", "Fermer la liste complète",
+                                    "Vollständige Liste schließen", "Cerrar la lista completa",
+                                    "Chiudi l'elenco completo"};
+    ImGui::TextDisabled("%s", TbrbTr(kText));
     ImGui::PopTextWrapPos();
     ImGui::Spacing();
     if (!g_full_list) {
-      if (ImGui::Button("Open the full list of settings")) {
+      if (ImGui::Button(TbrbTr(kOpen))) {
         g_full_list = std::make_unique<rex::ui::SettingsDialog>(g_drawer, g_config_path);
       }
-    } else if (ImGui::Button("Close the full list of settings")) {
+    } else if (ImGui::Button(TbrbTr(kClose))) {
       g_full_list.reset();
     }
   }
 
   void Footer() {
     ImGui::Separator();
-    if (ImGui::Button("Save to tbrb.toml")) {
+    static const TbrbText kSave = {"Save to tbrb.toml", "Enregistrer dans tbrb.toml",
+                                   "In tbrb.toml speichern", "Guardar en tbrb.toml",
+                                   "Salva in tbrb.toml"};
+    static const TbrbText kSaved = {"Saved.", "Enregistré.", "Gespeichert.", "Guardado.", "Salvato."};
+    static const TbrbText kKeys = {"L / R: tab    A: choose    B: back, close    +: close",
+                                   "L / R : onglet    A : choisir    B : retour, fermer    + : fermer",
+                                   "L / R: Reiter    A: wählen    B: zurück, schließen    +: schließen",
+                                   "L / R: pestaña    A: elegir    B: atrás, cerrar    +: cerrar",
+                                   "L / R: scheda    A: scegli    B: indietro, chiudi    +: chiudi"};
+    if (ImGui::Button(TbrbTr(kSave))) {
       rex::cvar::SaveConfig(g_config_path);
       saved_ = std::chrono::steady_clock::now();
       REXLOG_INFO("debug menu: settings saved to {}", g_config_path.string());
     }
     ImGui::SameLine();
     if (std::chrono::steady_clock::now() - saved_ < std::chrono::seconds(3)) {
-      ImGui::TextColored(kGood, "Saved.");
+      ImGui::TextColored(kGood, "%s", TbrbTr(kSaved));
     } else {
-      ImGui::TextDisabled("L / R: tab    A: choose    B: back, close    +: close");
+      ImGui::TextDisabled("%s", TbrbTr(kKeys));
     }
   }
 

@@ -141,8 +141,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   folder and they are in the song list, read from their packages as they are.
 - **Switch buttons in the game's prompts** *(new in 1.1.0)*. The help bar and every button picture show the Switch
   button you press (B, A, +, -, the shoulder buttons), drawn in the game's own glossy style.
-- **Theater Mode** *(new in 1.1.0)*. In Quickplay: watch a song's performance and hear its music with nobody playing,
-  the note track and HUD hidden. Nothing is recorded as played.
+- **Theater Mode** *(new in 1.1.0)*. In the main menu, under QUICKPLAY: watch a song's performance and hear its music
+  with nobody playing, the note track and HUD hidden. Nothing is recorded as played.
 - **Discord status** *(new in 1.1.0)*. With Switch Discord Activity, Discord shows *The Beatles: Rock Band* and what you
   are doing instead of "Homebrew" (it needs a small change to that module, in `tools/discord/`).
 - **Your own button layout.** In the game's own menu, choose a fret (or Overdrive) and press the button you want for
@@ -153,7 +153,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   resolution, brightness, volume, language, player name (with the Switch's keyboard), controls, instrument,
   microphone, downloadable content and Discord status.
 - **A debug menu with categories** *(redesigned in 1.1.0)*: performance (frame rate, clocks, memory), graphics, audio,
-  controls, game, diagnostics and every advanced setting, opened with L + R + D-pad right.
+  controls, game, diagnostics and every advanced setting, opened with L + R + D-pad right. Like Theater Mode and the
+  Settings menu, it is in the game's language.
 - **Menus without the online features.** The Xbox LIVE parts, leaderboards and the Music Store are taken out and the
   rest of each menu closes up.
 - **In your language.** The game's text in English, French, German, Spanish or Italian, following the Switch's
@@ -322,10 +323,11 @@ changing only its own line.
 **Vibration** works on Joy-Con (attached or detached) and the Pro Controller. A Switch Lite's own controls have no
 rumble motors, so on a Lite it needs a paired Pro Controller or Joy-Con.
 
-**The debug menu:** hold **L + R** (or **Minus + Plus**) and press **D-pad right**. Its tabs: Performance (frame rate,
-the CPU, GPU and memory clocks, memory in use), Graphics, Audio (with the microphone), Controls, Game (DLC, Discord),
-Diagnostics, Advanced, and All settings, where the port's own options are under **TBRB**: controls, gameplay, picture
-and performance. L and R change tabs, B closes it. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
+**The debug menu:** hold **L + R** (or **Minus + Plus**) and press **D-pad right**. Its tabs (in the game's
+language): Performance (frame rate, the CPU, GPU and memory clocks, memory in use), Graphics, Audio (with the
+microphone), Controls, Game (DLC, Discord), Diagnostics, Advanced, and All settings, the SDK's full list (in English),
+where the port's own options are under **TBRB**: controls, gameplay, picture and performance. L and R change tabs, B
+closes it. Every setting is also in `tbrb.toml`, next to `tbrb.nro`, with a
 note on each.
 
 <a name="clocks"></a>

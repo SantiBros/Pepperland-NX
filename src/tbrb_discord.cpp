@@ -26,6 +26,8 @@
 #include <rex/cvar.h>
 #include <rex/logging.h>
 
+#include "tbrb_ui_text.h"
+
 #ifdef __SWITCH__
 #include <sys/stat.h>
 #include <switch.h>
@@ -84,9 +86,17 @@ std::string IconUrl() {
 }
 
 std::string StateLine() {
-  if (TbrbTheaterActive()) return "Watching a song in Theater Mode";
-  if (TbrbInSong()) return "Playing a song";
-  return "In the menus";
+  // In the game's language: Discord shows it to your friends as you see the game.
+  static const TbrbText kTheater = {"Watching a song in Theater Mode", "Regarde une chanson en mode cinéma",
+                                    "Sieht einen Song im Kinomodus", "Viendo una canción en el modo cine",
+                                    "Guarda un brano in modalità cinema"};
+  static const TbrbText kSong = {"Playing a song", "Joue une chanson", "Spielt einen Song",
+                                 "Tocando una canción", "Suona un brano"};
+  static const TbrbText kMenus = {"In the menus", "Dans les menus", "In den Menüs", "En los menús",
+                                  "Nei menu"};
+  if (TbrbTheaterActive()) return TbrbTr(kTheater);
+  if (TbrbInSong()) return TbrbTr(kSong);
+  return TbrbTr(kMenus);
 }
 
 void RemoveFile(const std::string& path) {

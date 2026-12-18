@@ -15,10 +15,30 @@
 #include <rex/ui/imgui_dialog.h>
 
 #include "native/tbrb_native_system.h"
+#include "tbrb_ui_text.h"
 
 REXCVAR_DECLARE(bool, tbrb_precompile_shaders);
 
 namespace {
+
+// In the game's language (tbrb_ui_text.h).
+constexpr TbrbText kPrecompiling = {
+    "Precompiling shaders before the game starts",
+    "Précompilation des shaders avant le démarrage du jeu",
+    "Shader werden vor dem Spielstart vorkompiliert",
+    "Precompilando shaders antes de iniciar el juego",
+    "Precompilazione degli shader prima dell'avvio del gioco"};
+constexpr TbrbText kOfReady = {"%u of %u ready", "%u sur %u prêts", "%u von %u bereit",
+                               "%u de %u listos", "%u di %u pronti"};
+constexpr TbrbText kTurnOff = {
+    "Turn this off in Settings > TBRB > Performance.",
+    "Désactivable dans Settings > TBRB > Performance.",
+    "Abschaltbar unter Settings > TBRB > Performance.",
+    "Puedes desactivarlo en Settings > TBRB > Performance.",
+    "Disattivabile in Settings > TBRB > Performance."};
+constexpr TbrbText kReady = {"Shaders ready: %u in %.1f s", "Shaders prêts : %u en %.1f s",
+                             "Shader bereit: %u in %.1f s", "Shaders listos: %u en %.1f s",
+                             "Shader pronti: %u in %.1f s"};
 
 class ShaderPrecompileDialog final : public rex::ui::ImGuiDialog {
  public:
@@ -54,13 +74,13 @@ class ShaderPrecompileDialog final : public rex::ui::ImGuiDialog {
     if (ImGui::Begin("Shaders###tbrb_shader_precompile", nullptr, flags)) {
       char line[160];
       if (p.state == 1) {
-        ImGui::TextUnformatted("Precompiling shaders before the game starts");
-        std::snprintf(line, sizeof(line), "%u of %u ready", p.done, p.total);
+        ImGui::TextUnformatted(TbrbTr(kPrecompiling));
+        std::snprintf(line, sizeof(line), TbrbTr(kOfReady), p.done, p.total);
         ImGui::TextUnformatted(line);
         ImGui::ProgressBar(p.total ? float(p.done) / float(p.total) : 0.0f, ImVec2(-1.0f, 0.0f));
-        ImGui::TextUnformatted("Turn this off in Settings > TBRB > Performance.");
+        ImGui::TextUnformatted(TbrbTr(kTurnOff));
       } else {
-        std::snprintf(line, sizeof(line), "Shaders ready: %u in %.1f s", p.done, p.ms / 1000.0);
+        std::snprintf(line, sizeof(line), TbrbTr(kReady), p.done, p.ms / 1000.0);
         ImGui::TextUnformatted(line);
         ImGui::ProgressBar(1.0f, ImVec2(-1.0f, 0.0f));
       }

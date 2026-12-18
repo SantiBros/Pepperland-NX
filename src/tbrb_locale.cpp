@@ -20,6 +20,7 @@
 #include <rex/system/xam/user_profile.h>
 
 #include "player_name.h"
+#include "tbrb_ui_text.h"
 
 #ifdef __SWITCH__
 #include <switch.h>
@@ -37,6 +38,7 @@ REXCVAR_DEFINE_STRING(tbrb_player_name, "", "TBRB/Gameplay",
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 
 REXCVAR_DECLARE(uint32_t, user_language);
+
 
 namespace {
 
@@ -125,6 +127,17 @@ std::string SwitchNickname() {
 }  // namespace
 
 void TbrbApplyPlayerName(rex::Runtime* runtime);
+
+// tbrb_ui_text.h: the language the game runs in this session.
+int TbrbUiLanguage() {
+  switch (REXCVAR_GET(user_language)) {
+    case kFrench: return 1;
+    case kGerman: return 2;
+    case kSpanish: return 3;
+    case kItalian: return 4;
+    default: return 0;
+  }
+}
 
 void TbrbApplyLocale(rex::Runtime* runtime) {
   const std::string setting = REXCVAR_GET(tbrb_language);
