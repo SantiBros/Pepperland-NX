@@ -596,7 +596,7 @@ makeBtn.addEventListener('click', async () => {
     if ((icon === 'game-icon' || icon === 'game-art') && !has(icon)) fail('Your game\'s own icon and art were not found: choose another icon.', 'No se encontraron el icono y el arte de tu juego: elige otro icono.');
     nro = withIcon(nro, drawIcon[icon] ? await canvasJpeg(drawIcon[icon]) : await fetchBytes('icons/' + icon + '.jpg'));
     const text = async (name) => { try { return await fetchBytes(v.path + name); } catch (e) { return null; } };
-    const entries = [{ name: 'switch/' }, { name: 'switch/tbrb-nx/' }, { name: 'switch/tbrb-nx/tbrb.nro', data: nro }];
+    const entries = [{ name: 'switch/' }, { name: 'switch/tbrb-nx/' }, { name: 'switch/tbrb-nx/dlc/' }, { name: 'switch/tbrb-nx/tbrb.nro', data: nro }];
     for (const [name, to] of [['README.txt', 'README.txt'], ['LICENSES.txt', 'LICENSES.txt'], ['tbrb.toml', 'tbrb.toml']]) {
       if (to === 'tbrb.toml' && document.getElementById('update').checked) continue;
       const data = await text(name);
