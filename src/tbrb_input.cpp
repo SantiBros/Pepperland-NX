@@ -36,6 +36,8 @@
 #include <cstdint>
 #include <cstdlib>
 #include <mutex>
+
+#include "tbrb_strum.h"
 #include <string>
 #include <string_view>
 
@@ -54,8 +56,8 @@
 REXCVAR_DEFINE_STRING(tbrb_instruments, "guitar", "TBRB/Gameplay",
                       "Instrument|Instrument of each controller, comma-separated per player: "
                       "guitar, bass, drums or gamepad (vocalist, needs a microphone). Missing "
-                      "entries repeat the last one")
-    .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
+                      "entries repeat the last one. Takes effect at once (SETTINGS > CONTROLS > "
+                      "Instrument also tells the game)");
 
 REXCVAR_DEFINE_STRING(tbrb_controls, "triggers", "TBRB/Controls",
                       "Layout|triggers: ZL green, L red, R yellow, ZR blue, B orange (Guitar Hero "
@@ -68,6 +70,11 @@ REXCVAR_DEFINE_BOOL(tbrb_auto_strum, true, "TBRB/Gameplay",
                     "D-pad up/down, as on the guitar");
 float TbrbEmulateFps();
 bool TbrbInSong();
+tbrb::strum::Target TbrbChartTarget(int pad);  // tbrb_song_chart.cpp
+void TbrbChartStrummed(int pad, const tbrb::strum::Out& out, uint8_t target_frets,
+                       uint32_t strummed_frets);
+REXCVAR_DECLARE(bool, tbrb_chart_strum);
+REXCVAR_DECLARE(uint32_t, tbrb_chord_limit_ms);
 std::string TbrbLayoutButton(int action);
 bool TbrbSongStateKnown();
 void TbrbRumbleStrum(int pad);
@@ -183,27 +190,51 @@ uint8_t SubTypeFor(std::string_view name) {
   return kKeep;
 }
 
-const std::array<uint8_t, kMaxUsers>& SubTypes() {
-  static const std::array<uint8_t, kMaxUsers> table = [] {
-    std::array<uint8_t, kMaxUsers> t{};
-    const std::string spec = REXCVAR_GET(tbrb_instruments);
-    std::string_view rest = spec;
-    uint8_t last = kKeep;
-    for (uint32_t i = 0; i < kMaxUsers; ++i) {
-      if (!rest.empty()) {
-        const size_t comma = rest.find(',');
-        std::string_view item = rest.substr(0, comma);
-        while (!item.empty() && item.front() == ' ') item.remove_prefix(1);
-        while (!item.empty() && item.back() == ' ') item.remove_suffix(1);
-        last = SubTypeFor(item);
-        rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
-      }
-      t[i] = last;
+// Each controller's instrument (subtype), from tbrb_instruments. Since 1.1.0 it changes while the
+// game runs (SETTINGS > CONTROLS > Instrument): the port's own mapping follows at once, and the menu
+// tells the game the new controller type (tbrb_menu_patch.cpp, tbrb_apply_instrument).
+uint64_t NowNs();
+// A controller whose instrument changed is shown to the game as unplugged for a moment, then
+// plugged in again: the game reads a controller's type when it connects (as when a guitar is plugged
+// into a console), so it reads the new one. The game's main menu only refreshes its TRAINING entries
+// on a reconnect; a lobby checks the instruments again.
+constexpr uint64_t kReplugNs = 400000000ull;
+std::array<std::atomic<uint64_t>, kMaxUsers> g_replug_until{};
+
+bool Unplugged(uint32_t slot) {
+  if (slot >= kMaxUsers) return false;
+  const uint64_t until = g_replug_until[slot].load(std::memory_order_relaxed);
+  return until && NowNs() < until;
+}
+
+std::array<std::atomic<uint8_t>, kMaxUsers> g_sub_types;
+std::atomic<bool> g_sub_types_ready{false};
+
+void ParseInstruments(bool replug = false) {
+  const std::string spec = REXCVAR_GET(tbrb_instruments);
+  std::string_view rest = spec;
+  uint8_t last = kKeep;
+  uint8_t t[kMaxUsers] = {};
+  for (uint32_t i = 0; i < kMaxUsers; ++i) {
+    if (!rest.empty()) {
+      const size_t comma = rest.find(',');
+      std::string_view item = rest.substr(0, comma);
+      while (!item.empty() && item.front() == ' ') item.remove_prefix(1);
+      while (!item.empty() && item.back() == ' ') item.remove_suffix(1);
+      last = SubTypeFor(item);
+      rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
     }
-    REXLOG_INFO("instruments ({}): subtypes {:#x} {:#x} {:#x} {:#x}", spec, t[0], t[1], t[2], t[3]);
-    return t;
-  }();
-  return table;
+    t[i] = last;
+    const uint8_t was = g_sub_types[i].exchange(last, std::memory_order_relaxed);
+    if (replug && was != last) g_replug_until[i].store(NowNs() + kReplugNs, std::memory_order_relaxed);
+  }
+  g_sub_types_ready.store(true, std::memory_order_release);
+  REXLOG_INFO("instruments ({}): subtypes {:#x} {:#x} {:#x} {:#x}", spec, t[0], t[1], t[2], t[3]);
+}
+
+uint8_t SubTypeOf(uint32_t slot) {
+  if (!g_sub_types_ready.load(std::memory_order_acquire)) ParseInstruments();
+  return slot < kMaxUsers ? g_sub_types[slot].load(std::memory_order_relaxed) : kKeep;
 }
 
 // X_INPUT_GAMEPAD buttons (big-endian u16 in guest memory).
@@ -352,105 +383,12 @@ const Layout& CurrentLayout() {
   return layout;
 }
 
-// Auto strum, per player. A new fret press waits tbrb_chord_window_ms for the other frets of a
-// chord (two thumbs never land on the same millisecond: the game reads the pad about 250 times a
-// second, so a chord strummed on its first fret counted only that one), then strums. While it waits
-// the new frets are not shown yet, so the game sees them arrive together with the strum, as when a
-// guitar's frets are held and the bar is hit (a fret shown alone first could count as a hammer-on).
-// A press let go before the window ends strums at once with the frets it pressed. The game must see
-// the strum in at least two reads and for 30 ms; then it is released for 15 ms, so the next press is
-// a new strum and not the same one held. A press while a strum shows is the next note: it waits for
-// its own strum.
-struct AutoStrum {
-  uint32_t frets_held = 0;
-  bool active = false;
-  uint32_t reads = 0;
-  uint64_t until_ns = 0;
-  uint64_t released_ns = 0;
-  bool pending = false;
-  uint64_t pending_ns = 0;
-  uint32_t window_frets = 0;  // frets pressed during the window
-  uint32_t tap_frets = 0;     // frets of a tap shorter than the window, shown with its strum
-  uint32_t carried = 0;       // buttons already held when the window started (the note before)
-};
-struct StrumOut {
-  bool strum = false;
-  uint32_t frets = 0;  // the frets the game is shown on this read
-};
-uint64_t g_chord_window_ns = 25000000ull;
-std::array<AutoStrum, kMaxUsers> g_strum;
+// Auto strum, per player (tbrb_strum.h): with the song's chart a single note strums at once and a
+// chord when all its frets are down; without it a press waits the chord window for a chord.
+std::array<tbrb::strum::State, kMaxUsers> g_strum;
 
-// Fret numbers (bit 0 green ... bit 4 orange) of a set of buttons, with the buttons of each fret.
-uint32_t FretSet(uint32_t buttons, const uint32_t fret_buttons[5]) {
-  uint32_t frets = 0;
-  for (int f = 0; f < 5; ++f) {
-    if (buttons & fret_buttons[f]) frets |= 1u << f;
-  }
-  return frets;
-}
-
-// Buttons still held from the note before that change what a new press plays. Rock Band reads the
-// highest fret held for a single note, so a higher fret still down turns the new note into a miss;
-// a chord must be exactly its frets. With the frets on two hands (L and R are different hands) the
-// button of the note before is often still down when the next one is pressed, which a guitarist's
-// single hand never does: from yellow (R) down to red (L), for one.
-bool LeftoverMisleads(uint32_t leftover, uint32_t fresh, const uint32_t fret_buttons[5]) {
-  const uint32_t new_frets = FretSet(fresh, fret_buttons);
-  const uint32_t old_frets = FretSet(leftover, fret_buttons);
-  if (!new_frets || !old_frets) return false;
-  const int top = 31 - __builtin_clz(new_frets);
-  if (old_frets >> (top + 1)) return true;           // above the new note
-  return __builtin_popcount(new_frets) >= 2;          // an extra fret in a chord
-}
-
-StrumOut AutoStrumStep(AutoStrum& s, uint32_t frets_now, uint64_t now,
-                       const uint32_t fret_buttons[5]) {
-  const uint32_t pressed = frets_now & ~s.frets_held;
-  s.frets_held = frets_now;
-  if (pressed) {
-    if (!s.pending) {  // a new note (or chord) starts its window, even while a strum shows
-      s.pending = true;
-      s.pending_ns = now;
-      s.window_frets = 0;
-      s.carried = frets_now & ~pressed;
-    }
-    s.window_frets |= pressed;
-  }
-  // Frets waiting for their own strum are not shown yet.
-  const uint32_t hidden = s.pending ? (s.window_frets & frets_now) : 0;
-  if (s.active) {
-    ++s.reads;
-    if (s.reads > 2 && now >= s.until_ns) {  // shown in two reads and for 30 ms
-      s.active = false;
-      s.tap_frets = 0;
-      s.released_ns = now + 15000000ull;
-      return {false, frets_now & ~hidden};  // this read shows it released
-    }
-    return {true, (frets_now & ~hidden) | s.tap_frets};
-  }
-  if (s.pending && now >= s.released_ns) {
-    // Every fret of the window let go before it ended: a quick tap still strums, now, with them.
-    const bool tap = (frets_now & s.window_frets) == 0;
-    bool ready = tap || now - s.pending_ns >= g_chord_window_ns;
-    // A button of the note before that would change this note waits up to a second window to be
-    // let go: if it is, the note strums without it then; if it is still down, it was meant (a
-    // chord kept from the note before) and strums with it.
-    const uint32_t leftover = s.carried & frets_now & ~s.window_frets;
-    if (ready && leftover && now - s.pending_ns < 2 * g_chord_window_ns &&
-        LeftoverMisleads(leftover, s.window_frets, fret_buttons)) {
-      ready = false;
-    }
-    if (ready) {
-      s.pending = false;
-      s.active = true;
-      s.reads = 1;
-      s.until_ns = now + 30000000ull;
-      s.tap_frets = tap ? s.window_frets : 0;
-      g_auto_strums.fetch_add(1, std::memory_order_relaxed);
-      return {true, frets_now | s.tap_frets};
-    }
-  }
-  return {false, frets_now & ~hidden};
+tbrb::strum::Target ChartLookup(void* context) {
+  return TbrbChartTarget(int(*static_cast<const uint32_t*>(context)));
 }
 
 int16_t LoadI16(const uint8_t* p) { return int16_t(uint16_t(p[0] << 8 | p[1])); }
@@ -551,18 +489,31 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
       if (pressed_now & kCountedFrets[f]) g_fret_presses[f].fetch_add(1, std::memory_order_relaxed);
     }
   }
-  if (REXCVAR_GET(tbrb_auto_strum) && layout.strum_frets) {
-    g_chord_window_ns = uint64_t(REXCVAR_GET(tbrb_chord_window_ms)) * 1000000ull;
-    const uint64_t strums_before = g_auto_strums.load(std::memory_order_relaxed);
+  if (REXCVAR_GET(tbrb_auto_strum) && layout.strum_frets && slot < kMaxUsers) {
+    tbrb::strum::Settings settings;
+    settings.window_ns = uint64_t(REXCVAR_GET(tbrb_chord_window_ms)) * 1000000ull;
+    settings.chord_limit_ns = uint64_t(REXCVAR_GET(tbrb_chord_limit_ms)) * 1000000ull;
     uint32_t fret_buttons[5];
     for (int f = 0; f < 5; ++f) fret_buttons[f] = layout.buttons[kGreen + f] & layout.strum_frets;
-    const StrumOut r = AutoStrumStep(g_strum[slot], sw & layout.strum_frets, NowNs(), fret_buttons);
+    // The chart only in a song, outside its pause menu.
+    const bool by_chart = REXCVAR_GET(tbrb_chart_strum) && TbrbInSong() && !g_pause_menu;
+    tbrb::strum::State& state = g_strum[slot];
+    const tbrb::strum::Out r = tbrb::strum::Step(state, sw & layout.strum_frets, NowNs(), fret_buttons,
+                                                 settings, by_chart ? ChartLookup : nullptr, &slot);
     strum = r.strum;
-    sw = (sw & ~layout.strum_frets) | r.frets;
-    if (g_auto_strums.load(std::memory_order_relaxed) != strums_before) {  // a strum started now
+    sw = (sw & ~layout.strum_frets) | r.buttons;
+    if (r.started) {
+      g_auto_strums.fetch_add(1, std::memory_order_relaxed);
       for (int f = 0; f < 5; ++f) {
-        if (r.frets & kCountedFrets[f]) g_fret_strums[f].fetch_add(1, std::memory_order_relaxed);
+        if (r.strummed & kCountedFrets[f]) g_fret_strums[f].fetch_add(1, std::memory_order_relaxed);
       }
+      if (TbrbInSong()) {
+        TbrbChartStrummed(int(slot), r, state.target.frets, tbrb::strum::FretSet(r.strummed, fret_buttons));
+      }
+#if defined(TBRB_PC_TEST)
+      REXLOG_INFO("test pad: strum {:04X}{} (target {} frets {:x})", r.strummed,
+                  r.by_chart ? " by the chart" : "", r.target_index, state.target.frets);
+#endif
     }
   }
   uint16_t out = in & kGuide;
@@ -827,8 +778,14 @@ int TbrbCapturePoll(std::string* button) {
   return g_capture.result;
 }
 
+// SETTINGS > CONTROLS > Instrument chose another one (tbrb_settings_menu.cpp).
+void TbrbInstrumentsChanged() { ParseInstruments(/*replug=*/true); }
+
 void TbrbLogInstrumentConfig() {
-  SubTypes();
+  ParseInstruments();
+  rex::cvar::RegisterChangeCallback("tbrb_instruments", [](std::string_view, std::string_view) {
+    ParseInstruments(/*replug=*/true);
+  });
   CurrentLayout();
 }
 
@@ -980,9 +937,14 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
   if (ctx.r3.u32 != 0 || state_ptr == 0) return;
   const uint32_t slot = (user_index & 0xFF) == kUserIndexAny ? 0 : user_index;
   if (slot >= kMaxUsers) return;
+  if (Unplugged(slot)) {  // a new instrument: unplugged for a moment
+    std::fill(base + state_ptr, base + state_ptr + 16, uint8_t(0));
+    ctx.r3.u64 = 0x48F;  // ERROR_DEVICE_NOT_CONNECTED
+    return;
+  }
   RecordPress(slot, base + state_ptr + 4);
   if (CaptureStep(base + state_ptr + 4, slot)) return;
-  const uint8_t sub_type = SubTypes()[slot];
+  const uint8_t sub_type = SubTypeOf(slot);
   if (sub_type == 0x08) {  // drums
     if (!ApplyDrums(base + state_ptr + 4, slot)) return;
   } else if (sub_type != 0x06 && sub_type != 0x0B) {
@@ -1013,7 +975,6 @@ REX_EXTERN(__wrap___imp__XamInputSetState) {
 REX_EXTERN(__wrap___imp__XamInputGetCapabilities) {
   const uint32_t user_index = ctx.r3.u32;
   const uint32_t caps_ptr = ctx.r5.u32;
-  const auto& sub_types = SubTypes();
   {
     std::lock_guard<std::mutex> guard(InputMutex());
     __real___imp__XamInputGetCapabilities(ctx, base);
@@ -1029,5 +990,17 @@ REX_EXTERN(__wrap___imp__XamInputGetCapabilities) {
   if (ctx.r3.u32 != 0 || caps_ptr == 0) return;  // not connected, or nothing to rewrite
   const uint32_t slot = user_index == kUserIndexAny ? 0 : user_index;
   if (slot >= kMaxUsers) return;
-  if (sub_types[slot] != kKeep) base[caps_ptr + 1] = sub_types[slot];  // SubType, one byte
+  if (Unplugged(slot)) {
+    ctx.r3.u64 = 0x48F;  // ERROR_DEVICE_NOT_CONNECTED
+    return;
+  }
+  const uint8_t sub_type = SubTypeOf(slot);
+  if (sub_type != kKeep) base[caps_ptr + 1] = sub_type;  // SubType, one byte
+#if defined(TBRB_PC_TEST)
+  static uint8_t logged[kMaxUsers] = {0xFF, 0xFF, 0xFF, 0xFF};
+  if (logged[slot] != sub_type) {
+    logged[slot] = sub_type;
+    REXLOG_INFO("test pad: the game read controller {}'s type: subtype {:#x}", slot, sub_type);
+  }
+#endif
 }

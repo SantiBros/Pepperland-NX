@@ -17,11 +17,14 @@ INSTALL
      it doesn't have enough memory).
 
 CONTROLS (the default "Triggers" layout; guitar and bass)
-  ZL (or A) green, L (or Y) red, R yellow, ZR blue, B orange. Pressing a fret strums too (Auto Strum).
+  ZL (or A) green, L (or Y) red, R yellow, ZR blue, B orange. Pressing a fret strums too (Auto Strum,
+  Smart by default: it follows the song's chart, a chord strums when all its frets are down).
   D-pad up/down: strum and move in menus. X or Minus: Overdrive. Plus: pause.
   Right stick: whammy. In menus: A selects, B goes back.
   Change any of it in the game: SETTINGS > CONTROLS (Layout, Button Mapping, Auto Strum, Whammy Bar,
   Vibration).
+
+The instrument (SETTINGS > CONTROLS > Instrument) changes at once, without restarting.
 
 DRUMS (SETTINGS > CONTROLS > Instrument: Drums)
   Triggers layout: ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down kick.
@@ -33,14 +36,15 @@ VOCALS (SETTINGS > CONTROLS > Instrument: Vocals)
 
 THEATER MODE
   In the main menu, under QUICKPLAY: watch a song with nobody playing, the track and HUD hidden.
-  Only the song plays; SETTINGS > SOUND > Theater Sound Effects and Theater Crowd Sounds turn the
-  gameplay sounds and the crowd back on. Leave with +.
+  Choose a song or a setlist and it plays (no part or difficulty to choose). Only the song plays;
+  SETTINGS > THEATER MODE > Gameplay Sounds and Crowd Sounds turn them back on, and Keep Screen On
+  keeps the Switch from dimming or sleeping. Leave with +.
 
 SETTINGS
-  In the game's main menu, SETTINGS: Frame Rate, 3D Resolution, Picture (brightness, color,
-  sharpness, button prompts), Sound (volume, microphone, Theater Mode's sounds and crowd), Language,
-  Controls (instrument, layout, button mapping, Auto Strum, whammy bar, drums layout, vibration) and
-  System (player name, updates, Discord, DLC, CPU cores). Every setting is also in tbrb.toml, next
+  In the game's main menu, SETTINGS: Performance (frame rate, 3D resolution, CPU cores), Picture
+  (brightness, color, sharpness, button prompts), Sound (volume, microphone), Language, Controls
+  (instrument, layout, button mapping, Auto Strum, whammy bar, drums layout, vibration), System
+  (player name, updates, Discord, DLC, B goes back) and Theater Mode (sounds, crowd, keep screen on). Every setting is also in tbrb.toml, next
   to tbrb.nro, with notes on each. The debug menu, for testing and tuning (live performance,
   threads, renderer, audio, diagnostics, advanced settings): L + R + D-pad right (or Minus + Plus +
   D-pad right). L/R tabs, D-pad rows and values, A choose, Y save, B close. These menus follow the
@@ -96,10 +100,12 @@ INSTALACIÓN
 
 CONTROLES (la disposición "Gatillos" por defecto; guitarra y bajo)
   ZL (o A) verde, L (o Y) rojo, R amarillo, ZR azul, B naranja. Pulsar un traste también rasguea (Rasgueo
-  automático). Cruceta arriba/abajo: rasguear y moverse por los menús. X o Menos: Overdrive. Más: pausa.
+  automático, Inteligente por defecto: sigue la partitura, un acorde suena con todos sus trastes). Cruceta arriba/abajo: rasguear y moverse por los menús. X o Menos: Overdrive. Más: pausa.
   Stick derecho: palanca de trémolo. En los menús: A elige, B vuelve atrás.
   Cámbialo en el juego: AJUSTES > CONTROLES (Botones, Asignar botones, Rasgueo automático, Barra de
   vibrato, Vibración).
+
+El instrumento (AJUSTES > CONTROLES > Instrumento) cambia al momento, sin reiniciar.
 
 BATERÍA (AJUSTES > CONTROLES > Instrumento: Batería)
   Esquema Gatillos: ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o cruceta abajo pedal.
@@ -112,14 +118,16 @@ VOZ (AJUSTES > CONTROLES > Instrumento: Voz)
 
 MODO CINE
   En el menú principal, debajo de JUEGO RÁPIDO: mira una canción sin que nadie toque, con la pista y
-  la interfaz ocultas. Solo suena la canción; AJUSTES > SONIDO > Efectos en Modo Cine y Público en
-  Modo Cine vuelven a activar los sonidos del juego y el público. Se sale con +.
+  la interfaz ocultas. Elige una canción o una lista y suena (sin parte ni dificultad que elegir). Solo
+  suena la canción; AJUSTES > MODO CINE > Sonidos del juego y Sonido del público los vuelven a activar,
+  y Pantalla siempre encendida evita que la Switch se atenúe o se duerma. Se sale con +.
 
 AJUSTES
-  En el menú principal del juego, AJUSTES: Fotogramas, Resolución 3D, Imagen (brillo, color,
-  nitidez, botones en pantalla), Sonido (volumen, micrófono, sonidos y público del Modo Cine),
-  Idioma, Controles (instrumento, botones, asignar botones, Rasgueo automático, barra de vibrato,
-  batería, vibración) y Sistema (nombre del jugador, actualizaciones, Discord, DLC, núcleos de CPU).
+  En el menú principal del juego, AJUSTES: Rendimiento (fotogramas, resolución 3D, núcleos de CPU),
+  Imagen (brillo, color, nitidez, botones en pantalla), Sonido (volumen, micrófono), Idioma, Controles
+  (instrumento, botones, asignar botones, Rasgueo automático, barra de vibrato, batería, vibración),
+  Sistema (nombre del jugador, actualizaciones, Discord, DLC, B para volver) y Modo Cine (sonidos,
+  público, pantalla siempre encendida).
   Todos los ajustes están también en tbrb.toml, junto a tbrb.nro, con notas. El menú de depuración,
   para pruebas y ajuste fino (rendimiento en vivo, hilos, renderizador, audio, diagnóstico, ajustes
   avanzados): L + R + cruceta derecha (o Menos + Más + cruceta derecha). L/R pestañas, cruceta filas
@@ -140,7 +148,7 @@ CUATRO NÚCLEOS DE CPU
   Desde el Homebrew Menu un homebrew recibe tres núcleos de CPU. Inicia el juego desde un forwarder de
   Sphaira instalado con "CPU Cores: 4" (o con la opción de arranque CPU Cores de Sphaira en 4) y el
   port lleva su trabajo de audio y shaders al cuarto núcleo, dejando los núcleos 0-2 para el juego.
-  AJUSTES > SISTEMA > Núcleos de CPU: 4 (por defecto) o 3 (el núcleo 3 queda para el sistema). Se
+  AJUSTES > RENDIMIENTO > Núcleos de CPU: 4 (por defecto) o 3 (el núcleo 3 queda para el sistema). Se
   aplica al próximo inicio. Nuevo en la 1.1.0 y sin probar en consola: si el sonido chisporrotea con
   cuatro núcleos, elige 3.
 

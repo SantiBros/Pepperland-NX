@@ -9,7 +9,8 @@ tbrb_renderer = "native"
 
 # Instrument of each controller, per player: guitar, bass, drums, or gamepad (vocalist; needs a
 # microphone, see tbrb_mic). Example: "guitar,drums". SETTINGS > CONTROLS > Instrument sets one for
-# every player ("Vocals" is gamepad). Applies at the next start.
+# every player ("Vocals" is gamepad). Applies at once: the game sees the controller unplugged for a
+# moment and plugged in again as the new instrument.
 tbrb_instruments = "guitar"
 
 # Microphone for vocals. "auto": the Switch's audio input is the game's USB microphone: a headset
@@ -89,7 +90,20 @@ tbrb_discord_icon = "sunburst"
 # Guitar Hero on the PS2 with a pad. In menus that strum moves the cursor down: use A, Y and the
 # D-pad there. false: hold the frets and strum with D-pad up/down, as on the guitar.
 tbrb_auto_strum = true
-# How long a fret press waits for the other frets of a chord before strumming, in ms. The frets are
+# Auto Strum by the song's chart (SETTINGS > CONTROLS > Auto Strum: Smart; Simple is false). The
+# notes of each guitar or bass player's part and difficulty are read when the song starts (from the
+# game's archive or the DLC package), and each press is matched to the note it is for: a single note
+# strums the moment its fret is pressed, a chord when all its frets are down (or after
+# tbrb_chord_limit_ms with the ones that are), a button still held from the note before is left
+# out, and the game sees the frets only with their strum (a press or a release between strums can't
+# be taken as a hammer-on or pull-off). Presses that match no note, and menus, use the chord window
+# below. New in 1.1.0's release: single notes come 40 ms sooner than with Simple, so calibrate again
+# if you calibrated before.
+tbrb_chart_strum = true
+# With the chart: the longest a chord waits for the rest of its frets, in ms (30-200).
+tbrb_chord_limit_ms = 90
+# Simple (and presses with no chart note): how long a fret press waits for the other frets of a
+# chord before strumming, in ms. The frets are
 # shown to the game together with their strum. 40 since 0.0.15 (25 before: two triggers pressed
 # "together" are often 25-50 ms apart, and the second one came after the strum). Every note is then
 # 40 ms later than the press: if notes feel late, use the game's calibration. Since 0.0.15 a fret
@@ -98,8 +112,8 @@ tbrb_auto_strum = true
 # fret and miss the note; still down after that, it is taken as meant (a chord kept from before).
 tbrb_chord_window_ms = 40
 
-# SETTINGS in the game's main menu (after OPTIONS): frame rate, 3D resolution, PICTURE, SOUND,
-# language, CONTROLS and SYSTEM. Its choices are saved in this file, changing only their own lines.
+# SETTINGS in the game's main menu (after OPTIONS): PERFORMANCE, PICTURE, SOUND, language, CONTROLS,
+# SYSTEM and THEATER MODE. Its choices are saved in this file, changing only their own lines.
 # false: no Settings entry (everything stays in the L + R + right debug menu).
 tbrb_settings_menu = true
 
@@ -110,10 +124,13 @@ tbrb_volume = 100
 
 # Theater Mode's sounds. By default it plays only the song: no gameplay sounds (Overdrive, star,
 # streak, track, miss and song-end sounds) and no crowd (its noise, reactions and cheer). true plays
-# them as Quickplay does, each by itself. Also in SETTINGS > SOUND > Theater Sound Effects and
-# Theater Crowd Sounds. They apply when THEATER MODE is chosen in the main menu.
+# them as Quickplay does, each by itself. Also in SETTINGS > THEATER MODE > Gameplay Sounds and
+# Crowd Sounds. They apply when THEATER MODE is chosen in the main menu.
 tbrb_theater_sfx = false
 tbrb_theater_crowd = false
+# While a Theater Mode song plays, the Switch doesn't dim the screen or go to sleep (nobody touches
+# the controls while watching). SETTINGS > THEATER MODE > Keep Screen On.
+tbrb_theater_awake = true
 
 # The game's menus without its online features (Xbox LIVE modes, Leaderboards, the Music Store,
 # party options, download counts, online tips, the chat callout on the vocals intro), with the
@@ -230,7 +247,7 @@ tbrb_cpu_layout = "main_first"
 # gets three cores; started with four (Sphaira's "CPU Cores: 4" launch option, or a forwarder it
 # installs with 4 cores), core 3 runs the audio threads and the shader compiles and cores 0-2 stay
 # for the game. 3 keeps every thread on cores 0-2 even then, core 3 left to the system. Also in the
-# game: SETTINGS > SYSTEM > CPU Cores. Applies at the next start.
+# game: SETTINGS > PERFORMANCE > CPU Cores. Applies at the next start.
 tbrb_cpu_cores = "4"
 # With four cores in use, the song's music and audio threads and the SDK's Audio Worker on core 3.
 # false: they stay on cores 0-2 and only the shader compiles and the port's small threads use core 3
@@ -301,11 +318,12 @@ tbrb_native_scene_dynamic = true
 
 
 # The game redraws the stage and the band every other frame (it was made for 60 frames a second,
-# so here they changed 15 times a second and looked slow). true: every frame while the frame rate
-# holds, the game's own rhythm for a while when the last second ran below about 28.6 frames a second
-# (tbrb_full_rate_venue_late_ms, 35 ms on average; single slow frames no longer count since 0.0.22).
-# false: always the game's rhythm.
+# so here they would change 15 times a second and the venue's film would play at half speed). true:
+# every frame. false: always the game's rhythm. tbrb_full_rate_venue_fallback = true brings back
+# 1.1.0 test build's fallback to the game's rhythm when frames run late (below about 28.6 frames a
+# second, tbrb_full_rate_venue_late_ms), which slowed the venue against the song in heavy scenes.
 tbrb_full_rate_venue = true
+tbrb_full_rate_venue_fallback = false
 # B is "back" (the red fret) in menus and in a song's pause menu (opened with +); while a song is
-# played it is the orange fret. Y still goes back too.
+# played it is the orange fret. Y still goes back too. SETTINGS > SYSTEM > B Goes Back.
 tbrb_menu_back_b = true

@@ -166,7 +166,7 @@ const std::vector<Tab>& Tabs() {
            {{"Live", "En direct", "Live", "En vivo", "In tempo reale"}, Section::kLive, {}},
            {{"Frame rate", "Fréquence d'images", "Bildrate", "Fotogramas", "Frequenza"},
             Section::kNone,
-            {"tbrb_full_rate_venue", "tbrb_full_rate_venue_late_ms"}},
+            {"tbrb_full_rate_venue", "tbrb_full_rate_venue_fallback", "tbrb_full_rate_venue_late_ms"}},
            {{"CPU and GPU", "CPU et GPU", "CPU und GPU", "CPU y GPU", "CPU e GPU"},
             Section::kCores,
             {"tbrb_core3_audio", "tbrb_core3_xma", "tbrb_cpu_layout", "tbrb_switch_gpu_boost"}},
@@ -243,14 +243,15 @@ const std::vector<Tab>& Tabs() {
        {
            {{"Guitar", "Guitare", "Gitarre", "Guitarra", "Chitarra"},
             Section::kNone,
-            {"tbrb_chord_window_ms", "tbrb_map_strum_up", "tbrb_map_strum_down"}},
+            {"tbrb_chord_window_ms", "tbrb_chord_limit_ms", "tbrb_map_strum_up",
+             "tbrb_map_strum_down"}},
            {{"Several players", "Plusieurs joueurs", "Mehrere Spieler", "Varios jugadores",
              "Più giocatori"},
             Section::kNone,
             {"tbrb_instruments"}},
            {{"Menus", "Menus", "Menüs", "Menús", "Menu"},
             Section::kNone,
-            {"tbrb_menu_back_b", "input_xbox_layout"}},
+            {"input_xbox_layout"}},
        }},
       {TabId::kGame,
        {"Game", "Jeu", "Spiel", "Juego", "Gioco"},
@@ -340,7 +341,8 @@ const std::set<std::string>& InSettingsMenu() {
       "tbrb_map_orange", "tbrb_map_overdrive", "tbrb_auto_strum", "tbrb_whammy",
       "tbrb_drum_controls", "tbrb_rumble", "tbrb_rumble_strength", "tbrb_player_name",
       "tbrb_update_check", "tbrb_discord", "tbrb_discord_icon", "tbrb_dlc", "tbrb_cpu_cores",
-      "tbrb_theater_sfx", "tbrb_theater_crowd"};
+      "tbrb_theater_sfx", "tbrb_theater_crowd", "tbrb_theater_awake", "tbrb_menu_back_b",
+      "tbrb_chart_strum"};
   return names;
 }
 

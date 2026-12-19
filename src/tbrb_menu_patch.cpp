@@ -23,9 +23,16 @@ const std::vector<Setting>& Settings() {
   // there and crash (1.1.0's first CONTROLS had 8). CheckSettingsTree refuses such a tree, and the
   // menu check (tools/checks/menu_patch_check.cpp) fails on it.
   static const std::vector<Setting> settings = {
-      {"tbrb_frame_rate", {"tbrb_fps_auto", "tbrb_fps_30", "tbrb_fps_60"}},
-      {"tbrb_resolution",
-       {"tbrb_res_dynamic", "tbrb_res_100", "tbrb_res_85", "tbrb_res_75", "tbrb_res_60"}},
+      // 1.1.0 final: Frame Rate, 3D Resolution and CPU Cores in one group, to make room for Theater
+      // Mode's group.
+      {"tbrb_performance_menu",
+       {},
+       {
+           {"tbrb_frame_rate", {"tbrb_fps_auto", "tbrb_fps_30", "tbrb_fps_60"}},
+           {"tbrb_resolution",
+            {"tbrb_res_dynamic", "tbrb_res_100", "tbrb_res_85", "tbrb_res_75", "tbrb_res_60"}},
+           {"tbrb_cpu_cores", {"tbrb_cores_4", "tbrb_cores_3"}},
+       }},
       {"tbrb_picture_menu",
        {},
        {
@@ -41,9 +48,6 @@ const std::vector<Setting>& Settings() {
             {"tbrb_vol_100", "tbrb_vol_85", "tbrb_vol_70", "tbrb_vol_55", "tbrb_vol_40",
              "tbrb_vol_25", "tbrb_vol_10"}},
            {"tbrb_mic", {"tbrb_mic_auto", "tbrb_off"}},
-           // Theater Mode's gameplay sounds and crowd (off by default: the song only).
-           {"tbrb_theater_sfx", {"tbrb_on", "tbrb_off"}},
-           {"tbrb_theater_crowd", {"tbrb_on", "tbrb_off"}},
        }},
       {"tbrb_language",
        {"tbrb_lang_auto", "tbrb_lang_english", "tbrb_lang_french", "tbrb_lang_german",
@@ -64,7 +68,9 @@ const std::vector<Setting>& Settings() {
                 {"tbrb_map_orange", {}, {}, true},
                 {"tbrb_map_overdrive", {}, {}, true},
             }},
-           {"tbrb_strum", {"tbrb_on", "tbrb_off"}},
+           // Smart: by the song's chart (a single note at its press, a chord when all its frets are
+           // down); Simple: every press waits the chord window; Off: strum with the D-pad.
+           {"tbrb_strum", {"tbrb_strum_smart", "tbrb_strum_simple", "tbrb_off"}},
            {"tbrb_whammy", {"tbrb_whammy_right", "tbrb_whammy_left", "tbrb_off"}},
            {"tbrb_drum_layout", {"tbrb_ctl_triggers", "tbrb_drum_face"}},
            // Vibration on or off and its strength in one list (1.1.0 had two rows).
@@ -81,7 +87,16 @@ const std::vector<Setting>& Settings() {
            {"tbrb_discord", {"tbrb_on", "tbrb_off"}},
            {"tbrb_discord_icon", {"tbrb_icon_sunburst", "tbrb_icon_flower", "tbrb_icon_none"}},
            {"tbrb_dlc", {"tbrb_on", "tbrb_off"}},
-           {"tbrb_cpu_cores", {"tbrb_cores_4", "tbrb_cores_3"}},
+           {"tbrb_menu_back", {"tbrb_on", "tbrb_off"}},
+       }},
+      {"tbrb_theater_menu",
+       {},
+       {
+           // Theater Mode's gameplay sounds and crowd (off by default: the song only), and the
+           // screen kept on while a song plays (no dimming, no auto sleep).
+           {"tbrb_theater_sfx", {"tbrb_on", "tbrb_off"}},
+           {"tbrb_theater_crowd", {"tbrb_on", "tbrb_off"}},
+           {"tbrb_theater_awake", {"tbrb_on", "tbrb_off"}},
        }},
   };
   return settings;
@@ -511,10 +526,20 @@ const Text kTexts[] = {
     {"tbrb_inst_vocals", "Vocals", "Chant", "Gesang", "Voz", "Voce"},
     {"tbrb_theater", "THEATER MODE", "MODE CINÉMA", "KINOMODUS", "MODO CINE", "MODALITÀ CINEMA"},
     {"tbrb_mic", "Microphone: %s", "Micro : %s", "Mikrofon: %s", "Micrófono: %s", "Microfono: %s"},
-    {"tbrb_theater_sfx", "Theater Sound Effects: %s", "Effets en mode cinéma : %s",
-     "Effekte im Kinomodus: %s", "Efectos en Modo Cine: %s", "Effetti (cinema): %s"},
-    {"tbrb_theater_crowd", "Theater Crowd Sounds: %s", "Public en mode cinéma : %s",
-     "Publikum im Kinomodus: %s", "Público en Modo Cine: %s", "Pubblico (cinema): %s"},
+    {"tbrb_theater_sfx", "Gameplay Sounds: %s", "Sons du jeu : %s", "Spielgeräusche: %s",
+     "Sonidos del juego: %s", "Suoni di gioco: %s"},
+    {"tbrb_theater_crowd", "Crowd Sounds: %s", "Bruits du public : %s", "Publikum: %s",
+     "Sonido del público: %s", "Suoni del pubblico: %s"},
+    {"tbrb_theater_awake", "Keep Screen On: %s", "Écran toujours allumé : %s",
+     "Bildschirm bleibt an: %s", "Pantalla siempre encendida: %s", "Schermo sempre acceso: %s"},
+    {"tbrb_theater_menu", "Theater Mode", "Mode cinéma", "Kinomodus", "Modo Cine",
+     "Modalità cinema"},
+    {"tbrb_performance_menu", "Performance", "Performances", "Leistung", "Rendimiento",
+     "Prestazioni"},
+    {"tbrb_menu_back", "B Goes Back: %s", "B pour revenir : %s", "B für Zurück: %s",
+     "B para volver: %s", "B per tornare: %s"},
+    {"tbrb_strum_smart", "Smart", "Intelligent", "Intelligent", "Inteligente", "Intelligente"},
+    {"tbrb_strum_simple", "Simple", "Simple", "Einfach", "Simple", "Semplice"},
     {"tbrb_mic_auto", "Headset/USB", "Casque/USB", "Headset/USB", "Auriculares/USB", "Cuffie/USB"},
     {"tbrb_drum_layout", "Drums Layout: %s", "Touches batterie : %s", "Schlagzeug-Belegung: %s",
      "Botones de batería: %s", "Tasti batteria: %s"},
@@ -964,11 +989,22 @@ bool SongScreens(hx::Node& root, std::string* error) {
     *error = "game: GAME_SCREEN_HANDLERS (enter ...) (exit ...) not found";
     return false;
   }
-  hx::Node on, off;
+  hx::Node on, off, chart;
   if (!Parse("{printf tbrb song 1}", &on, error) || !Parse("{printf tbrb song 0}", &off, error)) {
     return false;
   }
+  // The song and each local player's part and difficulty, for the auto strum's chart
+  // (tbrb_song_chart.cpp).
+  if (!Parse("{if {'&&' {exists meta_performer} {exists beatmatch}} "
+             "{printf tbrb chart_song {meta_performer song}} "
+             "{beatmatch foreach_active_player $tbrb_p {unless {$tbrb_p is_net} "
+             "{do ($tbrb_u {$tbrb_p get_user}) {if $tbrb_u {printf tbrb chart_player "
+             "{$tbrb_u get_pad_num} {$tbrb_u get_track_sym} {$tbrb_u get_difficulty_sym}}}}}}}",
+             &chart, error)) {
+    return false;
+  }
   enter->items.insert(enter->items.begin() + 1, on.items[0]);
+  enter->items.insert(enter->items.begin() + 2, chart.items[0]);
   exit->items.insert(exit->items.begin() + 1, off.items[0]);
   return true;
 }
@@ -1055,7 +1091,9 @@ bool TheaterMainScript(hx::Node& root, bool top, std::string* error) {
     *error = "main.dta: no on_select switch";
     return false;
   }
-  // What local Quickplay does, in the theater's mode.
+  // What local Quickplay does, in the theater's mode. (Going straight to the song list, as Practice
+  // does, was tried for 1.1.0: the Quickplay song list then crashed on a song chosen without the
+  // band lobby's session.)
   for (const hx::Node& c : select_switch->items) {
     if (!c.Heads("qp_local")) continue;
     hx::Node copy = c;
@@ -1102,6 +1140,7 @@ bool TheaterModes(hx::Node& root, std::string* error) {
       (play_song_end_sound FALSE)
       (tbrb_theater_sfx FALSE)
       (tbrb_theater_crowd FALSE)
+      (ready_screen tbrb_theater_ready_screen)
       (win_screen tbrb_theater_win_screen)))DTA",
              &mode, error)) {
     return false;
@@ -1304,15 +1343,93 @@ constexpr const char* kTheaterFuncs = R"DTA(
     {printf tbrb theater 0}}
 )DTA";
 
-// The song's end in the theater: straight back to the song list, as after a lost song (lose.dta),
-// without the results and without recording the song as played (trigger_song_completion, which
-// the normal way, endgame_waiting_complete_screen, does).
+// The song's end in the theater: after the last song of the setlist (or the only one), straight
+// back to the song list, as after a lost song (lose.dta), without the results and without
+// recording the song as played (trigger_song_completion, which the normal way,
+// endgame_waiting_complete_screen, does). Before another song of a setlist: on to it, the way the
+// game's endgame_advance_screen goes (advance_song, then the next-song screen and its loading).
 constexpr const char* kTheaterWinScreen = R"DTA(
   {new
     BandScreen
     tbrb_theater_win_screen
     (panels)
-    (TRANSITION_COMPLETE_MSG {ui goto_screen meta_loading_continue_screen})}
+    (TRANSITION_COMPLETE_MSG
+      {if_else
+        {meta_performer is_last_song}
+        {ui goto_screen meta_loading_continue_screen}
+        {do {meta_performer advance_song 0} {ui goto_screen nextsong_screen}}})}
+)DTA";
+
+// The pause menu in the theater: no Lefty Flip, vocal options or Change Difficulty (no track shows,
+// nobody plays). Resume, Restart, New Song and Quit stay.
+bool TheaterPause(hx::Node& root, std::string* error) {
+  int done = 0;
+  for (hx::Node& n : root.items) {
+    if (!n.Heads("new") || n.items.size() < 3) continue;
+    const hx::Node& name = n.items[2];
+    if (!name.IsSym("pausecommand_lefty_flip") && !name.IsSym("pausecommand_vocal_options") &&
+        !name.IsSym("pausecommand_change_difficulty")) {
+      continue;
+    }
+    for (hx::Node& h : n.items) {
+      if (!h.Heads("should_display") || h.items.size() != 2) continue;
+      hx::Node wrapped;
+      if (!Parse(std::string("{if_else {'&&' {exists gamemode} {gamemode in_mode tbrb_theater}} FALSE ") +
+                     "TBRB_ORIGINAL}",
+                 &wrapped, error) ||
+          wrapped.items.empty()) {
+        return false;
+      }
+      wrapped.items[0].items[3] = h.items[1];
+      h.items[1] = wrapped.items[0];
+      ++done;
+    }
+  }
+  if (done != 3) {
+    *error = "pause: the three pause commands' should_display not found";
+    return false;
+  }
+  return true;
+}
+
+// After the song is chosen: no part and difficulty screen (the theater plays every part itself and
+// shows no track), straight to the song's loading, as the ranked head-to-head's preload screen does.
+// The part screen is where the game gives each player a track (a song loaded with a player
+// without one crashes), so this does what it would: drums and vocals by the controller, the first
+// guitar controller on guitar (bass if the song has no guitar part) and any other on bass. Each
+// player keeps their last difficulty. (The numbers are the values of the game's macros:
+// kControllerDrum 0, kControllerVocals 2; kTrackDrum 0, kTrackBass 1, kTrackGuitar 2,
+// kTrackVocals 3.) No panels, as the win screen: the game's panels are made after game.dtb (where
+// this screen is), so naming one here gave the screen a missing panel, and the game crashed
+// loading it.
+constexpr const char* kTheaterReadyScreen = R"DTA(
+  {new
+    BandScreen
+    tbrb_theater_ready_screen
+    (panels)
+    (enter
+      {do
+        ($tbrb_guitar FALSE)
+        {user_mgr
+          foreach_user
+          $user
+          {if
+            {'&&' {$user is_participating} {$user is_local}}
+            {do
+              ($tbrb_ct {$user get_controller_type})
+              {if_else
+                {'==' $tbrb_ct 0}
+                {$user set_track_type 0}
+                {if_else
+                  {'==' $tbrb_ct 2}
+                  {$user set_track_type 3}
+                  {if_else
+                    {'&&' {'!' $tbrb_guitar} {meta_performer part_plays_in_set guitar}}
+                    {do {$user set_track_type 2} {set $tbrb_guitar TRUE}}
+                    {$user set_track_type 1}}}}}
+            {$user set_ready_to_load TRUE}}}})
+    (TRANSITION_COMPLETE_MSG
+      {unless {meta_performer disband_if_bad_configuration} {ui goto_screen loading_screen}})}
 )DTA";
 
 bool TheaterSongScreens(hx::Node& root, std::string* error) {
@@ -1368,6 +1485,13 @@ bool TheaterSongScreens(hx::Node& root, std::string* error) {
     enter->items.push_back(check.items[0]);
     hx::Node song_log;
     if (!Parse("{printf tbrb test_log song_playing {meta_performer song}}", &song_log, error)) {
+      return false;
+    }
+    enter->items.push_back(song_log.items[0]);
+    // Each player's part and controller type (an instrument chosen in SETTINGS without a restart).
+    if (!Parse("{beatmatch foreach_active_player $p {do ($u {$p get_user}) {if $u {printf tbrb test_log "
+               "player_part {$u get_pad_num} {$u get_track_sym} {$u get_controller_sym}}}}}",
+               &song_log, error)) {
       return false;
     }
     enter->items.push_back(song_log.items[0]);
@@ -1430,9 +1554,10 @@ bool TheaterSongScreens(hx::Node& root, std::string* error) {
   for (size_t k = funcs.items.size(); k-- > 0;) {
     root.items.insert(root.items.begin() + at, funcs.items[k]);
   }
-  hx::Node win;
-  if (!Parse(kTheaterWinScreen, &win, error)) return false;
+  hx::Node win, ready;
+  if (!Parse(kTheaterWinScreen, &win, error) || !Parse(kTheaterReadyScreen, &ready, error)) return false;
   root.items.push_back(win.items[0]);
+  root.items.push_back(ready.items[0]);
   return true;
 }
 
@@ -2424,6 +2549,7 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
         [top](hx::Node& root, std::string* e) { return TheaterMainScript(root, top, e); });
     add("config/gen/modes.dtb", TheaterModes);
     add("ui/gen/game.dtb", TheaterSongScreens);
+    add("ui/pause/gen/pause.dtb", TheaterPause);
   }
   if (options.rumble_events) {
     add("ui/track/gen/gem_smasher.dtb", RumbleSmasher);

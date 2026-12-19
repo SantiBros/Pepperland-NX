@@ -25,6 +25,15 @@
 // instead of switching every 16 s (world_rate_adaptive.h). Since 1.1.0 a scene's first 25 s (its
 // loading) do not count towards that, and a settled venue is tried again after 45 s, then 90, then
 // every 180 s, instead of never until the next scene.
+//
+// 1.1.0 (after a console test): the game's rhythm made the venue's film run at half its speed
+// against the song: in "All You Need Is Love", when many effects came on at once, the frames ran
+// late, the venue went back to every other frame and its film slowed down while the notes and the
+// song kept time (with the frame rate itself steady, as it was meant to). The venue's animation is
+// stepped per processed frame, so 15 processed frames a second play it at half speed. Now the venue
+// is processed in every frame of a song; the dynamic 3D resolution (tbrb_native_scene_dynamic) is
+// what lowers the GPU work when frames run late. The old fallback is still there, off, as
+// tbrb_full_rate_venue_fallback.
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -41,9 +50,14 @@
 
 REXCVAR_DEFINE_BOOL(tbrb_full_rate_venue, true, "TBRB/Performance",
                     "Venue at the full frame rate|The game redraws the stage and the band every "
-                    "other frame (made for 60 frames a second: 15 a second here, which looks slow). "
-                    "On: every frame while the frame rate holds, the game's own rhythm when frames "
-                    "run late. Off: always the game's rhythm (less GPU work)");
+                    "other frame (made for 60 frames a second: 15 a second here, which plays the "
+                    "venue's film at half speed). On: every frame. Off: always the game's rhythm "
+                    "(less GPU work)");
+REXCVAR_DEFINE_BOOL(tbrb_full_rate_venue_fallback, false, "TBRB/Advanced",
+                    "Venue fallback to the game's rhythm|On: when frames run late the venue goes back "
+                    "to every other frame for a while (less GPU work, but its film then plays at "
+                    "half speed against the song). Off: every frame always (the dynamic 3D "
+                    "resolution lowers the GPU work instead)");
 REXCVAR_DEFINE_UINT32(tbrb_full_rate_venue_late_ms, 35, "TBRB/Advanced",
                       "The full-rate venue goes back to the game's rhythm for a while when the "
                       "last 30 frames took longer than this on average, in ms (30 frames a second "
@@ -190,7 +204,8 @@ REX_HOOK_RAW(sub_8241BFC0) {
   const uint32_t counter = ctx.r3.u32;
   const bool plain = fps > 0.0f && fps < 34.0f && base[counter] == 0 && base[counter + 20] == 0;
   if (plain) {
-    if (REXCVAR_GET(tbrb_full_rate_venue) && FullRateNow()) {
+    if (REXCVAR_GET(tbrb_full_rate_venue) &&
+        (!REXCVAR_GET(tbrb_full_rate_venue_fallback) || FullRateNow())) {
       g_full_frames.fetch_add(1, std::memory_order_relaxed);
 #if defined(TBRB_PC_TEST)
       TestLogProcess(base, counter, 7, fps, plain);

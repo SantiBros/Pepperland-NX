@@ -101,6 +101,8 @@ REXCVAR_DECLARE(std::string, tbrb_language);
 REXCVAR_DECLARE(std::string, tbrb_player_name);
 REXCVAR_DECLARE(std::string, tbrb_controls);
 REXCVAR_DECLARE(bool, tbrb_auto_strum);
+REXCVAR_DECLARE(bool, tbrb_chart_strum);
+REXCVAR_DECLARE(bool, tbrb_theater_awake);
 REXCVAR_DECLARE(double, tbrb_display_gamma);
 REXCVAR_DECLARE(bool, tbrb_rumble);
 REXCVAR_DECLARE(std::string, tbrb_instruments);
@@ -136,6 +138,14 @@ void TbrbCaptureStart(bool overdrive);
 int TbrbCapturePoll(std::string* button);
 void TbrbSetInSong(bool on);
 void TbrbTheaterSet(bool on);
+void TbrbInstrumentsChanged();  // tbrb_input.cpp
+void TbrbTheaterAwakeChanged();  // tbrb_theater.cpp
+// tbrb_song_chart.cpp
+void TbrbChartInstall(rex::Runtime* runtime);
+void TbrbChartSong(const std::string& song);
+void TbrbChartPlayer(int pad, const std::string& part, const std::string& difficulty);
+void TbrbChartSongEnd();
+void TbrbChartJudged(bool miss, int pad);
 
 // printf's script function, and the game's evaluator of a script argument (returns the value's
 // node: a command runs, a $variable gives its value, a [property] its value).
@@ -303,11 +313,38 @@ int ControlsSelect(size_t choice) {
   return kNow;
 }
 
-int StrumCurrent() { return REXCVAR_GET(tbrb_auto_strum) ? 0 : 1; }
+// Auto Strum: Smart (by the song's chart), Simple (every press waits the chord window) or Off.
+int StrumCurrent() {
+  if (!REXCVAR_GET(tbrb_auto_strum)) return 2;
+  return REXCVAR_GET(tbrb_chart_strum) ? 0 : 1;
+}
 
 int StrumSelect(size_t choice) {
-  REXCVAR_SET(tbrb_auto_strum, choice == 0);
-  SaveSettings({{"tbrb_auto_strum", choice == 0 ? "true" : "false"}});
+  REXCVAR_SET(tbrb_auto_strum, choice != 2);
+  if (choice != 2) REXCVAR_SET(tbrb_chart_strum, choice == 0);
+  SaveSettings({{"tbrb_auto_strum", choice != 2 ? "true" : "false"},
+                {"tbrb_chart_strum", (choice == 2 ? REXCVAR_GET(tbrb_chart_strum) : choice == 0)
+                                         ? "true"
+                                         : "false"}});
+  return kNow;
+}
+
+// B goes back in menus: the buttons at once, the on-screen prompt of "back" at the next start.
+int MenuBackCurrent() { return REXCVAR_GET(tbrb_menu_back_b) ? 0 : 1; }
+
+int MenuBackSelect(size_t choice) {
+  REXCVAR_SET(tbrb_menu_back_b, choice == 0);
+  SaveSettings({{"tbrb_menu_back_b", choice == 0 ? "true" : "false"}});
+  return kNextStart;
+}
+
+// Theater Mode keeps the screen on (tbrb_theater.cpp).
+int TheaterAwakeCurrent() { return REXCVAR_GET(tbrb_theater_awake) ? 0 : 1; }
+
+int TheaterAwakeSelect(size_t choice) {
+  REXCVAR_SET(tbrb_theater_awake, choice == 0);
+  SaveSettings({{"tbrb_theater_awake", choice == 0 ? "true" : "false"}});
+  TbrbTheaterAwakeChanged();
   return kNow;
 }
 
@@ -523,8 +560,10 @@ struct Actions {
   bool label_shows_value;
 };
 
-// 1.1.0: the instrument every controller plays (tbrb_instruments, read at start), the drums'
-// buttons, the Discord status and the downloadable content.
+// 1.1.0: the instrument every controller plays (tbrb_instruments; since the console test it changes
+// at once: the port's mapping, and each changed controller shown to the game as unplugged for a
+// moment and plugged in again, so the game reads its new type, tbrb_input.cpp), the drums' buttons,
+// the Discord status and the downloadable content.
 // "gamepad" is the vocalist's controller (the game offers vocals when a microphone is connected).
 const char* const kInstruments[] = {"guitar", "bass", "drums", "gamepad"};
 
@@ -539,7 +578,8 @@ int InstrumentCurrent() {
 int InstrumentSelect(size_t choice) {
   REXCVAR_SET(tbrb_instruments, std::string(kInstruments[choice]));
   SaveSettings({{"tbrb_instruments", TomlString(kInstruments[choice])}});
-  return kNextStart;  // the game reads what each controller is when it starts
+  TbrbInstrumentsChanged();  // the port's mapping now, and a replug so the game reads the new type
+  return kNow;
 }
 
 const char* const kDrumLayouts[] = {"triggers", "face"};
@@ -649,6 +689,8 @@ const Actions kActions[] = {
     {"tbrb_discord_icon", DiscordIconCurrent, DiscordIconSelect, true},
     {"tbrb_theater_sfx", TheaterSfxCurrent, TheaterSfxSelect, true},
     {"tbrb_theater_crowd", TheaterCrowdCurrent, TheaterCrowdSelect, true},
+    {"tbrb_theater_awake", TheaterAwakeCurrent, TheaterAwakeSelect, true},
+    {"tbrb_menu_back", MenuBackCurrent, MenuBackSelect, true},
 };
 
 // The menu table's setting and the port's actions for it, by token.
@@ -768,7 +810,22 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
   if (command == "update_percent") return TbrbUpdatePercent();
   if (command == "update_version") return TbrbUpdateVersionPart(size > 3 ? EvaluatedInt(ctx, base, nodes + 24, 0) : 0);
   if (command == "song") {  // {printf tbrb song 1|0}: a gameplay screen entered or left
-    TbrbSetInSong(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
+    const bool on = size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0;
+    TbrbSetInSong(on);
+    if (!on) TbrbChartSongEnd();
+    return 0;
+  }
+  // The song's chart for the auto strum (tbrb_song_chart.cpp): {printf tbrb chart_song SONG} and
+  // {printf tbrb chart_player PAD PART DIFFICULTY} as a song's screen opens.
+  if (command == "chart_song") {
+    TbrbChartSong(size > 3 ? EvaluatedSymbol(ctx, base, nodes + 24) : std::string());
+    return 0;
+  }
+  if (command == "chart_player" && size > 5) {
+    const int pad = EvaluatedInt(ctx, base, nodes + 24, -1);
+    const std::string part = EvaluatedSymbol(ctx, base, nodes + 32);
+    const std::string difficulty = EvaluatedSymbol(ctx, base, nodes + 40);
+    TbrbChartPlayer(pad, part, difficulty);
     return 0;
   }
   if (command == "theater") {  // {printf tbrb theater 1|0}: Theater Mode's song started or ended
@@ -779,8 +836,11 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
     // {printf tbrb rumble hit} or {printf tbrb rumble miss PAD}
     const std::string kind = size > 3 ? LiteralSymbol(base, nodes + 24) : std::string();
     if (kind == "miss" && size > 4) {
-      TbrbRumbleEvent(true, EvaluatedInt(ctx, base, nodes + 32, -1));
+      const int pad = EvaluatedInt(ctx, base, nodes + 32, -1);
+      TbrbChartJudged(true, pad);
+      TbrbRumbleEvent(true, pad);
     } else if (kind == "hit") {
+      TbrbChartJudged(false, -1);
       TbrbRumbleEvent(false, -1);
     }
     return 0;
@@ -885,6 +945,7 @@ void TbrbSettingsMenuInstall(rex::Runtime* runtime, const std::filesystem::path&
                              uint32_t image_base, uint32_t image_size) {
   g_runtime = runtime;
   g_config_path = config_path;
+  TbrbChartInstall(runtime);
   // The volume applies whether or not the menu is there; a change in the settings overlay too.
   ApplyVolume();
   rex::cvar::RegisterChangeCallback("tbrb_volume",

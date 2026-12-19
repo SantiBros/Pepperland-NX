@@ -9,21 +9,104 @@ limits, by its logs and the game's own state. The PC here draws a song at about 
 (software graphics), so the song tests check that things start and reach the game, not whole
 songs. A test build of 1.1.0 was then played on a Switch Lite (Atmosphère 1.11.2, firmware 22.5.0);
 what its logs showed is under each item as **On a Switch Lite**. That test found a crash in
-SETTINGS > CONTROLS and sounds that Theater Mode should not play; those fixes and the other changes
-made after it (the first item below, and the parts marked "after the console test") were checked
+SETTINGS > CONTROLS and sounds that Theater Mode should not play, and asked for chords and stray
+notes with Auto Strum to be fixed, the instrument to change without a restart, the stage to keep
+its speed in heavy songs and Theater Mode to be simpler; those fixes and the other changes made
+after it (the first two items below, and the parts marked "after the console test") were checked
 on the PC build only. What still needs the console is said under each item.
 
+- **The last changes before the release** (after the console test; checked on the PC build and,
+  for Auto Strum, against the songs' charts; **none of them played on a console yet**):
+  - **Chords, and notes that played themselves (Auto Strum).** Two complaints from the console
+    test: a chord pressed right was marked wrong, and repeated notes, quick runs and even single
+    notes were sometimes played when they weren't pressed. Both came from the way Auto Strum
+    guessed when to strum. It strummed as soon as one fret was down, and waited only 40 ms for the
+    others: two thumbs that land 50 ms apart gave a strum with one fret (a wrong note) and a second
+    strum for the chord (an extra, wrong strum). And the game saw every press and release of a
+    fret the moment it happened, between strums too, and Rock Band takes a fret change during a
+    note as a hammer-on or a pull-off: a note played that wasn't pressed, then the real press as
+    an extra strum. **What 1.1.0 does (Auto Strum: Smart, the default):** the port reads the song's
+    chart, the notes of each player's part and difficulty, from the game's archive or the DLC
+    package as the game does (`tbrb_chart_strum`), and matches each press to the note it is for (the
+    nearest note not yet played, by the song's own clock). A single note strums the moment its
+    fret is pressed (40 ms sooner than before). A chord strums when all its frets are down, up to
+    90 ms apart (`tbrb_chord_limit_ms`), or after that with the ones that are. A button still held
+    from the note before that isn't part of the new note is left out of it. And the game sees the
+    frets only with their strum: a press is hidden until its strum, and between strums the game
+    sees the last strum's frets while they are held, until the highest is let go (then none), so a
+    release never shows it a lower fret alone. **Simple** is the earlier way, without the chart;
+    **Off** strums with the D-pad. If you calibrated the delay with the test build, calibrate
+    again: single notes now come 40 ms sooner.
+    - Checked with `tools/checks/strum_check.cpp`, which reads a song's real chart and plays it as
+      a player on buttons would (each press on time give or take about 18 ms, a chord's frets
+      spread over a few tens of ms, sometimes more than 40, the button of the note before often let
+      go late, and the song's clock 40 ms off either way), judges each strum as Rock Band does (the
+      nearest note within its 100 ms, a single note by its highest fret, a chord by exactly its
+      frets) and counts the fret changes the game would see without a strum. Day Tripper, Helter
+      Skelter, I Want to Hold Your Hand, Revolution, Taxman and Twist and Shout, guitar at all four
+      difficulties and bass on Expert, the test build's way against the new one: with unevenly
+      pressed chords, chords played right 87.3 % → 97.4 %, wrong strums 7168 → 732, fret changes
+      without a strum 2661 → 0; with buttons let go late, wrong strums 2033 → 439 and fret changes
+      6070 → 0; Helter Skelter on Expert alone, notes hit 89.4 % → 97.5 %. Single notes strum at
+      the press (0 ms) instead of 40 ms after it. Every case passes (the chart never does worse).
+    - Checked on the PC build: the chart is found and read when a song starts (from the game's
+      archive in a few milliseconds; and from a DLC package, as All You Need Is Love's: 96,522 bytes, 626 notes on Expert guitar), with each guitar or bass player's part and
+      difficulty, and presses during a song are matched to their notes. **Not played on a console
+      yet**: the feel of it is what the next test should tell.
+  - **The instrument changes at once.** SETTINGS > CONTROLS > Instrument (Guitar, Bass, Drums or
+    Vocals) no longer needs a restart, as the PS3 game's controller mods do it. The game reads a
+    controller's instrument only when the controller connects, so the port shows the game that
+    controller unplugged for 0.4 s and plugged in again as the new instrument, and the buttons
+    follow it at the same moment (frets and Auto Strum, the drum pads and kick, or the
+    microphone). SETTINGS is in the main menu, so it is changed between songs, before a band
+    lobby is joined.
+    - Checked on the PC build: Drums chosen in SETTINGS, and the game read controller 0 again as drums
+      half a second later, with no restart and no crash; that player then joined Quickplay's lobby
+      as the drummer, the song started on the drum part, and every pad press (ZL, L, R, ZR, B)
+      reached the game as its drum pad. **Not tested on a console yet**, nor vocals with a real
+      microphone after a switch.
+  - **The stage at its speed in heavy songs.** In "All You Need Is Love" the stage (its animation
+    and the video on its screens) slowed down while the notes kept time and the frame rate stayed
+    steady. The game moves the stage a fixed step per update, and on frames over their time the
+    port updated the stage every other frame, so in a heavy song it moved at half its speed. That
+    fallback is off now (`tbrb_full_rate_venue_fallback = false`): the stage is updated on every
+    frame and stays in time with the song. **Not measured on a console yet:** if the heaviest songs
+    then lose frames, turn the fallback back on in the debug menu's Performance tab and say so in
+    an issue.
+  - **Theater Mode, simpler.** Only what watching needs: after the band lobby (+ goes on, as in
+    Quickplay) and the song list, the chosen song loads at once, without the part and difficulty
+    screen (each player gets the part of their controller: drums, vocals, the first guitar on
+    guitar and another on bass; the track is hidden anyway). The pause menu has no Lefty Flip,
+    vocal options or Change Difficulty; Resume, Restart, New Song and Quit stay. A setlist now
+    plays all its songs, one after another (the test build played only the first). Its settings
+    have their own group, SETTINGS > THEATER MODE: Gameplay Sounds, Crowd Sounds, and **Keep
+    Screen On** (`tbrb_theater_awake`, on by default), which keeps the Switch from dimming the
+    screen and going to sleep while a song plays and nobody touches the controls.
+    - Checked on the PC build: from the main menu through the lobby and the song list straight
+      to the song, with no part screen; at its end back to the song list; the pause menu with
+      Resume, Restart, Achievements, New Song and Quit, and New Song back to the song list; a
+      setlist of two songs played both, each with the track hidden, every part on autoplay and
+      no gameplay sounds or crowd; the save file unchanged. Keep Screen On calls the Switch's own
+      "media playing" switch, which a PC doesn't have: **not tested on a console yet.**
+  - **New settings in SETTINGS:** Auto Strum's Smart and Simple, Keep Screen On, and **B Goes Back**
+    (SYSTEM, `tbrb_menu_back_b`, moved from the debug menu). The groups: Performance (Frame Rate,
+    3D Resolution, CPU Cores), Picture, Sound (Volume, Microphone), Language, Controls, System and
+    Theater Mode, each with at most seven entries.
+    - Checked on the PC build: every entry of SETTINGS, of each of its seven groups and of Button
+      Mapping opened and closed again, with no crash; every port text in all five languages as the game shows
+      it (144 texts, none wrong), and the debug menu's tabs in each language.
 - **SETTINGS reorganized, and the crash in CONTROLS fixed** (after the console test). The test
   build closed with a crash as soon as SETTINGS > CONTROLS was opened. The game's menu pop-up has
   seven buttons, and CONTROLS had eight entries: the game's own script that fills the buttons asked
   for an eighth one, which isn't there, and read memory at address 0 (the same stack in both crash
   logs; reproduced on the PC build). Every list now has at most seven entries, the port checks the
   whole SETTINGS menu before it patches it in, and `tools/checks/menu_patch_check.cpp` fails on a
-  list that is too long or nested too deep. SETTINGS now has: Frame Rate, 3D Resolution,
-  **Picture** (Brightness, Color, Sharpness, Button Prompts), **Sound** (Volume, Microphone, Theater
-  Sound Effects, Theater Crowd Sounds), Language, **Controls** (Instrument, Layout, Button Mapping,
-  Auto Strum, Whammy Bar, Drums Layout, Vibration) and **System** (Player Name, Updates, Automatic
-  Updates, Discord Status, Discord Picture, Downloadable Content, CPU Cores). Vibration and its
+  list that is too long or nested too deep. SETTINGS now has: **Performance** (Frame Rate, 3D
+  Resolution, CPU Cores), **Picture** (Brightness, Color, Sharpness, Button Prompts), **Sound**
+  (Volume, Microphone), Language, **Controls** (Instrument, Layout, Button Mapping, Auto Strum,
+  Whammy Bar, Drums Layout, Vibration), **System** (Player Name, Updates, Automatic Updates, Discord
+  Status, Discord Picture, Downloadable Content, B Goes Back) and **Theater Mode** (Gameplay Sounds,
+  Crowd Sounds, Keep Screen On). Vibration and its
   strength are now one list (Off, or 20% to 100%). The player's options that were only in the debug
   menu are here now (Color, Sharpness, Button Prompts, Whammy Bar, Discord Picture), and the debug
   menu keeps the testing and tuning settings (below).
@@ -97,17 +180,17 @@ on the PC build only. What still needs the console is said under each item.
   audio plays. **Gameplay sounds** are off: no Overdrive (Beatlemania) phrases, so no "ready",
   deploy or spent cues, no star, streak or track sounds, no miss sounds, no song-end sound. The
   **crowd** is off: the venue's crowd noise (its intro, the loops that follow the band and the
-  venue's intro and outro), its reactions and its cheer at the end. SETTINGS > SOUND turns each
-  back on by itself, as Quickplay plays it: **Theater Sound Effects** (`tbrb_theater_sfx`) and
-  **Theater Crowd Sounds** (`tbrb_theater_crowd`), both Off by default. They apply when THEATER MODE
+  venue's intro and outro), its reactions and its cheer at the end. SETTINGS > THEATER MODE turns
+  each back on by itself, as Quickplay plays it: **Gameplay Sounds** (`tbrb_theater_sfx`) and
+  **Crowd Sounds** (`tbrb_theater_crowd`), both Off by default. They apply when THEATER MODE
   is chosen in the main menu (choose it again after changing them). How: Theater Mode is a game
   mode of its own (below) in four forms, one for each pair of settings, with the game's own mode
   switches (the ones practice and head-to-head use); the few sounds the game's scripts play
   themselves (the Overdrive meter's "ready" cue, the miss, deploy and save cues, the crowd's cheer)
   are skipped while their setting is off, and the venue's crowd is switched off as the game's own
-  debug cheat does it. The song's audio and the venue's picture are not touched. Choose players and parts as
-  in Quickplay (any part: vocals need no microphone here). Leave with + and the pause menu, as any
-  song; at its end it goes back to the song list, with no results screen, and the song is not
+  debug cheat does it. The song's audio and the venue's picture are not touched. Players join as
+  in Quickplay (any instrument: vocals need no microphone here); since the release there is no part
+  and difficulty screen (above). Leave with + and the pause menu, as any song; at its end it goes back to the song list, with no results screen, and the song is not
   recorded as played (no scores, stars or unlocks). It is a game mode of its own, a copy of local
   Quickplay that cannot fail and sends nothing to leaderboards. Back in the main menu, THEATER
   MODE is the choice selected. The main menu has room for seven choices: with the online menus
@@ -179,7 +262,7 @@ on the PC build only. What still needs the console is said under each item.
     setting changes live. **Not measured on a console:** whether it raises the frame rate or the
     venue's full-rate share, or lets the game hold them at lower clocks, is what a test on the
     Switch has to show. If songs stutter or the audio crackles with it, set it to Game.
-- **Three or four CPU cores** (`tbrb_cpu_cores`, SETTINGS > SYSTEM > CPU Cores). A homebrew started from the Homebrew Menu (holding R on a game) gets
+- **Three or four CPU cores** (`tbrb_cpu_cores`, SETTINGS > PERFORMANCE > CPU Cores). A homebrew started from the Homebrew Menu (holding R on a game) gets
   three of the Switch's four cores; the fourth (core 3) is the system's. Started with four, the
   port now uses it the way the GTA IV and Prototype Switch ports do (their "system core", itself
   from NetherSX2_nx): the game's own threads stay on cores 0-2 as always, and the port's
@@ -765,10 +848,100 @@ fotograma por segundo (gráficos por software), así que las pruebas de cancione
 cosas empiezan y llegan al juego, no canciones enteras. Después se jugó una versión de prueba de la
 1.1.0 en una Switch Lite (Atmosphère 1.11.2, firmware 22.5.0); lo que mostraron sus logs está en
 cada punto como **En una Switch Lite**. Esa prueba encontró un cierre en AJUSTES > CONTROLES y
-sonidos que el Modo Cine no debía reproducir; esos arreglos y los demás cambios hechos después (el
-primer punto de abajo, y las partes marcadas "tras la prueba en consola") se comprobaron solo en la
-versión de PC. Lo que todavía necesita la consola se dice en cada punto.
+sonidos que el Modo Cine no debía reproducir, y pidió arreglar los acordes y las notas sueltas con el
+Rasgueo automático, cambiar de instrumento sin reiniciar, que el escenario mantenga su velocidad en
+las canciones pesadas y un Modo Cine más sencillo; esos arreglos y los demás cambios hechos después
+(los dos primeros puntos de abajo, y las partes marcadas "tras la prueba en consola") se
+comprobaron solo en la versión de PC. Lo que todavía necesita la consola se dice en cada punto.
 
+- **Los últimos cambios antes de la versión final** (tras la prueba en consola; comprobados en la
+  versión de PC y, el Rasgueo automático, contra las partituras de las canciones; **ninguno se ha
+  jugado todavía en consola**):
+  - **Acordes, y notas que se tocaban solas (Rasgueo automático).** Dos quejas de la prueba en
+    consola: un acorde pulsado bien se marcaba como fallo, y las notas repetidas, las rápidas e
+    incluso notas sueltas a veces sonaban sin haberlas pulsado. Las dos venían de cómo el Rasgueo
+    automático adivinaba cuándo rasguear. Rasgueaba en cuanto había un traste pulsado y solo
+    esperaba 40 ms a los demás: dos pulgares que llegan con 50 ms de diferencia daban un rasgueo
+    con un traste (una nota mal) y un segundo rasgueo para el acorde (un rasgueo de más, también
+    mal). Y el juego veía cada pulsación y cada soltar de un traste en el momento, también entre
+    rasgueos, y Rock Band toma un cambio de traste durante una nota como un hammer-on o un
+    pull-off: una nota tocada que nadie pulsó, y luego la pulsación de verdad como un rasgueo de
+    más. **Qué hace la 1.1.0 (Rasgueo automático: Inteligente, por defecto):** el port lee la
+    partitura de la canción, las notas de la parte y la dificultad de cada jugador, del archivo del
+    juego o del paquete DLC como hace el juego (`tbrb_chart_strum`), y empareja cada pulsación con la
+    nota a la que va (la más cercana que aún no se tocó, por el reloj de la propia canción). Una nota
+    sola se rasguea en cuanto se pulsa su traste (40 ms antes que antes). Un acorde se rasguea
+    cuando están pulsados todos sus trastes, con hasta 90 ms entre ellos (`tbrb_chord_limit_ms`), o
+    pasado ese tiempo con los que estén. Un botón que sigue pulsado de la nota anterior y que no es
+    de la nueva se deja fuera. Y el juego ve los trastes solo con su rasgueo: una pulsación queda
+    oculta hasta su rasgueo, y entre rasgueos el juego ve los trastes del último mientras siguen
+    pulsados, hasta que se suelta el más alto (entonces ninguno), así que soltar nunca le enseña un
+    traste más bajo solo. **Simple** es la forma de antes, sin la partitura; **No** rasguea con la
+    cruceta. Si calibraste el retardo con la versión de prueba, vuelve a calibrar: las notas solas
+    llegan ahora 40 ms antes.
+    - Comprobado con `tools/checks/strum_check.cpp`, que lee la partitura real de una canción y la
+      toca como lo haría alguien con botones (cada pulsación a tiempo con unos 18 ms arriba o abajo,
+      los trastes de un acorde repartidos en unas decenas de ms, a veces más de 40, el botón de la
+      nota anterior a menudo soltado tarde, y el reloj de la canción 40 ms desviado hacia un lado u
+      otro), juzga cada rasgueo como Rock Band (la nota más cercana dentro de sus 100 ms, una nota
+      sola por su traste más alto, un acorde por exactamente sus trastes) y cuenta los cambios de
+      traste que el juego vería sin rasgueo. Day Tripper, Helter Skelter, I Want to Hold Your Hand,
+      Revolution, Taxman y Twist and Shout, guitarra en las cuatro dificultades y bajo en Experto,
+      la forma de la versión de prueba contra la nueva: con los acordes pulsados de forma desigual,
+      acordes bien tocados 87,3 % → 97,4 %, rasgueos fallados 7168 → 732, cambios de traste sin
+      rasgueo 2661 → 0; con botones soltados tarde, rasgueos fallados 2033 → 439 y cambios de traste
+      6070 → 0; solo Helter Skelter en Experto, notas acertadas 89,4 % → 97,5 %. Las notas solas se
+      rasguean al pulsar (0 ms) en vez de 40 ms después. Todos los casos pasan (la partitura nunca
+      lo hace peor).
+    - Comprobado en PC: la partitura se encuentra y se lee al empezar la canción (del archivo del
+      juego en unos milisegundos; y de un paquete DLC, como el de All You Need Is Love: 96.522 bytes, 626 notas en guitarra Experto), con la parte y la dificultad de cada jugador de
+      guitarra o bajo, y las pulsaciones durante la canción se emparejan con sus notas. **Sin jugar
+      en consola todavía**: la próxima prueba tiene que decir cómo se siente.
+  - **El instrumento cambia al momento.** AJUSTES > CONTROLES > Instrumento (Guitarra, Bajo,
+    Batería o Voz) ya no necesita reiniciar, como lo hacen los mods de mando del juego de PS3. El
+    juego lee el instrumento de un mando solo cuando el mando se conecta, así que el port le enseña
+    ese mando desconectado durante 0,4 s y conectado otra vez como el nuevo instrumento, y los
+    botones lo siguen en el mismo momento (trastes y Rasgueo automático, los parches y el pedal de
+    la batería, o el micrófono). AJUSTES está en el menú principal, así que se cambia entre
+    canciones, antes de entrar en una sala de grupo.
+    - Comprobado en PC: Batería elegida en AJUSTES, y el juego volvió a leer el mando 0 como
+      batería medio segundo después, sin reiniciar y sin cierres; ese jugador entró luego en la sala
+      de Juego rápido como batería, la canción empezó con la parte de batería, y cada pulsación de
+      parche (ZL, L, R, ZR, B) llegó al juego como su parche. **Sin probar en consola todavía**, ni
+      la voz con un micrófono real tras un cambio.
+  - **El escenario a su velocidad en las canciones pesadas.** En "All You Need Is Love" el escenario
+    (su animación y el vídeo de sus pantallas) iba más lento mientras las notas seguían a tiempo y
+    los fps se mantenían. El juego mueve el escenario un paso fijo por actualización, y en los
+    fotogramas que se pasaban de tiempo el port actualizaba el escenario uno de cada dos, así que en
+    una canción pesada se movía a la mitad de su velocidad. Esa vuelta atrás está apagada ahora
+    (`tbrb_full_rate_venue_fallback = false`): el escenario se actualiza en cada fotograma y va a
+    tiempo con la canción. **Sin medir en consola todavía:** si las canciones más pesadas pierden
+    fotogramas así, vuelve a activarla en la pestaña Rendimiento del menú de depuración y cuéntalo
+    en un issue.
+  - **Modo Cine, más sencillo.** Solo lo que hace falta para mirar: después de la sala del grupo
+    (+ sigue, como en Juego rápido) y la lista de canciones, la canción elegida se carga al momento,
+    sin la pantalla de parte y dificultad (cada jugador recibe la parte de su mando: batería, voz,
+    la primera guitarra a la guitarra y otra al bajo; la pista está oculta de todas formas). El menú
+    de pausa no tiene Modo zurdo, Opciones de voz ni Cambiar dificultad; Reanudar, Reiniciar, Nueva
+    canción y Salir se quedan. Una lista de canciones ahora suena entera, una tras otra (la versión
+    de prueba solo tocaba la primera). Sus ajustes tienen su propio grupo, AJUSTES > MODO CINE:
+    Sonidos del juego, Sonido del público, y **Pantalla siempre encendida** (`tbrb_theater_awake`,
+    sí por defecto), que evita que la Switch atenúe la pantalla y se duerma mientras suena una
+    canción y nadie toca los mandos.
+    - Comprobado en PC: desde el menú principal por la sala y la lista de canciones directamente a
+      la canción, sin pantalla de parte; al terminar, de vuelta a la lista; el menú de pausa con
+      Reanudar, Reiniciar, Logros, Nueva canción y Salir, y Nueva canción de vuelta a la lista; una
+      lista de dos canciones tocó las dos, cada una con la pista oculta, todas las partes en
+      automático y sin sonidos del juego ni público; la partida guardada sin cambios. Pantalla
+      siempre encendida usa el interruptor de "reproducción multimedia" de la propia Switch, que un
+      PC no tiene: **sin probar en consola todavía.**
+  - **Ajustes nuevos en AJUSTES:** Inteligente y Simple del Rasgueo automático, Pantalla siempre
+    encendida, y **B para volver** (SISTEMA, `tbrb_menu_back_b`, traído del menú de depuración). Los
+    grupos: Rendimiento (Fotogramas, Resolución 3D, Núcleos de CPU), Imagen, Sonido (Volumen,
+    Micrófono), Idioma, Controles, Sistema y Modo Cine, cada uno con siete entradas como mucho.
+    - Comprobado en PC: cada entrada de AJUSTES, de cada uno de sus siete grupos y de Asignar
+      botones abierta y cerrada otra vez, sin cierres; cada texto del port en los cinco idiomas tal como lo muestra el
+      juego (144 textos, ninguno mal), y las pestañas del menú de depuración en cada idioma.
 - **AJUSTES reorganizado, y arreglado el cierre en CONTROLES** (tras la prueba en consola). La
   versión de prueba se cerraba con un error en cuanto se abría AJUSTES > CONTROLES. La ventana de
   menú del juego tiene siete botones, y CONTROLES tenía ocho entradas: el propio script del juego que
@@ -776,11 +949,12 @@ versión de PC. Lo que todavía necesita la consola se dice en cada punto.
   pila en los dos logs del cierre; reproducido en la versión de PC). Ahora ninguna lista pasa de
   siete entradas, el port comprueba todo el menú AJUSTES antes de ponerlo en el juego, y
   `tools/checks/menu_patch_check.cpp` falla con una lista demasiado larga o anidada demasiado hondo.
-  AJUSTES tiene ahora: Fotogramas, Resolución 3D, **Imagen** (Brillo, Color, Nitidez, Botones en
-  pantalla), **Sonido** (Volumen, Micrófono, Efectos en Modo Cine, Público en Modo Cine), Idioma,
+  AJUSTES tiene ahora: **Rendimiento** (Fotogramas, Resolución 3D, Núcleos de CPU), **Imagen**
+  (Brillo, Color, Nitidez, Botones en pantalla), **Sonido** (Volumen, Micrófono), Idioma,
   **Controles** (Instrumento, Botones, Asignar botones, Rasgueo automático, Barra de vibrato, Botones
-  de batería, Vibración) y **Sistema** (Nombre del jugador, Actualizaciones, Buscar al iniciar,
-  Estado en Discord, Imagen de Discord, Contenido descargable, Núcleos de CPU). La vibración y su
+  de batería, Vibración), **Sistema** (Nombre del jugador, Actualizaciones, Buscar al iniciar,
+  Estado en Discord, Imagen de Discord, Contenido descargable, B para volver) y **Modo Cine**
+  (Sonidos del juego, Sonido del público, Pantalla siempre encendida). La vibración y su
   intensidad son ahora una sola lista (No, o del 20 % al 100 %). Las opciones del jugador que solo
   estaban en el menú de depuración están ahora aquí (Color, Nitidez, Botones en pantalla, Barra de
   vibrato, Imagen de Discord), y el menú de depuración se queda con los ajustes de pruebas y ajuste
@@ -862,18 +1036,19 @@ versión de PC. Lo que todavía necesita la consola se dice en cada punto.
   apagados: sin frases de Overdrive (Beatlemania), así que sin avisos de "lista", de activación o de
   fin, sin sonidos de estrellas, rachas o pista, sin sonidos de fallo ni de final de canción. El
   **público** está apagado: el ruido del público del escenario (su intro, los bucles que siguen a la
-  banda y la intro y el cierre del escenario), sus reacciones y su ovación final. AJUSTES > SONIDO
-  vuelve a activar cada uno por separado, como suena en Juego Rápido: **Efectos en Modo Cine**
-  (`tbrb_theater_sfx`) y **Público en Modo Cine** (`tbrb_theater_crowd`), los dos en No por
+  banda y la intro y el cierre del escenario), sus reacciones y su ovación final. AJUSTES > MODO
+  CINE vuelve a activar cada uno por separado, como suena en Juego Rápido: **Sonidos del juego**
+  (`tbrb_theater_sfx`) y **Sonido del público** (`tbrb_theater_crowd`), los dos en No por
   defecto. Se aplican al elegir MODO CINE en el menú principal (elígelo otra vez después de
   cambiarlos). Cómo: el Modo Cine es un modo de juego propio (abajo) en cuatro formas, una por cada
   par de ajustes, con los interruptores de modo del propio juego (los que usan la práctica y el cara
   a cara); los pocos sonidos que reproducen los propios scripts del juego (el aviso de "lista" del
   medidor de Overdrive, los de fallo, activación y salvada, la ovación del público) se saltan
   mientras su ajuste está apagado, y el público del escenario se apaga como lo hace el propio truco
-  de depuración del juego. El audio de la canción y la imagen del escenario no se tocan. Elige
-  jugadores y partes como en Juego Rápido (cualquier parte: la voz no necesita micrófono aquí). Se
-  sale con + y el menú de pausa, como en cualquier canción; al terminar vuelve a la lista de
+  de depuración del juego. El audio de la canción y la imagen del escenario no se tocan. Los
+  jugadores entran como en Juego Rápido (cualquier instrumento: la voz no necesita micrófono aquí);
+  desde la versión final no hay pantalla de parte y dificultad (arriba). Se sale con + y el menú de
+  pausa, como en cualquier canción; al terminar vuelve a la lista de
   canciones, sin pantalla de resultados, y la canción no queda registrada como tocada (sin
   puntuaciones, estrellas ni desbloqueos). Es un modo de juego propio, una copia del Juego Rápido
   local que no se puede perder y no envía nada a las clasificaciones. Al volver al menú principal,
@@ -950,7 +1125,7 @@ versión de PC. Lo que todavía necesita la consola se dice en cada punto.
     cambia en vivo. **Sin medir en consola:** si sube los fps o la parte del escenario a velocidad
     completa, o deja al juego mantenerlos con relojes más bajos, es lo que tiene que mostrar una
     prueba en la Switch. Si las canciones dan tirones o el audio cruje con él, ponlo en Juego.
-- **Tres o cuatro núcleos de CPU** (`tbrb_cpu_cores`, AJUSTES > SISTEMA > Núcleos de CPU). Un
+- **Tres o cuatro núcleos de CPU** (`tbrb_cpu_cores`, AJUSTES > RENDIMIENTO > Núcleos de CPU). Un
   homebrew iniciado desde el Homebrew Menu
   (manteniendo R sobre un juego) recibe tres de los cuatro núcleos de la Switch; el cuarto (el
   núcleo 3) es del sistema. Iniciado con cuatro, el port ahora lo usa como los ports de GTA IV y

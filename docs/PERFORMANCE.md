@@ -33,7 +33,7 @@ What the port does on its own, at any clock:
   console yet.** The debug menu's Threads tab and its Performance card show, live, each thread's
   CPU, the frame times and the venue's full-rate share: with them you can compare Main first,
   Main on core 0 and Game at the clocks you use, and find the lowest clocks that hold a song.
-- **A fourth CPU core** (since 1.1.0, SETTINGS > SYSTEM > CPU Cores, 4 by default). Started from
+- **A fourth CPU core** (since 1.1.0, SETTINGS > PERFORMANCE > CPU Cores, 4 by default). Started from
   the Homebrew Menu the port gets three cores, as any homebrew. Started with four (a
   [Sphaira](https://github.com/ITotalJustice/sphaira) forwarder installed with CPU Cores: 4, or
   Sphaira's CPU Cores launch option), the port puts its background work on core 3, the system's
@@ -155,7 +155,7 @@ Lo que el port hace por su cuenta, con cualquier reloj:
   fotograma y la parte del escenario a velocidad completa: con ellos puedes comparar Principal
   primero, Principal en el núcleo 0 y Juego a los relojes que uses, y encontrar los relojes más
   bajos que aguantan una canción.
-- **Un cuarto núcleo de CPU** (desde la 1.1.0, AJUSTES > SISTEMA > Núcleos de CPU, 4 por defecto).
+- **Un cuarto núcleo de CPU** (desde la 1.1.0, AJUSTES > RENDIMIENTO > Núcleos de CPU, 4 por defecto).
   Iniciado desde el Homebrew Menu el port recibe tres núcleos, como cualquier homebrew. Iniciado con
   cuatro (un forwarder de [Sphaira](https://github.com/ITotalJustice/sphaira) instalado con CPU
   Cores: 4, o la opción de arranque CPU Cores de Sphaira), el port pone su trabajo de fondo en el

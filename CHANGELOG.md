@@ -28,13 +28,18 @@ The full notes of the recent versions, with what was measured and what was not, 
   while every part plays itself, with the note track, score and crowd meter hidden. By default only
   the song's own audio plays: no gameplay sounds (no Overdrive: no gold phrases, no "ready" or deploy
   cues; no star, streak, track or miss sounds) and no crowd (no crowd noise, reactions or cheer at
-  the end). SETTINGS > SOUND > Theater Sound Effects and Theater Crowd Sounds turn each back on by
-  itself, as in Quickplay (tbrb_theater_sfx, tbrb_theater_crowd; they apply when THEATER MODE is
-  chosen). Pause and leave as
-  in any song; at its end it goes back to the song list, without results, and nothing is recorded as
-  played. Back in the main menu, THEATER MODE is the choice selected. (With the online menus turned
-  back on, tbrb_offline_menus = false, the main menu has no room left and it is in QUICKPLAY's
-  pop-up instead.)
+  the end). Its own group in SETTINGS, THEATER MODE: Gameplay Sounds and Crowd Sounds turn each back
+  on by itself, as in Quickplay (tbrb_theater_sfx, tbrb_theater_crowd; they apply when THEATER MODE
+  is chosen), and Keep Screen On (tbrb_theater_awake, on by default) keeps the Switch from dimming
+  the screen or going to sleep while a song plays with nobody touching the controls. Only what
+  watching needs: after the band lobby (+ goes on, as in Quickplay) and the song list, the chosen
+  song loads at once, with no part and difficulty screen (each player's part comes from the
+  controller and the track is hidden anyway), and the pause menu has no Lefty Flip, vocal options
+  or Change Difficulty (Resume, Restart, New Song and Quit stay). A setlist plays its songs one
+  after another. At the end it goes back to the song list, without results, and nothing is
+  recorded as played. Back in the main menu, THEATER MODE is the choice selected. (With the online
+  menus turned back on, tbrb_offline_menus = false, the main menu has no room left and it is in
+  QUICKPLAY's pop-up instead.)
 - Discord status with Switch Discord Activity: Discord shows "The Beatles: Rock Band" and whether you
   are in the menus, playing a song or watching one in Theater Mode, instead of "Homebrew", with the
   port's icon. It needs a version of that module that reads homebrew status files (the change is in
@@ -55,7 +60,7 @@ The full notes of the recent versions, with what was measured and what was not, 
   game's other threads, as the console profiles show it is the thread that limits the frame rate.
   main_core also keeps it on core 0; game is the layout before. Not measured on a console yet: the
   Threads tab is there to compare them.
-- Three or four CPU cores (tbrb_cpu_cores; SETTINGS > SYSTEM > CPU Cores and the debug menu's
+- Three or four CPU cores (tbrb_cpu_cores; SETTINGS > PERFORMANCE > CPU Cores and the debug menu's
   Performance tab). 4, the default: when the game is started with four cores (a Sphaira forwarder
   installed with CPU Cores: 4, or Sphaira's CPU Cores launch option), the port's background work
   runs on core 3, as in the GTA IV and Prototype Switch ports: the music and audio threads, the
@@ -65,13 +70,47 @@ The full notes of the recent versions, with what was measured and what was not, 
   on cores 0-2 too (only the shader compiles and the small threads move); the XMA Decoder stays on
   cores 0-2 unless tbrb_core3_xma is on. Not tested on a console yet.
 - The SETTINGS menu reorganized, so every list fits the game's menu (at most seven entries: a list of
-  eight crashed the game) and the player's options of the debug menu are there: Frame Rate, 3D
-  Resolution, Picture (Brightness, Color, Sharpness, Button Prompts), Sound (Volume, Microphone,
-  Theater Sound Effects, Theater Crowd Sounds), Language, Controls (Instrument, Layout, Button Mapping, Auto Strum, Whammy Bar, Drums Layout,
-  Vibration: off or 20-100 % in one list) and System (Player Name, Updates, Automatic Updates,
-  Discord Status, Discord Picture, Downloadable Content, CPU Cores). The debug menu keeps the tuning
-  and test settings and points to SETTINGS for the rest. A check (in the menu patch and
+  eight crashed the game) and the player's options of the debug menu are there: Performance (Frame
+  Rate, 3D Resolution, CPU Cores), Picture (Brightness, Color, Sharpness, Button Prompts), Sound
+  (Volume, Microphone), Language, Controls (Instrument, Layout, Button Mapping, Auto Strum: Smart,
+  Simple or Off, Whammy Bar, Drums Layout, Vibration: off or 20-100 % in one list), System (Player
+  Name, Updates, Automatic Updates, Discord Status, Discord Picture, Downloadable Content, B Goes
+  Back) and Theater Mode (Gameplay Sounds, Crowd Sounds, Keep Screen On). The debug menu keeps the
+  tuning and test settings and points to SETTINGS for the rest. A check (in the menu patch and
   tools/checks/menu_patch_check.cpp) refuses any list over seven entries.
+- The instrument changes at once: Guitar, Bass, Drums or Vocals in SETTINGS > CONTROLS > Instrument
+  takes effect when it is chosen, without starting the game again, as with the PS3 game's controller
+  mods. The game reads a controller's instrument only when the controller connects, so the port
+  shows the game that controller unplugged for 0.4 s and plugged in again as the new instrument;
+  its buttons follow at the same moment (frets and Auto Strum for guitar and bass, the pads and the
+  kick for drums, the microphone for vocals). SETTINGS is in the main menu, so it is changed
+  between songs, before joining a band lobby.
+- Chords and notes that played themselves: Auto Strum now strums by the song's chart (Smart, the
+  default). The port reads the notes of each player's part and difficulty, from the game's archive
+  or the DLC package as the game does, and matches each press to the note it is for: a single note
+  strums the moment its fret is pressed (40 ms sooner than before), a chord as soon as all its
+  frets are down (two thumbs up to 90 ms apart, tbrb_chord_limit_ms), so a chord pressed a little
+  unevenly is no longer split into a wrong one-fret strum and a second strum. A button still held
+  from the note before is left out of the next one. And the game sees frets only with their strum:
+  before, pressing or letting go of a fret between strums showed the game a fret change, which it
+  could take as a hammer-on or a pull-off, a note played that wasn't pressed, followed by the real
+  press as an extra, wrong strum (repeated notes and quick runs were the most affected). Simple is
+  the earlier way, without the chart (every press waits 40 ms for a chord's other frets); Off
+  strums with the D-pad (tbrb_auto_strum, tbrb_chart_strum). Measured with tools/checks/
+  strum_check.cpp, which plays six songs' real charts at four difficulties with fast, uneven
+  presses: on Helter Skelter, Expert, 89.4 % of the notes hit with the old way and 97.5 % now, 1237
+  wrong strums and 122 now, 408 fret changes without a strum and none now. Not played on a console
+  yet. If you calibrated the delay with 1.1.0's test build, calibrate again: single notes come
+  40 ms sooner.
+- The stage at its speed in heavy songs: in songs with many effects, such as All You Need Is Love,
+  the venue (its animation and the screens' video) slowed to half speed while the notes kept time,
+  with the frame rate steady. The game steps the venue a fixed amount per update, and on frames
+  over budget the port fell back to updating it every other frame. That fallback is off now
+  (tbrb_full_rate_venue_fallback = false): the venue is updated on every frame, so it stays in time
+  with the song. Not measured on a console yet: if the heaviest songs then drop frames, the debug
+  menu's Performance tab can turn the fallback back on.
+- B Goes Back (SETTINGS > SYSTEM, tbrb_menu_back_b), moved from the debug menu: B is "back" in the
+  menus and the pause menu, as on the Switch (on, the default), or only Y (off).
 - The microphone's log says what the input gives: when it first gives sound, and every 10 s how much
   came in, how loud, and whether the game has the microphone.
 - The port's own menus in the game's five languages (English, French, German, Spanish, Italian),

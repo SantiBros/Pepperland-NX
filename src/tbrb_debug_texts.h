@@ -19,23 +19,40 @@ inline const TbrbSettingText kTbrbSettingTexts[] = {
     {"tbrb_full_rate_venue",
      {"Venue at the full frame rate", "Décor à pleine fréquence", "Bühne mit voller Bildrate",
       "Escenario a velocidad completa", "Scenario a frequenza piena"},
-     {"The stage and the band are redrawn every frame while the frame rate holds, instead of "
-      "every other frame. Off: less GPU work, the venue moves less smoothly.",
-      "La scène et le groupe sont redessinés à chaque image tant que la fréquence tient, au lieu "
-      "d'une image sur deux. Désactivé : moins de travail GPU, le décor bouge moins fluidement.",
-      "Bühne und Band werden jedes Bild neu gezeichnet, solange die Bildrate hält, statt jedes "
-      "zweite. Aus: weniger GPU-Arbeit, die Bühne bewegt sich weniger flüssig.",
-      "El escenario y la banda se redibujan en cada fotograma mientras la velocidad se mantiene, "
-      "en lugar de uno de cada dos. Desactivado: menos trabajo de GPU, el escenario se mueve menos "
-      "fluido.",
-      "Il palco e la band vengono ridisegnati a ogni fotogramma finché la frequenza regge, invece "
-      "che uno sì e uno no. Disattivato: meno lavoro per la GPU, lo scenario si muove meno fluido."}},
+     {"The stage and the band are redrawn every frame instead of every other frame, so the venue's "
+      "film plays at its speed. Off: less GPU work, the venue at half speed.",
+      "La scène et le groupe sont redessinés à chaque image au lieu d'une sur deux, pour que le film "
+      "du décor garde sa vitesse. Désactivé : moins de travail GPU, le décor à demi-vitesse.",
+      "Bühne und Band werden jedes Bild statt jedes zweite neu gezeichnet, damit der Film der Bühne "
+      "sein Tempo hält. Aus: weniger GPU-Arbeit, die Bühne in halbem Tempo.",
+      "El escenario y la banda se redibujan en cada fotograma en lugar de uno de cada dos, para que "
+      "la película del escenario vaya a su velocidad. Desactivado: menos trabajo de GPU, el "
+      "escenario a media velocidad.",
+      "Il palco e la band vengono ridisegnati a ogni fotogramma invece che uno sì e uno no, così il "
+      "filmato dello scenario va alla sua velocità. Disattivato: meno lavoro per la GPU, lo scenario "
+      "a metà velocità."}},
+    {"tbrb_full_rate_venue_fallback",
+     {"Venue fallback when frames are late", "Repli du décor si les images tardent",
+      "Bühnen-Rückfall bei späten Bildern", "Repliegue del escenario si los fotogramas tardan",
+      "Ripiego dello scenario se i fotogrammi tardano"},
+     {"On: when frames run late the venue goes back to every other frame for a while (its film then "
+      "plays at half speed). Off: every frame always; the dynamic 3D resolution lowers the work.",
+      "Activé : quand les images tardent, le décor repasse à une image sur deux un moment (son film "
+      "va alors à demi-vitesse). Désactivé : chaque image ; la résolution 3D dynamique allège.",
+      "An: Wenn Bilder spät sind, kehrt die Bühne eine Weile zu jedem zweiten Bild zurück (ihr Film "
+      "dann in halbem Tempo). Aus: immer jedes Bild; die dynamische 3D-Auflösung entlastet.",
+      "Activado: cuando los fotogramas tardan, el escenario vuelve un rato a uno de cada dos (su "
+      "película va entonces a media velocidad). Desactivado: siempre todos; la resolución 3D "
+      "dinámica aligera el trabajo.",
+      "Attivato: quando i fotogrammi tardano, lo scenario torna per un po' a uno sì e uno no (il "
+      "filmato va allora a metà velocità). Disattivato: sempre tutti; la risoluzione 3D dinamica "
+      "alleggerisce."}},
     {"tbrb_full_rate_venue_late_ms",
      {"Full-rate venue limit (ms)", "Limite du décor à pleine fréquence (ms)",
       "Grenze der Bühne mit voller Bildrate (ms)", "Límite del escenario a velocidad completa (ms)",
       "Limite dello scenario a frequenza piena (ms)"},
-     {"The venue goes back to every other frame for a while when the last 30 frames took longer "
-      "than this on average (33.3 ms = 30 frames a second).",
+     {"With the venue fallback on: it goes back to every other frame for a while when the last 30 "
+      "frames took longer than this on average (33.3 ms = 30 frames a second).",
       "Le décor repasse à une image sur deux pendant un moment quand les 30 dernières images ont "
       "pris plus que cela en moyenne (33,3 ms = 30 images par seconde).",
       "Die Bühne kehrt eine Weile zu jedem zweiten Bild zurück, wenn die letzten 30 Bilder im "
@@ -656,16 +673,54 @@ inline const TbrbSettingText kTbrbSettingTexts[] = {
     {"tbrb_chord_window_ms",
      {"Chord window (ms)", "Fenêtre d'accord (ms)", "Akkordfenster (ms)", "Ventana de acorde (ms)",
       "Finestra accordo (ms)"},
-     {"With fret buttons strum: how long the strum waits for the other frets of a chord after the "
-      "first press. 0 = at once.",
-      "Avec les boutons qui grattent : combien de temps le grattage attend les autres frettes d'un "
-      "accord après la première. 0 = immédiat.",
-      "Wenn Bundtasten anschlagen: wie lange der Anschlag nach dem ersten Druck auf die anderen "
-      "Bünde eines Akkords wartet. 0 = sofort.",
-      "Con los botones que rasguean: cuánto espera el rasgueo a los demás trastes de un acorde "
-      "tras la primera pulsación. 0 = al instante.",
-      "Con i tasti che pennano: quanto la pennata aspetta gli altri tasti di un accordo dopo la "
-      "prima pressione. 0 = subito."}},
+     {"Auto strum without the song's chart (Simple, or in menus): how long a press waits for the "
+      "other frets of a chord. 0 = at once.",
+      "Grattage auto sans la partition de la chanson (Simple, ou dans les menus) : combien de temps "
+      "une pression attend les autres frettes d'un accord. 0 = immédiat.",
+      "Auto-Anschlag ohne die Noten des Songs (Einfach, oder in Menüs): wie lange ein Druck auf die "
+      "anderen Bünde eines Akkords wartet. 0 = sofort.",
+      "Rasgueo automático sin la partitura de la canción (Simple, o en los menús): cuánto espera una "
+      "pulsación a los demás trastes de un acorde. 0 = al instante.",
+      "Pennata automatica senza lo spartito del brano (Semplice, o nei menu): quanto una pressione "
+      "aspetta gli altri tasti di un accordo. 0 = subito."}},
+    {"tbrb_chord_limit_ms",
+     {"Chord limit (ms)", "Limite d'accord (ms)", "Akkordgrenze (ms)", "Límite de acorde (ms)",
+      "Limite accordo (ms)"},
+     {"Smart auto strum: the longest a chord waits for its other frets after the first one; it "
+      "strums as soon as all are down.",
+      "Grattage auto intelligent : le plus long qu'un accord attend ses autres frettes après la "
+      "première ; il gratte dès qu'elles y sont toutes.",
+      "Intelligenter Auto-Anschlag: wie lange ein Akkord höchstens auf seine anderen Bünde wartet; "
+      "er schlägt an, sobald alle gedrückt sind.",
+      "Rasgueo automático inteligente: lo máximo que un acorde espera sus demás trastes tras el "
+      "primero; rasguea en cuanto están todos.",
+      "Pennata automatica intelligente: il massimo che un accordo aspetta gli altri tasti dopo il "
+      "primo; penna appena ci sono tutti."}},
+    {"tbrb_chart_strum",
+     {"Smart auto strum", "Grattage auto intelligent", "Intelligenter Auto-Anschlag",
+      "Rasgueo automático inteligente", "Pennata automatica intelligente"},
+     {"Each fret press is matched to its note in the song's chart: a single note strums at once, a "
+      "chord when all its frets are down.",
+      "Chaque pression est associée à sa note dans la partition : une note seule gratte aussitôt, un "
+      "accord quand toutes ses frettes sont enfoncées.",
+      "Jeder Druck wird seiner Note in den Noten des Songs zugeordnet: eine Einzelnote schlägt sofort "
+      "an, ein Akkord, wenn alle Bünde gedrückt sind.",
+      "Cada pulsación se asocia a su nota en la partitura: una nota sola rasguea al instante, un "
+      "acorde cuando todos sus trastes están pulsados.",
+      "Ogni pressione è abbinata alla sua nota nello spartito: una nota singola penna subito, un "
+      "accordo quando tutti i tasti sono premuti."}},
+    {"tbrb_theater_awake",
+     {"Theater Mode keeps the screen on", "Le mode cinéma garde l'écran allumé",
+      "Kinomodus hält den Bildschirm an", "El Modo Cine mantiene la pantalla encendida",
+      "La modalità cinema tiene lo schermo acceso"},
+     {"While a song plays in Theater Mode the Switch does not dim the screen or go to sleep.",
+      "Pendant une chanson en mode cinéma, la Switch n'assombrit pas l'écran et ne se met pas en "
+      "veille.",
+      "Während ein Song im Kinomodus läuft, dimmt die Switch den Bildschirm nicht und schläft nicht "
+      "ein.",
+      "Mientras suena una canción en el Modo Cine, la Switch no atenúa la pantalla ni entra en "
+      "reposo.",
+      "Mentre un brano è in modalità cinema, la Switch non abbassa lo schermo e non va in standby."}},
     {"tbrb_whammy",
      {"Whammy", "Vibrato", "Whammy", "Palanca de trémolo", "Leva del vibrato"},
      {"Which stick bends sustained notes.", "Le stick qui fait vibrer les notes tenues.",

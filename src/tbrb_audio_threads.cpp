@@ -717,7 +717,24 @@ uint64_t g_song_clock_since = 0;
 // The last 10 s window's speed, for the debug menu (TbrbSongSpeed).
 std::atomic<double> g_song_speed{-1.0};
 std::atomic<uint64_t> g_song_speed_at{0};
+// The song's time now, in ms (tbrb_song_chart.cpp): the last frame's song time and the real time
+// since, at most 100 ms more (a paused song stops moving); -1 when no song set one in the last 0.5 s.
+std::atomic<double> g_song_now_s{-1.0};
+std::atomic<uint64_t> g_song_now_at{0};
 }  // namespace
+
+double TbrbSongNowMs() {
+  const uint64_t at = g_song_now_at.load(std::memory_order_acquire);
+  const double song = g_song_now_s.load(std::memory_order_relaxed);
+  const uint64_t now = MonoNs();
+#if defined(TBRB_PC_TEST)
+  static const uint64_t stale = std::getenv("TBRB_TEST_CHART_WIDE") ? 5'000'000'000ull : 500'000'000ull;
+#else
+  constexpr uint64_t stale = 500'000'000ull;
+#endif
+  if (!at || song < 0.0 || now - at > stale) return -1.0;
+  return song * 1000.0 + std::min(double(now - at) / 1e6, 100.0);
+}
 
 // Song time against real time over the last 10 s of a song (1.000: its real speed); -1 when no
 // song has reported in the last 15 s.
@@ -731,6 +748,8 @@ REX_HOOK_RAW(sub_823B2660) {
   if (uint32_t(ctx.lr) == 0x82254F2Cu) {
     const double song = ctx.f1.f64;
     const uint64_t now = MonoNs();
+    g_song_now_s.store(song, std::memory_order_relaxed);
+    g_song_now_at.store(now, std::memory_order_release);
     if (g_song_clock_since == 0 || song < g_song_clock_last || song - g_song_clock_last > 5.0) {
       g_song_clock_first = song;  // a new song, a seek or a restart
       g_song_clock_since = now;

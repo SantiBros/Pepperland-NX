@@ -135,7 +135,11 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   para ello (el 91 % de los fotogramas con los [relojes recomendados](#relojes) en una prueba de la 0.0.27 en una
   Switch Lite).
 - **Guitarra y bajo con el mando.** Los trastes en los botones superiores y B, Rasgueo automático (pulsa un traste a
-  tiempo y la nota suena), palanca de trémolo en el stick derecho, o rasguea tú con la cruceta.
+  tiempo y la nota suena), palanca de trémolo en el stick derecho, o rasguea tú con la cruceta. En la 1.1.0 el Rasgueo
+  automático sigue la partitura de la canción: una nota sola suena en cuanto la pulsas, un acorde cuando están todos
+  sus trastes, y no suena nada que no hayas pulsado.
+- **Cambia de instrumento al momento** *(nuevo en la 1.1.0)*. Guitarra, bajo, batería o voz en **AJUSTES > CONTROLES >
+  Instrumento** funciona en cuanto lo eliges, sin reiniciar el juego.
 - **Batería y voz** *(nuevo en la 1.1.0)*. La batería con botones, como la tocan los mods de mando del juego de PS3
   (parches en los gatillos y botones superiores, el pedal en B), o con las letras. Canta con unos auriculares con
   micrófono en el conector de 3,5 mm: la entrada de audio de la Switch es el micrófono USB del juego, con la detección
@@ -147,8 +151,10 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 - **Modo Cine (Theater Mode)** *(nuevo en la 1.1.0)*. En el menú principal, debajo de JUEGO RÁPIDO: mira la actuación
   de una canción y escucha su música sin que nadie toque, con la pista de notas y la interfaz ocultas. Por defecto
   solo suena el audio de la propia canción: sin sonidos del juego (Overdrive, rachas, avisos de la pista) y sin
-  público. **AJUSTES > SONIDO** vuelve a activar cada uno por separado: **Efectos en Modo Cine** y **Público en Modo
-  Cine**. Nada queda registrado como tocado.
+  público. Elige una canción (o una lista) y suena: sin parte ni dificultad que escoger. **AJUSTES > MODO CINE** vuelve
+  a activar cada uno por separado (**Sonidos del juego**, **Sonido del público**) y tiene **Pantalla siempre
+  encendida**, para que la Switch no atenúe la pantalla ni se duerma durante una canción. Nada queda registrado como
+  tocado.
 - **Estado en Discord** *(nuevo en la 1.1.0)*. Con Switch Discord Activity, Discord muestra *The Beatles: Rock Band* y
   lo que estás haciendo en vez de "Homebrew" (necesita un pequeño cambio en ese módulo, en `tools/discord/`).
 - **Tus propios botones.** En el propio menú del juego, elige un traste (o el Overdrive) y pulsa el botón que quieras
@@ -156,10 +162,10 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 - **HD Rumble.** Un toque suave al acertar una nota y una vibración doble más sorda al fallar, sutil por defecto, con
   su intensidad del 20 % al 100 % o apagada. En los Joy-Con y el Pro Controller.
 - **Un menú de Ajustes en el menú principal del juego**, con el estilo del propio juego y en sus cinco idiomas:
-  fotogramas, resolución 3D, Imagen (brillo, color, nitidez, botones en pantalla), Sonido (volumen, micrófono), idioma,
-  Controles (instrumento, esquema, asignar botones, Rasgueo automático, barra de vibrato, esquema de batería,
-  vibración) y Sistema (nombre del jugador con el teclado de la Switch, actualizaciones, estado e imagen en Discord,
-  contenido descargable, núcleos de CPU). Mira [Ajustes](#ajustes).
+  Rendimiento (fotogramas, resolución 3D, núcleos de CPU), Imagen (brillo, color, nitidez, botones en pantalla), Sonido
+  (volumen, micrófono), idioma, Controles (instrumento, esquema, asignar botones, Rasgueo automático, barra de vibrato,
+  esquema de batería, vibración), Sistema (nombre del jugador con el teclado de la Switch, actualizaciones, estado e
+  imagen en Discord, contenido descargable, B para volver) y Modo Cine. Mira [Ajustes](#ajustes).
 - **Un menú de depuración con categorías** *(rediseñado en la 1.1.0)*, a partir de los menús de los ports de GTA IV y
   Prototype para Switch, para pruebas y ajuste fino: rendimiento en vivo (fps, tiempos de fotograma con gráfica, tiempo
   de GPU, relojes, memoria) y la CPU de cada hilo, y luego el renderizador, audio, controles finos, juego, diagnóstico y
@@ -170,7 +176,7 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 - **Tres o cuatro núcleos de CPU** *(nuevo en la 1.1.0)*. Iniciado con cuatro núcleos (un forwarder de
   [Sphaira](https://github.com/ITotalJustice/sphaira) con CPU Cores: 4), el port lleva su trabajo de audio y shaders al
   cuarto núcleo y deja los otros tres para el juego, como los ports de GTA IV y Prototype para Switch. 4 por defecto;
-  elige 3 en **AJUSTES > SISTEMA**. Mira [Cuatro núcleos de CPU](#cuatro-nucleos).
+  elige 3 en **AJUSTES > RENDIMIENTO**. Mira [Cuatro núcleos de CPU](#cuatro-nucleos).
 - **Menús sin las funciones online.** Se quitan las partes de Xbox LIVE, las clasificaciones y la Music Store, y el
   resto de cada menú se cierra.
 - **En tu idioma.** El texto del juego en inglés, francés, alemán, español o italiano, según el idioma de la Switch, y
@@ -320,8 +326,18 @@ La disposición por defecto ("Gatillos") para guitarra y bajo:
 | Stick derecho | palanca de trémolo |
 
 En los menús, **A** elige y **B** vuelve atrás. Cambia la disposición, asigna cada traste y el Overdrive al botón que
-quieras, o apaga el Rasgueo automático en **AJUSTES > CONTROLES**. Con el Rasgueo automático apagado, mantén los trastes
-y rasguea con la cruceta, como se toca Rock Band con un mando de guitarra.
+quieras, o elige cómo funciona el Rasgueo automático en **AJUSTES > CONTROLES**:
+
+- **Inteligente** (por defecto): el port lee la partitura de la canción. Una nota sola suena en cuanto pulsas su
+  traste; un acorde suena cuando están pulsados todos sus trastes (pueden llegar hasta 90 ms separados, como dos
+  pulgares). Un botón que sigues pulsando de la nota anterior se deja fuera de la siguiente, y el juego nunca ve un
+  cambio de traste sin su rasgueo, así que no puede tomar una pulsación o un soltar como un hammer-on o un pull-off.
+- **Simple**: sin la partitura, como en la versión de prueba de la 1.1.0: cada pulsación espera 40 ms a los otros
+  trastes de un acorde.
+- **No**: mantén los trastes y rasguea con la cruceta, como se toca Rock Band con un mando de guitarra.
+
+Si calibraste el retardo con la versión de prueba de la 1.1.0, vuelve a calibrar: con Inteligente, las notas solas
+llegan 40 ms antes.
 
 **Batería** (AJUSTES > CONTROLES > Instrumento: Batería): con el esquema **Gatillos** (por defecto), ZL rojo, L (o Y)
 amarillo, R (o X) azul, ZR (o A) verde, y B o cruceta abajo el pedal; con **Letras**, A verde, B rojo, X azul,
@@ -339,13 +355,13 @@ que caben en el menú del juego:
 
 | AJUSTES | Qué hay dentro |
 |---|---|
-| **Fotogramas** | Auto (30 en portátil, 60 en el dock), 30 o 60 |
-| **Resolución 3D** | Dinámica, 100 %, 85 %, 75 % o 60 % |
+| **Rendimiento** | **Fotogramas** (Auto: 30 en portátil, 60 en el dock; 30 o 60); **Resolución 3D** (Dinámica, 100 %, 85 %, 75 % o 60 %); **Núcleos de CPU** (4 o 3, mira [Cuatro núcleos de CPU](#cuatro-nucleos)) |
 | **Imagen** | **Brillo**; **Color** (natural, vivo o muy vivo); **Nitidez** (no, baja, media o alta); **Botones en pantalla** (Switch o Xbox 360) |
-| **Sonido** | **Volumen**; **Micrófono** (auriculares/USB o no); **Efectos en Modo Cine** y **Público en Modo Cine** (sí o no, los dos en no por defecto: si el Modo Cine reproduce los sonidos del juego y el público del escenario como en Juego rápido; se aplican al elegir MODO CINE) |
+| **Sonido** | **Volumen**; **Micrófono** (auriculares/USB o no) |
 | **Idioma** | Auto (el de la Switch) o inglés, francés, alemán, español, italiano |
-| **Controles** | **Instrumento** (guitarra, bajo, batería o voz); **Botones**; **Asignar botones**; **Rasgueo automático**; **Barra de vibrato** (stick derecho, stick izquierdo o no); **Botones de batería**; **Vibración** (no, o del 20 % al 100 %, 40 % por defecto; al elegirla da una vibración corta con la nueva intensidad) |
-| **Sistema** | **Nombre del jugador**; **Actualizaciones** y **Buscar al iniciar** (si el juego busca una versión nueva al arrancar); **Estado en Discord**; **Imagen de Discord**; **Contenido descargable**; **Núcleos de CPU** (4 o 3, mira [Cuatro núcleos de CPU](#cuatro-nucleos)) |
+| **Controles** | **Instrumento** (guitarra, bajo, batería o voz, al momento); **Botones**; **Asignar botones**; **Rasgueo automático** (Inteligente, Simple o No, mira [Controles](#controles)); **Barra de vibrato** (stick derecho, stick izquierdo o no); **Botones de batería**; **Vibración** (no, o del 20 % al 100 %, 40 % por defecto; al elegirla da una vibración corta con la nueva intensidad) |
+| **Sistema** | **Nombre del jugador**; **Actualizaciones** y **Buscar al iniciar** (si el juego busca una versión nueva al arrancar); **Estado en Discord**; **Imagen de Discord**; **Contenido descargable**; **B para volver** (B es "atrás" en los menús; con No, solo Y) |
+| **Modo Cine** | **Sonidos del juego** y **Sonido del público** (sí o no, los dos en no por defecto: si el Modo Cine reproduce los sonidos del juego y el público del escenario como en Juego rápido; se aplican al elegir MODO CINE); **Pantalla siempre encendida** (sí por defecto: la Switch no atenúa la pantalla ni se duerme mientras suena una canción) |
 
 Cada elección se guarda en `tbrb.toml` en el acto, cambiando solo su línea. Las que se aplican al próximo inicio lo
 dicen.
@@ -367,11 +383,11 @@ verde, rosa, blanco o arcoíris) y su fondo se eligen en su pestaña Juego. Todo
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/debug-menu/performance.png" alt="La pestaña Rendimiento del menú de depuración (en inglés): una línea que remite al menú AJUSTES del juego, el escenario a velocidad completa, y CPU y GPU con Audio en el núcleo 3 elegido y su explicación abajo"></td>
+    <td width="50%"><img src="docs/images/debug-menu/performance.png" alt="La pestaña Rendimiento del menú de depuración (en inglés): el escenario a velocidad completa y su repliegue (apagado), y CPU y GPU con Audio en el núcleo 3 elegido y su explicación abajo"></td>
     <td width="50%"><img src="docs/images/debug-menu/graphics.png" alt="La pestaña Gráficos del menú de depuración (en inglés): filtrado de texturas, multimuestreo, el reescalador de la escena 3D y su nitidez, el búfer de profundidad y dos interruptores de prueba"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/debug-menu/controls.png" alt="La pestaña Controles del menú de depuración (en inglés): la ventana de acordes y los botones de rasgueo del esquema propio, los instrumentos de varios jugadores y dos opciones de los menús"></td>
+    <td width="50%"><img src="docs/images/debug-menu/controls.png" alt="La pestaña Controles del menú de depuración (en inglés): la ventana de acordes, el límite de acorde del Rasgueo automático Inteligente (elegido, con su explicación), los botones de rasgueo del esquema propio, los instrumentos de varios jugadores y la opción del esquema de Xbox"></td>
     <td width="50%"><img src="docs/images/debug-menu/spanish-blue-theme.png" alt="La misma pestaña Rendimiento en español con el color azul del menú, porque el juego está en español: Audio en el núcleo 3 elegido, con su explicación en español"></td>
   </tr>
 </table>
@@ -401,7 +417,7 @@ iniciado desde el Homebrew Menu (manteniendo **R** sobre un juego) también reci
 a su vez desde su forwarder, pon la opción de arranque **CPU Cores** del .nro en 4. Los núcleos los da Sphaira; el port
 no escribe ningún archivo de arranque propio.
 
-**La opción:** **AJUSTES > SISTEMA > Núcleos de CPU** (`tbrb_cpu_cores` en `tbrb.toml`):
+**La opción:** **AJUSTES > RENDIMIENTO > Núcleos de CPU** (`tbrb_cpu_cores` en `tbrb.toml`):
 
 | Núcleos de CPU | Qué hace |
 |---|---|
@@ -504,7 +520,10 @@ depuración nuevo, el hilo principal primero y el uso de un cuarto núcleo de CP
 canciones y ajustes perdidos al reiniciar. Sus cambios se
 comprobaron en una versión para PC del mismo port. Después se jugó una versión de prueba en una Switch Lite: los cuatro
 núcleos, el DLC y el Modo Cine funcionaron allí, y el cierre que encontró en AJUSTES > CONTROLES y los sonidos de más del
-Modo Cine están arreglados en esta versión (esos arreglos se comprobaron en la versión de PC).
+Modo Cine están arreglados en esta versión, junto con lo que pidió esa prueba: los acordes y las notas sueltas con el
+Rasgueo automático, cambiar de instrumento al momento, la velocidad del escenario en las canciones más pesadas y un Modo
+Cine más sencillo (comprobados en la versión de PC y, el Rasgueo automático, contra las partituras de las canciones;
+todavía no en consola).
 [docs/INSTALL.md](docs/INSTALL.md) dice lo que le falta a cada cambio en consola. La 1.0.0 se desarrolló y probó en una Switch Lite
 (Mariko, Atmosphère 1.11.2, firmware 22.5.0) con la CPU con overclock, donde las canciones iban a unos 30 fotogramas por
 segundo.
@@ -512,8 +531,10 @@ segundo.
 - **Se buscan pruebas:** cómo va en tu consola (modelo, en el dock o portátil, los relojes que uses), con los archivos
   más recientes de `switch/tbrb-nx/logs/`, en un [issue](../../issues/new/choose).
 - Nuevo en la 1.1.0 y a la espera de pruebas en consola: el micrófono con unos auriculares reales (y qué entradas
-  lista tu Switch, en el log), cómo se siente la batería, el Modo Cine en pantalla, los botones de Switch en las
-  indicaciones, y cómo van las canciones con cuatro núcleos de CPU y con el hilo principal primero.
+  lista tu Switch, en el log), cómo se siente la batería, los acordes y las notas rápidas con el Rasgueo automático
+  Inteligente, cambiar de instrumento sin reiniciar, el Modo Cine en pantalla, los botones de Switch en las
+  indicaciones, cómo van las canciones más pesadas (All You Need Is Love) con el escenario a velocidad completa, y cómo
+  van las canciones con cuatro núcleos de CPU y con el hilo principal primero.
 - El HD Rumble y la asignación de botones con los Joy-Con separados son nuevos en la 1.0.0: los comentarios sobre cómo
   se sienten son bienvenidos.
 - Tampoco se ha medido todavía en una consola: el código traducido más rápido de la 1.0.0, el dock, la Switch

@@ -58,6 +58,8 @@ add_executable(tbrb
     src/tbrb_shader_dialog.cpp
     src/tbrb_diag.cpp
     src/tbrb_dlc.cpp
+    src/tbrb_chart.cpp
+    src/tbrb_song_chart.cpp
     src/tbrb_debug_menu.cpp
     src/tbrb_theater.cpp
     src/tbrb_discord.cpp

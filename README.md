@@ -133,7 +133,11 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   where the game itself moves them 15 times a second, whenever the frame has room for it (91 % of the frames at the
   [recommended clocks](#clocks) in a Switch Lite test of 0.0.27).
 - **Guitar and bass on a controller.** The frets on the shoulder buttons and B, Auto Strum (press a fret on time and
-  the note plays), whammy on the right stick, or strum with the D-pad yourself.
+  the note plays), whammy on the right stick, or strum with the D-pad yourself. In 1.1.0 Auto Strum follows the song's
+  chart: a single note plays the moment you press it, a chord when all its frets are down, and nothing plays that you
+  didn't press.
+- **Change instrument at once** *(new in 1.1.0)*. Guitar, bass, drums or vocals in **SETTINGS > CONTROLS >
+  Instrument** works as soon as you choose it, without restarting the game.
 - **Drums and vocals** *(new in 1.1.0)*. Drums on buttons, as the PS3 game's controller mods play them (pads on the
   triggers and shoulders, the kick on B), or on the letters. Sing with a headset that has a microphone on the 3.5 mm
   jack: the Switch's audio input is the game's USB microphone, with the game's own pitch detection and Mic Gain.
@@ -142,19 +146,21 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 - **Switch buttons in the game's prompts** *(new in 1.1.0)*. The help bar and every button picture show the Switch
   button you press (B, A, +, -, the shoulder buttons), drawn in the game's own glossy style.
 - **Theater Mode** *(new in 1.1.0)*. In the main menu, under QUICKPLAY: watch a song's performance and hear its music
-  with nobody playing, the note track and HUD hidden. By default only the song's own audio plays: no gameplay sounds
-  (Overdrive, streaks, the track's cues) and no crowd. **SETTINGS > SOUND** turns each back on by itself: **Theater
-  Sound Effects** and **Theater Crowd Sounds**. Nothing is recorded as played.
+  with nobody playing, the note track and HUD hidden. Choose a song (or a setlist) and it plays: no part or difficulty
+  to pick. By default only the song's own audio plays: no gameplay sounds (Overdrive, streaks, the track's cues) and
+  no crowd. **SETTINGS > THEATER MODE** turns each back on by itself (**Gameplay Sounds**, **Crowd Sounds**) and has
+  **Keep Screen On**, so the Switch doesn't dim or sleep during a song. Nothing is recorded as played.
 - **Discord status** *(new in 1.1.0)*. With Switch Discord Activity, Discord shows *The Beatles: Rock Band* and what you
   are doing instead of "Homebrew" (it needs a small change to that module, in `tools/discord/`).
 - **Your own button layout.** In the game's own menu, choose a fret (or Overdrive) and press the button you want for
   it: face buttons, shoulder buttons, triggers or the D-pad's sides.
 - **HD Rumble.** A light tick when you hit a note, a duller double buzz when you press wrong, subtle by default, with
   its strength from 20 % to 100 % or off. On Joy-Con and the Pro Controller.
-- **A Settings menu in the game's main menu**, in the game's own style and its five languages: frame rate, 3D
-  resolution, Picture (brightness, color, sharpness, button prompts), Sound (volume, microphone), language, Controls
-  (instrument, layout, button mapping, Auto Strum, whammy bar, drums layout, vibration) and System (player name with
-  the Switch's keyboard, updates, Discord status and picture, downloadable content, CPU cores). See [Settings](#settings).
+- **A Settings menu in the game's main menu**, in the game's own style and its five languages: Performance (frame
+  rate, 3D resolution, CPU cores), Picture (brightness, color, sharpness, button prompts), Sound (volume, microphone),
+  language, Controls (instrument, layout, button mapping, Auto Strum, whammy bar, drums layout, vibration), System
+  (player name with the Switch's keyboard, updates, Discord status and picture, downloadable content, B goes back) and
+  Theater Mode. See [Settings](#settings).
 - **A debug menu with categories** *(redesigned in 1.1.0)*, after the GTA IV and Prototype Switch ports' menus, for
   testing and tuning: live performance (frame rate, frame times with a graph, GPU time, clocks, memory) and every
   thread's CPU, then the renderer, audio, fine controls, game, diagnostics and every advanced setting, opened with
@@ -164,7 +170,7 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   other threads. Not measured on a console yet; the debug menu shows the numbers to compare.
 - **Three or four CPU cores** *(new in 1.1.0)*. Started with four cores (a [Sphaira](https://github.com/ITotalJustice/sphaira)
   forwarder with CPU Cores: 4), the port moves its audio and shader work to the fourth core and leaves the other three
-  to the game, as the GTA IV and Prototype Switch ports do. 4 by default; choose 3 in **SETTINGS > SYSTEM**. See
+  to the game, as the GTA IV and Prototype Switch ports do. 4 by default; choose 3 in **SETTINGS > PERFORMANCE**. See
   [Four CPU cores](#four-cores).
 - **Menus without the online features.** The Xbox LIVE parts, leaderboards and the Music Store are taken out and the
   rest of each menu closes up.
@@ -311,8 +317,16 @@ The default layout ("Triggers") for guitar and bass:
 | right stick | whammy |
 
 In menus, **A** selects and **B** goes back. Change the layout, map each fret and Overdrive to the button you want, or
-turn Auto Strum off in **SETTINGS > CONTROLS**. With Auto Strum off, hold the frets and strum with the D-pad, as Rock
-Band is played on a guitar controller.
+choose how Auto Strum works in **SETTINGS > CONTROLS**:
+
+- **Smart** (the default): the port reads the song's chart. A single note plays the moment you press its fret; a
+  chord plays when all its frets are down (they can land up to 90 ms apart, as two thumbs do). A button you still hold
+  from the note before is left out of the next one, and the game never sees a fret change without its strum, so it
+  can't take a press or a release as a hammer-on or pull-off.
+- **Simple**: without the chart, as in 1.1.0's test build: every press waits 40 ms for the other frets of a chord.
+- **Off**: hold the frets and strum with the D-pad, as Rock Band is played on a guitar controller.
+
+If you calibrated the delay with 1.1.0's test build, calibrate again: with Smart, single notes come 40 ms sooner.
 
 **Drums** (SETTINGS > CONTROLS > Instrument: Drums): with the default **Triggers** layout, ZL red, L (or Y) yellow,
 R (or X) blue, ZR (or A) green, and B or D-pad down the kick pedal; with **Letters**, A green, B red, X blue, Y yellow
@@ -330,13 +344,13 @@ game's menu has room for:
 
 | SETTINGS | What is in it |
 |---|---|
-| **Frame Rate** | Auto (30 handheld, 60 docked), 30 or 60 |
-| **3D Resolution** | Dynamic, 100 %, 85 %, 75 % or 60 % |
+| **Performance** | **Frame Rate** (Auto: 30 handheld, 60 docked; 30 or 60); **3D Resolution** (Dynamic, 100 %, 85 %, 75 % or 60 %); **CPU Cores** (4 or 3, see [Four CPU cores](#four-cores)) |
 | **Picture** | **Brightness**; **Color** (natural, vivid or very vivid); **Sharpness** (off, low, medium or high); **Button Prompts** (Switch or Xbox 360) |
-| **Sound** | **Volume**; **Microphone** (headset/USB or off); **Theater Sound Effects** and **Theater Crowd Sounds** (on or off, both off by default: whether Theater Mode plays the gameplay sounds and the venue's crowd as Quickplay does; they apply when THEATER MODE is chosen) |
+| **Sound** | **Volume**; **Microphone** (headset/USB or off) |
 | **Language** | Auto (the Switch's) or English, French, German, Spanish, Italian |
-| **Controls** | **Instrument** (guitar, bass, drums or vocals); **Layout**; **Button Mapping**; **Auto Strum**; **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
-| **System** | **Player Name**; **Updates** and **Automatic Updates** (whether the game looks for a newer version when it starts); **Discord Status**; **Discord Picture**; **Downloadable Content**; **CPU Cores** (4 or 3, see [Four CPU cores](#four-cores)) |
+| **Controls** | **Instrument** (guitar, bass, drums or vocals, at once); **Layout**; **Button Mapping**; **Auto Strum** (Smart, Simple or Off, see [Controls](#controls)); **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
+| **System** | **Player Name**; **Updates** and **Automatic Updates** (whether the game looks for a newer version when it starts); **Discord Status**; **Discord Picture**; **Downloadable Content**; **B Goes Back** (B is "back" in menus; off: only Y) |
+| **Theater Mode** | **Gameplay Sounds** and **Crowd Sounds** (on or off, both off by default: whether Theater Mode plays the gameplay sounds and the venue's crowd as Quickplay does; they apply when THEATER MODE is chosen); **Keep Screen On** (on by default: the Switch doesn't dim the screen or sleep while a song plays) |
 
 A choice is saved in `tbrb.toml` at once, changing only its own line. Those that apply at the next start say so.
 
@@ -355,11 +369,11 @@ background are set in its Game tab. Every setting is also in `tbrb.toml`, next t
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/debug-menu/performance.png" alt="The debug menu's Performance tab: a line pointing to the game's SETTINGS menu, the full-rate venue, then CPU and GPU with Audio on core 3 selected and its explanation at the bottom"></td>
+    <td width="50%"><img src="docs/images/debug-menu/performance.png" alt="The debug menu's Performance tab: the full-rate venue and its fallback (off), then CPU and GPU with Audio on core 3 selected and its explanation at the bottom"></td>
     <td width="50%"><img src="docs/images/debug-menu/graphics.png" alt="The debug menu's Graphics tab: texture filtering, multisampling, the 3D scene upscaler and its sharpening, the depth buffer and two test switches"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/debug-menu/controls.png" alt="The debug menu's Controls tab: the chord window and the custom layout's strum buttons, the instruments of several players, and two menu options"></td>
+    <td width="50%"><img src="docs/images/debug-menu/controls.png" alt="The debug menu's Controls tab: the chord window, the chord limit of Smart Auto Strum (selected, with its explanation), the custom layout's strum buttons, the instruments of several players and the Xbox layout option"></td>
     <td width="50%"><img src="docs/images/debug-menu/spanish-blue-theme.png" alt="The same Performance tab in Spanish with the menu's blue colour, because the game is set to Spanish: Audio en el núcleo 3 selected, its explanation in Spanish"></td>
   </tr>
 </table>
@@ -387,7 +401,7 @@ the fourth the way the GTA IV and Prototype Switch ports do:
 was itself started from its forwarder, set the .nro's **CPU Cores** launch option to 4. Sphaira grants the cores; the
 port writes no launcher files of its own.
 
-**The setting:** **SETTINGS > SYSTEM > CPU Cores** (`tbrb_cpu_cores` in `tbrb.toml`):
+**The setting:** **SETTINGS > PERFORMANCE > CPU Cores** (`tbrb_cpu_cores` in `tbrb.toml`):
 
 | CPU Cores | What it does |
 |---|---|
@@ -484,7 +498,9 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 first and the use of a fourth CPU core, and fixes buttons not read in songs and settings lost after a restart. Its
 changes were checked on a PC build of the same port. A test build was then played on a Switch Lite: four cores, DLC and
 Theater Mode worked there, and the crash it found in SETTINGS > CONTROLS and Theater Mode's extra sounds are fixed in
-this release (those fixes were checked on the PC build). [docs/INSTALL.md](docs/INSTALL.md) says what each change
+this release, with what that test asked for: chords and stray notes with Auto Strum, the instrument changed at once,
+the stage's speed in the heaviest songs and a simpler Theater Mode (these were checked on the PC build and, for Auto
+Strum, against the songs' charts; not yet on a console). [docs/INSTALL.md](docs/INSTALL.md) says what each change
 still needs on a console.
 1.0.0 was developed and tested on a Switch Lite (Mariko, Atmosphère 1.11.2, firmware 22.5.0) with a CPU overclock,
 where songs played at about 30 frames a second.
@@ -492,8 +508,9 @@ where songs played at about 30 frames a second.
 - **Help wanted:** how it runs on your console (model, docked or handheld, the clocks you use), with the newest files
   from `switch/tbrb-nx/logs/`, in an [issue](../../issues/new/choose).
 - New in 1.1.0 and waiting for console reports: the microphone with a real headset (and which inputs your Switch
-  lists, in the log), how drums feel, Theater Mode on screen, the Switch buttons in the prompts, and how songs run
-  with four CPU cores and with the main thread first.
+  lists, in the log), how drums feel, chords and fast runs with Smart Auto Strum, changing the instrument without a
+  restart, Theater Mode on screen, the Switch buttons in the prompts, how the heaviest songs (All You Need Is Love)
+  run with the stage at the full rate, and how songs run with four CPU cores and with the main thread first.
 - HD Rumble and button mapping on detached Joy-Con are new in 1.0.0: reports on how they feel are welcome.
 - Also not measured on a console yet: 1.0.0's faster translated code, docked play, the original Switch, and an
   update from inside the game (the first one comes with the version after 1.0.0).
