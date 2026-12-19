@@ -1,6 +1,12 @@
 # The installer page (GitHub Pages): installer/index.html with every release's locked port. Runs when a
 # release is published, edited or deleted, when the page or its icons change, or by hand (Actions >
 # Installer page > Run workflow). One-time setup: Settings > Pages > Source: "GitHub Actions".
+#
+# A release's run is on its tag, and the github-pages environment lets only main deploy ("Tag v1.1.0
+# is not allowed to deploy to github-pages due to environment protection rules": the 1.0.0 and 1.1.0
+# releases' own runs failed that way). So a release only starts this workflow again on main, which makes
+# the site from every release, the new one included, and deploys it. A workflow_dispatch started with
+# the workflow's own token is the one kind of run such a token may start.
 name: Installer page
 
 on:
@@ -9,7 +15,8 @@ on:
   push:
     branches: [main]
     paths: ["installer/**", "switch/icons/**", "switch/README-switch.txt", "switch/tbrb.toml",
-            "docs/images/screenshots/ed-sullivan-band.jpg", "tools/art/fonts/**", "tools/make_installer_site.py", "tools/lock_nro.py"]
+            "docs/images/screenshots/ed-sullivan-band.jpg", "tools/art/fonts/**", "tools/make_installer_site.py", "tools/lock_nro.py",
+            ".github/workflows/installer-page.yml"]
   workflow_dispatch:
 
 permissions:
@@ -18,11 +25,24 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  # the release's own run only starts the one on main: its own group, so neither cancels the other
+  group: ${{ github.event_name == 'release' && 'pages-release' || 'pages' }}
   cancel-in-progress: true
 
 jobs:
+  release:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Make and deploy the site from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run installer-page.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   build:
+    if: github.event_name != 'release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -54,7 +54,7 @@ a { color: #c2185b; }
 /* ---- the steps: cream cards like the game's paper menus, a record for the number ---- */
 .card { position: relative; background: linear-gradient(180deg, var(--cream), var(--paper)); border: 4px solid var(--ink); border-radius: 22px; padding: 22px 22px 20px 22px; margin: 26px 0 0; box-shadow: 0 10px 0 rgba(0,0,0,.25), 0 22px 40px rgba(0,0,0,.35); }
 .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; border-radius: 16px 16px 0 0; background: var(--accent, var(--red)); }
-.card.s1 { --accent: var(--red); } .card.s2 { --accent: var(--orange); } .card.s3 { --accent: var(--blue); }
+.card.s1 { --accent: var(--red); } .card.s2 { --accent: var(--orange); } .card.s3 { --accent: var(--blue); } .card.s4 { --accent: var(--green); } .card.news { --accent: var(--pink); }
 .card h2 { display: flex; align-items: center; gap: 12px; margin: 8px 0 10px; font-family: Shrikhand, Georgia, serif; font-weight: 400; font-size: 1.55rem; line-height: 1.15; color: var(--ink); }
 .record { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 1.05rem system-ui, sans-serif;
   background: radial-gradient(circle, var(--accent) 0 34%, #111 35% 37%, #2a2a2a 38% 46%, #111 47% 55%, #2a2a2a 56% 64%, #111 65% 100%); box-shadow: inset 0 0 0 2px #000, 0 3px 0 var(--ink); }
@@ -111,6 +111,21 @@ ol.steps { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: s; }
 ol.steps li { position: relative; margin: 10px 0; padding-left: 44px; counter-increment: s; }
 ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 800; border: 3px solid var(--ink); }
 .note { border-left: 6px solid var(--yellow); background: #fff7d1; padding: 10px 14px; border-radius: 0 12px 12px 0; margin: 14px 0 0; font-weight: 600; }
+/* what's new in the newest version, and the setup tiles of step 4 */
+.hl, .tiles { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.tiles { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.tile.wide { grid-column: 1 / -1; }
+.hl li, .tile { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px; box-shadow: 0 3px 0 var(--ink); font-size: .92rem; line-height: 1.45; }
+.hl .e, .tile .e { flex: none; font-size: 1.45rem; line-height: 1.1; }
+.hl li > span > b, .tile > div > b { display: block; color: var(--ink); font-size: .98rem; }
+.tile p b { color: var(--ink); }
+.fixes { margin: 12px 0 0; font-size: .92rem; }
+.fixes b { color: var(--ink); }
+.tile p { margin: 2px 0 0; }
+.tile .tag { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: .7rem; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; background: #e3f7e9; color: #0f4d26; border: 2px solid var(--ink); vertical-align: 1px; }
+.upd { margin: 16px 0 0; border-left: 6px solid var(--green); background: #e3f7e9; padding: 10px 14px; border-radius: 0 12px 12px 0; }
+.upd b.h { display: block; color: var(--ink); }
+.upd p { margin: 4px 0 0; }
 footer { margin-top: 34px; color: #dfd2ee; font-size: .86rem; text-align: center; }
 footer a { color: #ffd84a; }
 footer .heart { color: #ff6b8b; }
@@ -119,6 +134,7 @@ footer .heart { color: #ff6b8b; }
   .card { padding: 18px 16px 16px; border-radius: 18px; }
   .card h2 { font-size: 1.3rem; }
   .icons { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .hl, .tiles { grid-template-columns: 1fr; }
   .icon > span { font-size: .8rem; }
   .screen img { border-width: 4px; border-radius: 14px; }
 }
@@ -160,6 +176,22 @@ footer .heart { color: #ff6b8b; }
       </g>
     </svg>
   </header>
+
+  <section class="card news" id="news" hidden>
+    <h2><span class="record">★</span><span class="en">New in <span class="nv"></span></span><span class="es">Novedades de la <span class="nv"></span></span></h2>
+    <ul class="hl en"></ul>
+    <ul class="hl es"></ul>
+    <p class="fixes en" hidden>🔧 <b>Fixed:</b> <span></span></p>
+    <p class="fixes es" hidden>🔧 <b>Corregido:</b> <span></span></p>
+    <div class="upd en">
+      <b class="h">Already playing Pepperland NX?</b>
+      <p>Update from inside the game: <b>SETTINGS &gt; SYSTEM &gt; Updates</b>, with the Switch online and about 70 MB free on the SD card. Your game, saves, settings and icon stay. Or make the new version's zip below with <b>“I am updating”</b> ticked and extract it over the old folder.</p>
+    </div>
+    <div class="upd es">
+      <b class="h">¿Ya juegas Pepperland NX?</b>
+      <p>Actualiza desde el propio juego: <b>AJUSTES &gt; SISTEMA &gt; Actualizaciones</b>, con la Switch conectada a internet y unos 70 MB libres en la SD. Tu juego, partidas, ajustes e icono se conservan. O crea abajo el zip de la nueva versión marcando <b>“Estoy actualizando”</b> y descomprímelo encima de la carpeta anterior.</p>
+    </div>
+  </section>
 
   <section class="card s1">
     <h2><span class="record">1</span><span class="en">Choose your game</span><span class="es">Elige tu juego</span></h2>
@@ -209,15 +241,45 @@ footer .heart { color: #ff6b8b; }
     <ol class="steps en">
       <li>Extract <code>Pepperland-NX-SD.zip</code> to the root of your SD card (merge it with the <code>switch</code> folder there). It makes <code>switch/tbrb-nx/</code>.</li>
       <li>Copy your game into <code>switch/tbrb-nx/game/</code>: the extracted files (<code>default.xex</code> and the <code>gen</code> folder), the disc image (all its parts, if it is split) or the Games on Demand folder. Once is enough: updates don't need it again.</li>
-      <li>On the Switch, hold <b>R</b> while starting any game, then choose <b>Pepperland NX</b> in the Homebrew Menu (not from the Album: it doesn't have enough memory).</li>
+      <li><b>Downloadable content</b>, if you have it: copy the DLC packages from your Xbox 360 into <code>switch/tbrb-nx/dlc/</code> (the zip makes the folder): the 42-character files from <code>Content/0000000000000000/454108B1/00000002/</code>, or that whole <code>454108B1</code> folder. Their songs show up in the song list.</li>
+      <li>On the Switch, hold <b>R</b> while starting any game, then choose <b>Pepperland NX</b> in the Homebrew Menu (not from the Album: it doesn't have enough memory). The first time a venue appears it can stutter once while its shaders are made; they are saved for next time.</li>
     </ol>
     <ol class="steps es">
       <li>Descomprime <code>Pepperland-NX-SD.zip</code> en la raíz de tu tarjeta SD (combínalo con la carpeta <code>switch</code> que ya tenga). Crea <code>switch/tbrb-nx/</code>.</li>
       <li>Copia tu juego en <code>switch/tbrb-nx/game/</code>: los archivos extraídos (<code>default.xex</code> y la carpeta <code>gen</code>), la imagen de disco (todas sus partes, si está dividida) o la carpeta Games on Demand. Basta una vez: las actualizaciones no la necesitan de nuevo.</li>
-      <li>En la Switch, mantén <b>R</b> mientras abres cualquier juego y elige <b>Pepperland NX</b> en el Homebrew Menu (no desde el Álbum: ahí no hay memoria suficiente).</li>
+      <li><b>Contenido descargable</b>, si lo tienes: copia los paquetes DLC de tu Xbox 360 en <code>switch/tbrb-nx/dlc/</code> (el zip crea la carpeta): los archivos de 42 caracteres de <code>Content/0000000000000000/454108B1/00000002/</code>, o toda esa carpeta <code>454108B1</code>. Sus canciones aparecen en la lista de canciones.</li>
+      <li>En la Switch, mantén <b>R</b> mientras abres cualquier juego y elige <b>Pepperland NX</b> en el Homebrew Menu (no desde el Álbum: ahí no hay memoria suficiente). La primera vez que aparece un escenario puede dar un tirón mientras se crean sus shaders; se guardan para la próxima vez.</li>
     </ol>
-    <p class="note en">The .nro you get is made from your copy of the game: keep it for yourself, never share or upload it. If songs run slow, see the recommended clocks in the <a href="https://github.com/SantiBros/Pepperland-NX#clocks">guide</a>.</p>
-    <p class="note es">El .nro que obtienes está hecho a partir de tu copia del juego: guárdalo para ti, nunca lo compartas ni lo subas. Si las canciones van lentas, mira los relojes recomendados en la <a href="https://github.com/SantiBros/Pepperland-NX/blob/main/README.es.md#relojes">guía</a>.</p>
+    <p class="note en">The .nro you get is made from your copy of the game: keep it for yourself, never share or upload it.</p>
+    <p class="note es">El .nro que obtienes está hecho a partir de tu copia del juego: guárdalo para ti, nunca lo compartas ni lo subas.</p>
+  </section>
+
+  <section class="card s4">
+    <h2><span class="record">4</span><span class="en">Choose how you play</span><span class="es">Elige cómo tocar</span></h2>
+    <p class="en">Everything is in <b>SETTINGS</b>, in the game's main menu after OPTIONS.</p>
+    <p class="es">Todo está en <b>AJUSTES</b>, en el menú principal del juego, después de OPCIONES.</p>
+    <div class="tiles en">
+      <div class="tile"><span class="e" aria-hidden="true">🎸</span><div><b>Guitar and bass</b><p>Frets on ZL, L, R, ZR and B (green to orange), Overdrive on X or Minus, whammy on the right stick. Press a fret on time and <b>Auto Strum</b> plays the note. SETTINGS &gt; CONTROLS &gt; Auto Strum: <b>Smart</b> (the default) follows the song's chart, <b>Simple</b> works without it, <b>Off</b> strums with the D-pad.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🥁</span><div><b>Drums <span class="tag">new</span></b><p>SETTINGS &gt; CONTROLS &gt; Instrument: <b>Drums</b>. Triggers layout: ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down the kick. <b>Drums Layout: Letters</b>: A green, B red, X blue, Y yellow, any shoulder button the kick. In the menus, A selects and B goes back.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🎤</span><div><b>Vocals <span class="tag">new</span></b><p>Plug a headset with a microphone into the 3.5 mm jack, then choose SETTINGS &gt; CONTROLS &gt; Instrument: <b>Vocals</b> (SETTINGS &gt; SOUND &gt; Microphone: Headset/USB). Bluetooth headsets can't be used: the Switch's Bluetooth carries no microphone audio.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🔄</span><div><b>Changing instrument <span class="tag">new</span></b><p>It takes effect as soon as you choose it, without restarting the game. Change it between songs, before joining a band lobby.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🎬</span><div><b>Theater Mode <span class="tag">new</span></b><p>In the main menu: choose a song or a setlist and watch the band play it, with nobody playing and the HUD hidden. SETTINGS &gt; THEATER MODE: Gameplay Sounds, Crowd Sounds and Keep Screen On.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">⏱️</span><div><b>Smooth songs</b><p>Set the recommended clocks with a clock tool such as sys-clk: CPU 1581 MHz, GPU 614.4 MHz, and the memory clock left at its default (never raise it). <a href="https://github.com/SantiBros/Pepperland-NX#clocks" target="_blank" rel="noopener">How</a></p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">⚡</span><div><b>Four CPU cores <span class="tag">optional</span></b><p>From the Homebrew Menu the port gets three cores, like every homebrew. With <a href="https://github.com/ITotalJustice/sphaira" target="_blank" rel="noopener">Sphaira</a>, install a forwarder for <code>switch/tbrb-nx/tbrb.nro</code> with <b>CPU Cores: 4</b> and start the game from it: the port's own work moves to the fourth core. <a href="https://github.com/SantiBros/Pepperland-NX#four-cores" target="_blank" rel="noopener">More</a></p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">💬</span><div><b>Discord status <span class="tag">optional</span></b><p>With Switch Discord Activity, Discord shows The Beatles: Rock Band and what you're doing. It needs a small change to that module, in the repository's <a href="https://github.com/SantiBros/Pepperland-NX/tree/main/tools/discord" target="_blank" rel="noopener">tools/discord</a>. SETTINGS &gt; SYSTEM &gt; Discord Status.</p></div></div>
+      <div class="tile wide"><span class="e" aria-hidden="true">🛠️</span><div><b>Something wrong?</b><p>Open an <a href="https://github.com/SantiBros/Pepperland-NX/issues/new/choose" target="_blank" rel="noopener">issue on GitHub</a> with the newest log from <code>switch/tbrb-nx/logs/</code>. The full guide is in the <a href="https://github.com/SantiBros/Pepperland-NX#readme" target="_blank" rel="noopener">README</a>.</p></div></div>
+    </div>
+    <div class="tiles es">
+      <div class="tile"><span class="e" aria-hidden="true">🎸</span><div><b>Guitarra y bajo</b><p>Trastes en ZL, L, R, ZR y B (de verde a naranja), Overdrive en X o Menos, palanca de vibrato en el stick derecho. Pulsa un traste a tiempo y el <b>Rasgueo automático</b> toca la nota. AJUSTES &gt; CONTROLES &gt; Rasgueo automático: <b>Inteligente</b> (por defecto) sigue la partitura de la canción, <b>Simple</b> funciona sin ella, <b>No</b> rasguea con la cruceta.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🥁</span><div><b>Batería <span class="tag">nuevo</span></b><p>AJUSTES &gt; CONTROLES &gt; Instrumento: <b>Batería</b>. Esquema Gatillos: ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o cruceta abajo el pedal. <b>Botones de batería: Letras</b>: A verde, B rojo, X azul, Y amarillo, cualquier botón superior el pedal. En los menús, A elige y B vuelve.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🎤</span><div><b>Voz <span class="tag">nuevo</span></b><p>Conecta unos auriculares con micrófono al conector de 3,5 mm y elige AJUSTES &gt; CONTROLES &gt; Instrumento: <b>Voz</b> (AJUSTES &gt; SONIDO &gt; Micrófono: Auriculares/USB). Los auriculares Bluetooth no sirven: el Bluetooth de la Switch no lleva audio de micrófono.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🔄</span><div><b>Cambiar de instrumento <span class="tag">nuevo</span></b><p>Funciona en cuanto lo eliges, sin reiniciar el juego. Cámbialo entre canciones, antes de entrar en la sala de la banda.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">🎬</span><div><b>Modo Cine <span class="tag">nuevo</span></b><p>En el menú principal: elige una canción o una lista y mira cómo la toca la banda, sin que nadie toque y con la interfaz oculta. AJUSTES &gt; MODO CINE: Sonidos del juego, Sonido del público y Pantalla siempre encendida.</p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">⏱️</span><div><b>Canciones fluidas</b><p>Pon los relojes recomendados con una herramienta como sys-clk: CPU 1581 MHz, GPU 614,4 MHz, y el reloj de la memoria en su valor por defecto (nunca lo subas). <a href="https://github.com/SantiBros/Pepperland-NX/blob/main/README.es.md#relojes" target="_blank" rel="noopener">Cómo</a></p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">⚡</span><div><b>Cuatro núcleos de CPU <span class="tag">opcional</span></b><p>Desde el Homebrew Menu el port recibe tres núcleos, como todo homebrew. Con <a href="https://github.com/ITotalJustice/sphaira" target="_blank" rel="noopener">Sphaira</a>, instala un forwarder de <code>switch/tbrb-nx/tbrb.nro</code> con <b>CPU Cores: 4</b> e inicia el juego desde él: el trabajo propio del port pasa al cuarto núcleo. <a href="https://github.com/SantiBros/Pepperland-NX/blob/main/README.es.md#cuatro-nucleos" target="_blank" rel="noopener">Más</a></p></div></div>
+      <div class="tile"><span class="e" aria-hidden="true">💬</span><div><b>Estado en Discord <span class="tag">opcional</span></b><p>Con Switch Discord Activity, Discord muestra The Beatles: Rock Band y lo que estás haciendo. Necesita un pequeño cambio en ese módulo, en <a href="https://github.com/SantiBros/Pepperland-NX/tree/main/tools/discord" target="_blank" rel="noopener">tools/discord</a> del repositorio. AJUSTES &gt; SISTEMA &gt; Estado en Discord.</p></div></div>
+      <div class="tile wide"><span class="e" aria-hidden="true">🛠️</span><div><b>¿Algo falla?</b><p>Abre un <a href="https://github.com/SantiBros/Pepperland-NX/issues/new/choose" target="_blank" rel="noopener">issue en GitHub</a> con el log más reciente de <code>switch/tbrb-nx/logs/</code>. La guía completa está en el <a href="https://github.com/SantiBros/Pepperland-NX/blob/main/README.es.md" target="_blank" rel="noopener">README</a>.</p></div></div>
+    </div>
   </section>
 
   <footer>
@@ -562,10 +624,33 @@ function noteVersion() {
   line.append(a);
   verNote.append(line);
 }
+// the "new in" card: the newest version's highlights (installer/versions.json), in both languages
+function showNews() {
+  const box = document.getElementById('news'), v = meta && meta.versions[0];
+  if (!v || !(v.highlights_en || []).length) { box.hidden = true; return; }
+  for (const n of box.querySelectorAll('.nv')) n.textContent = v.version;
+  for (const lang of ['en', 'es']) {
+    const ul = box.querySelector('ul.hl.' + lang);
+    ul.textContent = '';
+    for (const [emoji, title, text] of v['highlights_' + lang] || v.highlights_en) {
+      const li = document.createElement('li'), e = document.createElement('span'), body = document.createElement('span'), b = document.createElement('b');
+      e.className = 'e'; e.setAttribute('aria-hidden', 'true'); e.textContent = emoji;
+      b.textContent = title;
+      body.append(b, text);
+      li.append(e, body);
+      ul.append(li);
+    }
+    const fixes = box.querySelector('p.fixes.' + lang), text = v['fixes_' + lang] || v.fixes_en;
+    fixes.querySelector('span').textContent = text ? text.charAt(0).toUpperCase() + text.slice(1) + '.' : '';
+    fixes.hidden = !text;
+  }
+  box.hidden = false;
+}
 const loadMeta = () => fetch('versions.json', { cache: 'no-cache' }).then((r) => r.json()).then((m) => {
   if (!m.versions || !m.versions.length) throw new Error('no versions');
   meta = m;
   showVersions();
+  showNews();
   const asked = new URLSearchParams(location.search).get('v');
   if (asked && m.versions.some((v) => v.version === asked)) { verSel.value = asked; noteVersion(); }
   document.getElementById('ver').textContent = 'Pepperland NX ' + m.versions[0].version;
