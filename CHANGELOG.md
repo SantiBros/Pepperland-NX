@@ -85,23 +85,28 @@ The full notes of the recent versions, with what was measured and what was not, 
   its buttons follow at the same moment (frets and Auto Strum for guitar and bass, the pads and the
   kick for drums, the microphone for vocals). SETTINGS is in the main menu, so it is changed
   between songs, before joining a band lobby.
-- Chords and notes that played themselves: Auto Strum now strums by the song's chart (Smart, the
-  default). The port reads the notes of each player's part and difficulty, from the game's archive
-  or the DLC package as the game does, and matches each press to the note it is for: a single note
-  strums the moment its fret is pressed (40 ms sooner than before), a chord as soon as all its
-  frets are down (two thumbs up to 90 ms apart, tbrb_chord_limit_ms), so a chord pressed a little
-  unevenly is no longer split into a wrong one-fret strum and a second strum. A button still held
-  from the note before is left out of the next one. And the game sees frets only with their strum:
-  before, pressing or letting go of a fret between strums showed the game a fret change, which it
-  could take as a hammer-on or a pull-off, a note played that wasn't pressed, followed by the real
-  press as an extra, wrong strum (repeated notes and quick runs were the most affected). Simple is
-  the earlier way, without the chart (every press waits 40 ms for a chord's other frets); Off
-  strums with the D-pad (tbrb_auto_strum, tbrb_chart_strum). Measured with tools/checks/
-  strum_check.cpp, which plays six songs' real charts at four difficulties with fast, uneven
-  presses: on Helter Skelter, Expert, 89.4 % of the notes hit with the old way and 97.5 % now, 1237
-  wrong strums and 122 now, 408 fret changes without a strum and none now. Not played on a console
-  yet. If you calibrated the delay with 1.1.0's test build, calibrate again: single notes come
-  40 ms sooner.
+- Chords, long notes and notes that played themselves: Auto Strum now strums by the song's chart
+  (Smart, the default). The port reads the notes of each player's part and difficulty, from the
+  game's archive or the DLC package as the game does, and matches each press to the note it is
+  for: a note near now with one of the pressed frets, or else the next note coming (up to 400 ms
+  ahead: a fret put down early, often while a long note is still held). The strum comes when the
+  note's frets are down and not before the note's time, so a press made early strums on the note
+  (the first final build strummed at once, and the game took early presses as misses); a chord
+  strums as soon as all its frets are down (two thumbs up to 90 ms apart, tbrb_chord_limit_ms). A
+  press that is for no note does not strum: that strum was a miss to the game and ended a long
+  note that was still being held (the long-note problem of the console test). A button still held
+  from the note before is left out of the next one, and the game sees frets only with their strum:
+  pressing or letting go of a fret between strums used to show the game a fret change, which it
+  could take as a hammer-on or a pull-off (a note played that wasn't pressed). Simple is the way
+  before, without the chart; Off strums with the D-pad (tbrb_auto_strum, tbrb_chart_strum).
+  Measured with tools/checks/strum_check.cpp, which plays six songs' real charts at every
+  difficulty with simulated players (uneven chords, early presses, frets put down early over long
+  notes, the clock 40 ms off) against the test build and the first final build: with early presses
+  95.8 % of the notes hit before and 100 % now; with frets put down early over long notes, 92 % of
+  the long notes held to their end before and 100 % now; notes hit as high or higher in every
+  case. The log says every 10 s how the strums went and, for each miss after a strum, how far from
+  its note it was and with which frets. Not played on a console yet. If you calibrated the delay
+  with the test build, calibrate again.
 - The stage at its speed in heavy songs: in songs with many effects, such as All You Need Is Love,
   the venue (its animation and the screens' video) slowed to half speed while the notes kept time,
   with the frame rate steady. The game steps the venue a fixed amount per update, and on frames
@@ -111,6 +116,13 @@ The full notes of the recent versions, with what was measured and what was not, 
   menu's Performance tab can turn the fallback back on.
 - B Goes Back (SETTINGS > SYSTEM, tbrb_menu_back_b), moved from the debug menu: B is "back" in the
   menus and the pause menu, as on the Switch (on, the default), or only Y (off).
+- Drums in the menus over a song: in the pause menu and in the results and choices after a song,
+  a drummer's buttons were still the drum kit's, so D-pad down (the kick pedal) could not move the
+  cursor and only the first choice could be taken. The game's scripts now say when a menu is over
+  the song (the pause menu's screens, the song's end, back to the song), and there the buttons are
+  the menu's: A selects, B goes back, the D-pad moves. The same goes for guitar and bass (B goes
+  back there too). In the song list, "Next Category" showed B (the kick pedal in a song) for
+  drummers, while B goes back in menus: it now shows L, the pedal in the menus.
 - The microphone's log says what the input gives: when it first gives sound, and every 10 s how much
   came in, how loud, and whether the game has the microphone.
 - The port's own menus in the game's five languages (English, French, German, Spanish, Italian),

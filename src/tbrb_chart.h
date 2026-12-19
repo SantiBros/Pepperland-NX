@@ -18,6 +18,7 @@ namespace tbrb::chart {
 struct Gem {
   int32_t ms = 0;     // the note's time in the song, in milliseconds
   uint8_t frets = 0;  // bit 0 green ... bit 4 orange
+  int32_t end_ms = 0;  // where its longest fret's note ends (a sustain is held until about then)
 };
 
 // The gems of a part ("guitar" or "bass") at a difficulty (0 easy, 1 medium, 2 hard, 3 expert),

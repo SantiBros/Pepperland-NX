@@ -134,8 +134,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   [recommended clocks](#clocks) in a Switch Lite test of 0.0.27).
 - **Guitar and bass on a controller.** The frets on the shoulder buttons and B, Auto Strum (press a fret on time and
   the note plays), whammy on the right stick, or strum with the D-pad yourself. In 1.1.0 Auto Strum follows the song's
-  chart: a single note plays the moment you press it, a chord when all its frets are down, and nothing plays that you
-  didn't press.
+  chart: each press plays its note on time, a chord when all its frets are down, long notes stay held, and nothing
+  plays that you didn't press.
 - **Change instrument at once** *(new in 1.1.0)*. Guitar, bass, drums or vocals in **SETTINGS > CONTROLS >
   Instrument** works as soon as you choose it, without restarting the game.
 - **Drums and vocals** *(new in 1.1.0)*. Drums on buttons, as the PS3 game's controller mods play them (pads on the
@@ -319,14 +319,16 @@ The default layout ("Triggers") for guitar and bass:
 In menus, **A** selects and **B** goes back. Change the layout, map each fret and Overdrive to the button you want, or
 choose how Auto Strum works in **SETTINGS > CONTROLS**:
 
-- **Smart** (the default): the port reads the song's chart. A single note plays the moment you press its fret; a
-  chord plays when all its frets are down (they can land up to 90 ms apart, as two thumbs do). A button you still hold
+- **Smart** (the default): the port reads the song's chart. A press plays the note it is for, on the note's time:
+  a press made a little early waits for its note instead of counting as a miss. A chord plays when all its frets are
+  down (they can land up to 90 ms apart, as two thumbs do). A press that is for no note does nothing, so putting the
+  next fret down early, even while a long note is still held, doesn't end the long note. A button you still hold
   from the note before is left out of the next one, and the game never sees a fret change without its strum, so it
   can't take a press or a release as a hammer-on or pull-off.
 - **Simple**: without the chart, as in 1.1.0's test build: every press waits 40 ms for the other frets of a chord.
 - **Off**: hold the frets and strum with the D-pad, as Rock Band is played on a guitar controller.
 
-If you calibrated the delay with 1.1.0's test build, calibrate again: with Smart, single notes come 40 ms sooner.
+If you calibrated the delay with 1.1.0's test build, calibrate again.
 
 **Drums** (SETTINGS > CONTROLS > Instrument: Drums): with the default **Triggers** layout, ZL red, L (or Y) yellow,
 R (or X) blue, ZR (or A) green, and B or D-pad down the kick pedal; with **Letters**, A green, B red, X blue, Y yellow
@@ -498,7 +500,7 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 first and the use of a fourth CPU core, and fixes buttons not read in songs and settings lost after a restart. Its
 changes were checked on a PC build of the same port. A test build was then played on a Switch Lite: four cores, DLC and
 Theater Mode worked there, and the crash it found in SETTINGS > CONTROLS and Theater Mode's extra sounds are fixed in
-this release, with what that test asked for: chords and stray notes with Auto Strum, the instrument changed at once,
+this release, with what that test asked for: chords, long notes and stray notes with Auto Strum, drums in the menus over a song, the instrument changed at once,
 the stage's speed in the heaviest songs and a simpler Theater Mode (these were checked on the PC build and, for Auto
 Strum, against the songs' charts; not yet on a console). [docs/INSTALL.md](docs/INSTALL.md) says what each change
 still needs on a console.

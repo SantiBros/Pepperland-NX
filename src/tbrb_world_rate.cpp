@@ -147,7 +147,17 @@ float TbrbEmulateFps() { return g_emulate_fps.load(std::memory_order_relaxed); }
 namespace {
 std::atomic<int> g_song_state{-1};  // -1: the game has not said, 0: menus, 1: a song
 }  // namespace
+// A menu over the song (its pause menu, or the results and choices after it ends), from the
+// game's scripts ({printf tbrb song_menu 1|0}, tbrb_menu_patch.cpp: SongScreens, SongMenuPause).
+std::atomic<bool> g_song_menu{false};
+void TbrbSetSongMenu(bool on) {
+  if (g_song_menu.exchange(on, std::memory_order_relaxed) != on) {
+    REXLOG_INFO("song screen: {}", on ? "a menu over the song" : "the song played");
+  }
+}
+bool TbrbSongMenu() { return g_song_menu.load(std::memory_order_relaxed); }
 void TbrbSetInSong(bool on) {
+  g_song_menu.store(false, std::memory_order_relaxed);
   const int was = g_song_state.exchange(on ? 1 : 0, std::memory_order_relaxed);
   if (was != (on ? 1 : 0)) {
     REXLOG_INFO("song screen: {} (stage emulate_fps {:.1f})", on ? "entered" : "left",

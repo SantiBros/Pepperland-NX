@@ -136,8 +136,8 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   Switch Lite).
 - **Guitarra y bajo con el mando.** Los trastes en los botones superiores y B, Rasgueo automático (pulsa un traste a
   tiempo y la nota suena), palanca de trémolo en el stick derecho, o rasguea tú con la cruceta. En la 1.1.0 el Rasgueo
-  automático sigue la partitura de la canción: una nota sola suena en cuanto la pulsas, un acorde cuando están todos
-  sus trastes, y no suena nada que no hayas pulsado.
+  automático sigue la partitura de la canción: cada pulsación toca su nota a tiempo, un acorde cuando están todos sus
+  trastes, las notas largas se mantienen, y no suena nada que no hayas pulsado.
 - **Cambia de instrumento al momento** *(nuevo en la 1.1.0)*. Guitarra, bajo, batería o voz en **AJUSTES > CONTROLES >
   Instrumento** funciona en cuanto lo eliges, sin reiniciar el juego.
 - **Batería y voz** *(nuevo en la 1.1.0)*. La batería con botones, como la tocan los mods de mando del juego de PS3
@@ -328,16 +328,18 @@ La disposición por defecto ("Gatillos") para guitarra y bajo:
 En los menús, **A** elige y **B** vuelve atrás. Cambia la disposición, asigna cada traste y el Overdrive al botón que
 quieras, o elige cómo funciona el Rasgueo automático en **AJUSTES > CONTROLES**:
 
-- **Inteligente** (por defecto): el port lee la partitura de la canción. Una nota sola suena en cuanto pulsas su
-  traste; un acorde suena cuando están pulsados todos sus trastes (pueden llegar hasta 90 ms separados, como dos
-  pulgares). Un botón que sigues pulsando de la nota anterior se deja fuera de la siguiente, y el juego nunca ve un
-  cambio de traste sin su rasgueo, así que no puede tomar una pulsación o un soltar como un hammer-on o un pull-off.
+- **Inteligente** (por defecto): el port lee la partitura de la canción. Una pulsación toca la nota a la que va, en el
+  momento de la nota: si pulsas un poco antes, espera a su nota en vez de contar como fallo. Un acorde suena cuando
+  están pulsados todos sus trastes (pueden llegar hasta 90 ms separados, como dos pulgares). Una pulsación que no va a
+  ninguna nota no hace nada, así que poner antes el traste siguiente, aunque sigas manteniendo una nota larga, no
+  corta la nota larga. Un botón que sigues pulsando de la nota anterior se deja fuera de la siguiente, y el juego nunca
+  ve un cambio de traste sin su rasgueo, así que no puede tomar una pulsación o un soltar como un hammer-on o un
+  pull-off.
 - **Simple**: sin la partitura, como en la versión de prueba de la 1.1.0: cada pulsación espera 40 ms a los otros
   trastes de un acorde.
 - **No**: mantén los trastes y rasguea con la cruceta, como se toca Rock Band con un mando de guitarra.
 
-Si calibraste el retardo con la versión de prueba de la 1.1.0, vuelve a calibrar: con Inteligente, las notas solas
-llegan 40 ms antes.
+Si calibraste el retardo con la versión de prueba de la 1.1.0, vuelve a calibrar.
 
 **Batería** (AJUSTES > CONTROLES > Instrumento: Batería): con el esquema **Gatillos** (por defecto), ZL rojo, L (o Y)
 amarillo, R (o X) azul, ZR (o A) verde, y B o cruceta abajo el pedal; con **Letras**, A verde, B rojo, X azul,
@@ -520,7 +522,7 @@ depuración nuevo, el hilo principal primero y el uso de un cuarto núcleo de CP
 canciones y ajustes perdidos al reiniciar. Sus cambios se
 comprobaron en una versión para PC del mismo port. Después se jugó una versión de prueba en una Switch Lite: los cuatro
 núcleos, el DLC y el Modo Cine funcionaron allí, y el cierre que encontró en AJUSTES > CONTROLES y los sonidos de más del
-Modo Cine están arreglados en esta versión, junto con lo que pidió esa prueba: los acordes y las notas sueltas con el
+Modo Cine están arreglados en esta versión, junto con lo que pidió esa prueba: los acordes, las notas largas y las notas sueltas con el
 Rasgueo automático, cambiar de instrumento al momento, la velocidad del escenario en las canciones más pesadas y un Modo
 Cine más sencillo (comprobados en la versión de PC y, el Rasgueo automático, contra las partituras de las canciones;
 todavía no en consola).

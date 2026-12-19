@@ -17,42 +17,52 @@ on the PC build only. What still needs the console is said under each item.
 
 - **The last changes before the release** (after the console test; checked on the PC build and,
   for Auto Strum, against the songs' charts; **none of them played on a console yet**):
-  - **Chords, and notes that played themselves (Auto Strum).** Two complaints from the console
-    test: a chord pressed right was marked wrong, and repeated notes, quick runs and even single
-    notes were sometimes played when they weren't pressed. Both came from the way Auto Strum
-    guessed when to strum. It strummed as soon as one fret was down, and waited only 40 ms for the
-    others: two thumbs that land 50 ms apart gave a strum with one fret (a wrong note) and a second
-    strum for the chord (an extra, wrong strum). And the game saw every press and release of a
-    fret the moment it happened, between strums too, and Rock Band takes a fret change during a
-    note as a hammer-on or a pull-off: a note played that wasn't pressed, then the real press as
-    an extra strum. **What 1.1.0 does (Auto Strum: Smart, the default):** the port reads the song's
-    chart, the notes of each player's part and difficulty, from the game's archive or the DLC
-    package as the game does (`tbrb_chart_strum`), and matches each press to the note it is for (the
-    nearest note not yet played, by the song's own clock). A single note strums the moment its
-    fret is pressed (40 ms sooner than before). A chord strums when all its frets are down, up to
-    90 ms apart (`tbrb_chord_limit_ms`), or after that with the ones that are. A button still held
-    from the note before that isn't part of the new note is left out of it. And the game sees the
-    frets only with their strum: a press is hidden until its strum, and between strums the game
-    sees the last strum's frets while they are held, until the highest is let go (then none), so a
-    release never shows it a lower fret alone. **Simple** is the earlier way, without the chart;
-    **Off** strums with the D-pad. If you calibrated the delay with the test build, calibrate
-    again: single notes now come 40 ms sooner.
+  - **Chords, long notes, and notes that played themselves or didn't count (Auto Strum).** What
+    the console tests reported: a chord pressed right was marked wrong; repeated notes, quick runs
+    and even single notes were sometimes played without being pressed, or not counted when they
+    were; and a long note was dropped although its fret stayed held. The causes, in the way Auto
+    Strum decided when to strum. The test build strummed as soon as one fret was down and waited
+    only 40 ms for the others, so two thumbs 50 ms apart gave a wrong one-fret strum and a second
+    strum; and the game saw every press and release between strums, which Rock Band takes as
+    hammer-ons and pull-offs (notes played that nobody pressed). The first final build read the
+    chart and fixed those, but strummed at the moment of the press: a press made a little early
+    became an early strum, which the game counts as a miss, and every press strummed, so putting
+    the next fret down while still holding a long note was a strum for no note, which the game
+    counts as a miss and which ends the long note. Its console log points that way: on Nowhere Man
+    (Hard), 33 chords strummed with all their frets in 10 s with 15 misses right after strums, and
+    presses for no note in nearly every 10 s of the song. **What 1.1.0 does now (Auto Strum: Smart, the
+    default):** the port reads the song's chart (the notes of each player's part and difficulty,
+    from the game's archive or the DLC package, `tbrb_chart_strum`) and matches each press to the
+    note it is for: a note near now (130 ms before to 160 ms after) with one of the pressed frets,
+    or else the next note coming, up to 400 ms ahead. The strum comes when the note's frets are
+    down, and not before the note's time (less 25 ms), so an early press strums on its note. A
+    chord strums as soon as all its frets are down, up to 90 ms apart (`tbrb_chord_limit_ms`). A
+    press that is for no note does not strum at all, so a long note keeps going while the next fret
+    is put down. A button still held from the note before that isn't part of the new note is left
+    out of it, and the game sees the frets only with their strum. **Simple** is the way before,
+    without the chart; **Off** strums with the D-pad. If you calibrated the delay with the test
+    build, calibrate again.
     - Checked with `tools/checks/strum_check.cpp`, which reads a song's real chart and plays it as
-      a player on buttons would (each press on time give or take about 18 ms, a chord's frets
-      spread over a few tens of ms, sometimes more than 40, the button of the note before often let
-      go late, and the song's clock 40 ms off either way), judges each strum as Rock Band does (the
-      nearest note within its 100 ms, a single note by its highest fret, a chord by exactly its
-      frets) and counts the fret changes the game would see without a strum. Day Tripper, Helter
-      Skelter, I Want to Hold Your Hand, Revolution, Taxman and Twist and Shout, guitar at all four
-      difficulties and bass on Expert, the test build's way against the new one: with unevenly
-      pressed chords, chords played right 87.3 % → 97.4 %, wrong strums 7168 → 732, fret changes
-      without a strum 2661 → 0; with buttons let go late, wrong strums 2033 → 439 and fret changes
-      6070 → 0; Helter Skelter on Expert alone, notes hit 89.4 % → 97.5 %. Single notes strum at
-      the press (0 ms) instead of 40 ms after it. Every case passes (the chart never does worse).
+      a player on buttons would, judges each strum as Rock Band does (the nearest note within its
+      100 ms, a single note by its highest fret, a chord by exactly its frets), keeps a long note
+      while its frets show and no other strum comes, and counts the fret changes the game would see
+      without a strum. Day Tripper, Helter Skelter, I Want to Hold Your Hand, Revolution, Taxman and
+      Twist and Shout, guitar at all four difficulties and bass on Expert, the test build, the first
+      final build and today's Smart, with the same simulated players:
+      - presses about 60 ms early: notes hit 99.8 % / 95.8 % / 100 %, wrong strums 873 / 3126 / 6;
+      - the next fret put down early over long notes: notes hit 94.9 % / 96.1 % / 100 %, long notes
+        held to their end 93 % / 92 % / 100 %;
+      - unevenly pressed chords: notes hit 96.0 % / 99.5 % / 99.5 %, wrong strums 7563 / 571 / 372;
+      - the song's clock 40 ms off either way: notes hit 96.0 % / 97.2-98.0 % / 99.5-99.9 %;
+      - a tidy player and late releases: 99.1-100 % for all three.
+      Every case passes (today's never worse, never a fret change without a strum).
     - Checked on the PC build: the chart is found and read when a song starts (from the game's
-      archive in a few milliseconds; and from a DLC package, as All You Need Is Love's: 96,522 bytes, 626 notes on Expert guitar), with each guitar or bass player's part and
-      difficulty, and presses during a song are matched to their notes. **Not played on a console
-      yet**: the feel of it is what the next test should tell.
+      archive in a few milliseconds, and from a DLC package, as All You Need Is Love's: 96,522
+      bytes, 626 notes on Expert guitar); a press is matched to its note and strummed at its time;
+      a press for no note does not strum. The log now says every 10 s how the strums went, how far
+      from their notes the hits were, and for each miss after a strum how far it was and with which
+      frets. **Not played on a console yet**: the next test should say how it feels, and its log
+      will show any miss that is left.
   - **The instrument changes at once.** SETTINGS > CONTROLS > Instrument (Guitar, Bass, Drums or
     Vocals) no longer needs a restart, as the PS3 game's controller mods do it. The game reads a
     controller's instrument only when the controller connects, so the port shows the game that
@@ -65,6 +75,19 @@ on the PC build only. What still needs the console is said under each item.
       as the drummer, the song started on the drum part, and every pad press (ZL, L, R, ZR, B)
       reached the game as its drum pad. **Not tested on a console yet**, nor vocals with a real
       microphone after a switch.
+  - **Drums in the menus over a song.** In the pause menu and in the results and choices after a
+    song, a drummer's buttons were still the drum kit's: D-pad down was the kick pedal, so the
+    cursor could not go down and only the first choice could be taken. The drum kit layout is now
+    used only while the song is played: the game's scripts say when a menu is over the song (the
+    pause menu's screens, the song's end, back to the song), and there A selects, B goes back and
+    the D-pad moves. Guitar and bass get the same (B goes back there too). In the song list, "Next
+    Category" showed B for drummers (the kick pedal in a song), while B goes back in menus: it now
+    shows L, the pedal in the menus, and L does it.
+    - Checked on the PC build, on drums: in the pause menu three presses of D-pad down move the
+      cursor from Resume to Lefty Mode; after the song, the choices (New Song, Replay,
+      Achievements, Change Band Members, Exit) can be reached with the D-pad; in the song list the
+      help bar says "Next Category" with L, L goes to the next category and B goes back; a Theater
+      Mode song still ends back in the song list. **Not tested on a console yet.**
   - **The stage at its speed in heavy songs.** In "All You Need Is Love" the stage (its animation
     and the video on its screens) slowed down while the notes kept time and the frame rate stayed
     steady. The game moves the stage a fixed step per update, and on frames over their time the
@@ -857,46 +880,58 @@ comprobaron solo en la versión de PC. Lo que todavía necesita la consola se di
 - **Los últimos cambios antes de la versión final** (tras la prueba en consola; comprobados en la
   versión de PC y, el Rasgueo automático, contra las partituras de las canciones; **ninguno se ha
   jugado todavía en consola**):
-  - **Acordes, y notas que se tocaban solas (Rasgueo automático).** Dos quejas de la prueba en
-    consola: un acorde pulsado bien se marcaba como fallo, y las notas repetidas, las rápidas e
-    incluso notas sueltas a veces sonaban sin haberlas pulsado. Las dos venían de cómo el Rasgueo
-    automático adivinaba cuándo rasguear. Rasgueaba en cuanto había un traste pulsado y solo
-    esperaba 40 ms a los demás: dos pulgares que llegan con 50 ms de diferencia daban un rasgueo
-    con un traste (una nota mal) y un segundo rasgueo para el acorde (un rasgueo de más, también
-    mal). Y el juego veía cada pulsación y cada soltar de un traste en el momento, también entre
-    rasgueos, y Rock Band toma un cambio de traste durante una nota como un hammer-on o un
-    pull-off: una nota tocada que nadie pulsó, y luego la pulsación de verdad como un rasgueo de
-    más. **Qué hace la 1.1.0 (Rasgueo automático: Inteligente, por defecto):** el port lee la
-    partitura de la canción, las notas de la parte y la dificultad de cada jugador, del archivo del
-    juego o del paquete DLC como hace el juego (`tbrb_chart_strum`), y empareja cada pulsación con la
-    nota a la que va (la más cercana que aún no se tocó, por el reloj de la propia canción). Una nota
-    sola se rasguea en cuanto se pulsa su traste (40 ms antes que antes). Un acorde se rasguea
-    cuando están pulsados todos sus trastes, con hasta 90 ms entre ellos (`tbrb_chord_limit_ms`), o
-    pasado ese tiempo con los que estén. Un botón que sigue pulsado de la nota anterior y que no es
-    de la nueva se deja fuera. Y el juego ve los trastes solo con su rasgueo: una pulsación queda
-    oculta hasta su rasgueo, y entre rasgueos el juego ve los trastes del último mientras siguen
-    pulsados, hasta que se suelta el más alto (entonces ninguno), así que soltar nunca le enseña un
-    traste más bajo solo. **Simple** es la forma de antes, sin la partitura; **No** rasguea con la
-    cruceta. Si calibraste el retardo con la versión de prueba, vuelve a calibrar: las notas solas
-    llegan ahora 40 ms antes.
+  - **Acordes, notas largas, y notas que se tocaban solas o no contaban (Rasgueo automático).** Lo
+    que dijeron las pruebas en consola: un acorde pulsado bien se marcaba como fallo; las notas
+    repetidas, las rápidas e incluso notas sueltas a veces sonaban sin pulsarlas, o no contaban al
+    pulsarlas; y una nota larga se cortaba aunque su traste seguía pulsado. Las causas, en cómo
+    decidía el Rasgueo automático cuándo rasguear. La versión de prueba rasgueaba en cuanto había un
+    traste pulsado y solo esperaba 40 ms a los demás, así que dos pulgares con 50 ms de diferencia
+    daban un rasgueo de un traste (fallo) y otro más; y el juego veía cada pulsación y cada soltar
+    entre rasgueos, que Rock Band toma como hammer-ons y pull-offs (notas tocadas que nadie pulsó).
+    La primera versión final leía la partitura y arreglaba eso, pero rasgueaba en el momento de la
+    pulsación: una pulsación un poco adelantada era un rasgueo adelantado, que el juego cuenta como
+    fallo, y toda pulsación rasgueaba, así que poner el traste siguiente mientras se mantenía una
+    nota larga era un rasgueo sin nota, que el juego cuenta como fallo y que corta la nota larga.
+    Su log de la consola apunta a eso: en Nowhere Man (Difícil), 33 acordes rasgueados con todos
+    sus trastes en 10 s con 15 fallos justo después de rasguear, y pulsaciones sin nota en casi
+    cada tramo de 10 s. **Qué hace ahora la 1.1.0 (Rasgueo automático: Inteligente, por
+    defecto):** el port lee la partitura de la canción (las notas de la parte y la dificultad de
+    cada jugador, del archivo del juego o del paquete DLC, `tbrb_chart_strum`) y empareja cada
+    pulsación con la nota a la que va: una nota cercana (de 130 ms antes a 160 ms después) con uno
+    de los trastes pulsados, o si no la siguiente nota que viene, hasta 400 ms antes. El rasgueo
+    llega cuando están pulsados los trastes de la nota, y no antes del momento de la nota (menos 25
+    ms), así que una pulsación adelantada rasguea en su nota. Un acorde rasguea en cuanto están
+    todos sus trastes, con hasta 90 ms entre ellos (`tbrb_chord_limit_ms`). Una pulsación que no va
+    a ninguna nota no rasguea, así que una nota larga sigue mientras se pone el traste siguiente.
+    Un botón que sigue pulsado de la nota anterior y que no es de la nueva se deja fuera, y el
+    juego ve los trastes solo con su rasgueo. **Simple** es la forma de antes, sin la partitura;
+    **No** rasguea con la cruceta. Si calibraste el retardo con la versión de prueba, vuelve a
+    calibrar.
     - Comprobado con `tools/checks/strum_check.cpp`, que lee la partitura real de una canción y la
-      toca como lo haría alguien con botones (cada pulsación a tiempo con unos 18 ms arriba o abajo,
-      los trastes de un acorde repartidos en unas decenas de ms, a veces más de 40, el botón de la
-      nota anterior a menudo soltado tarde, y el reloj de la canción 40 ms desviado hacia un lado u
-      otro), juzga cada rasgueo como Rock Band (la nota más cercana dentro de sus 100 ms, una nota
-      sola por su traste más alto, un acorde por exactamente sus trastes) y cuenta los cambios de
-      traste que el juego vería sin rasgueo. Day Tripper, Helter Skelter, I Want to Hold Your Hand,
-      Revolution, Taxman y Twist and Shout, guitarra en las cuatro dificultades y bajo en Experto,
-      la forma de la versión de prueba contra la nueva: con los acordes pulsados de forma desigual,
-      acordes bien tocados 87,3 % → 97,4 %, rasgueos fallados 7168 → 732, cambios de traste sin
-      rasgueo 2661 → 0; con botones soltados tarde, rasgueos fallados 2033 → 439 y cambios de traste
-      6070 → 0; solo Helter Skelter en Experto, notas acertadas 89,4 % → 97,5 %. Las notas solas se
-      rasguean al pulsar (0 ms) en vez de 40 ms después. Todos los casos pasan (la partitura nunca
-      lo hace peor).
+      toca como lo haría alguien con botones, juzga cada rasgueo como Rock Band (la nota más cercana
+      dentro de sus 100 ms, una nota sola por su traste más alto, un acorde por exactamente sus
+      trastes), mantiene una nota larga mientras se ven sus trastes y no llega otro rasgueo, y
+      cuenta los cambios de traste que el juego vería sin rasgueo. Day Tripper, Helter Skelter, I
+      Want to Hold Your Hand, Revolution, Taxman y Twist and Shout, guitarra en las cuatro
+      dificultades y bajo en Experto, la versión de prueba, la primera versión final y la
+      Inteligente de hoy, con los mismos jugadores simulados:
+      - pulsaciones unos 60 ms adelantadas: notas acertadas 99,8 % / 95,8 % / 100 %, rasgueos
+        fallados 873 / 3126 / 6;
+      - el traste siguiente puesto antes sobre notas largas: notas acertadas 94,9 % / 96,1 % /
+        100 %, notas largas mantenidas hasta el final 93 % / 92 % / 100 %;
+      - acordes pulsados de forma desigual: notas acertadas 96,0 % / 99,5 % / 99,5 %, rasgueos
+        fallados 7563 / 571 / 372;
+      - el reloj de la canción 40 ms desviado hacia un lado u otro: notas acertadas 96,0 % /
+        97,2-98,0 % / 99,5-99,9 %;
+      - alguien ordenado y botones soltados tarde: 99,1-100 % en las tres.
+      Todos los casos pasan (la de hoy nunca peor, nunca un cambio de traste sin rasgueo).
     - Comprobado en PC: la partitura se encuentra y se lee al empezar la canción (del archivo del
-      juego en unos milisegundos; y de un paquete DLC, como el de All You Need Is Love: 96.522 bytes, 626 notas en guitarra Experto), con la parte y la dificultad de cada jugador de
-      guitarra o bajo, y las pulsaciones durante la canción se emparejan con sus notas. **Sin jugar
-      en consola todavía**: la próxima prueba tiene que decir cómo se siente.
+      juego en unos milisegundos, y de un paquete DLC, como el de All You Need Is Love: 96.522
+      bytes, 626 notas en guitarra Experto); una pulsación se empareja con su nota y rasguea en su
+      momento; una pulsación sin nota no rasguea. El log dice ahora cada 10 s cómo fueron los
+      rasgueos, a qué distancia de sus notas fueron los aciertos, y para cada fallo después de un
+      rasgueo a qué distancia estuvo y con qué trastes. **Sin jugar en consola todavía**: la
+      próxima prueba tiene que decir cómo se siente, y su log mostrará cualquier fallo que quede.
   - **El instrumento cambia al momento.** AJUSTES > CONTROLES > Instrumento (Guitarra, Bajo,
     Batería o Voz) ya no necesita reiniciar, como lo hacen los mods de mando del juego de PS3. El
     juego lee el instrumento de un mando solo cuando el mando se conecta, así que el port le enseña
@@ -909,6 +944,21 @@ comprobaron solo en la versión de PC. Lo que todavía necesita la consola se di
       de Juego rápido como batería, la canción empezó con la parte de batería, y cada pulsación de
       parche (ZL, L, R, ZR, B) llegó al juego como su parche. **Sin probar en consola todavía**, ni
       la voz con un micrófono real tras un cambio.
+  - **La batería en los menús sobre una canción.** En el menú de pausa y en los resultados y
+    opciones después de una canción, los botones de quien tocaba la batería seguían siendo los de
+    la batería: cruceta abajo era el pedal, así que el cursor no podía bajar y solo se podía elegir
+    la primera opción. Ahora la disposición de batería se usa solo mientras suena la canción: los
+    scripts del juego dicen cuándo hay un menú sobre la canción (las pantallas del menú de pausa, el
+    final de la canción, la vuelta a la canción), y ahí A elige, B vuelve atrás y la cruceta mueve.
+    La guitarra y el bajo igual (B vuelve atrás también ahí). En la lista de canciones, "Siguiente
+    categoría" mostraba B para la batería (el pedal en una canción), cuando B vuelve atrás en los
+    menús: ahora muestra L, el pedal en los menús, y L lo hace.
+    - Comprobado en PC, con batería: en el menú de pausa tres pulsaciones de cruceta abajo mueven el
+      cursor de Reanudar a Modo zurdo; después de la canción, las opciones (Nueva canción, Repetir,
+      Logros, Cambiar miembros del grupo, Salir) se alcanzan con la cruceta; en la lista de canciones la barra
+      de ayuda dice "Siguiente categoría" con L, L pasa a la siguiente categoría y B vuelve atrás;
+      una canción del Modo Cine sigue terminando en la lista de canciones. **Sin probar en consola
+      todavía.**
   - **El escenario a su velocidad en las canciones pesadas.** En "All You Need Is Love" el escenario
     (su animación y el vídeo de sus pantallas) iba más lento mientras las notas seguían a tiempo y
     los fps se mantenían. El juego mueve el escenario un paso fijo por actualización, y en los

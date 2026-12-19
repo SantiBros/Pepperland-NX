@@ -699,16 +699,16 @@ inline const TbrbSettingText kTbrbSettingTexts[] = {
     {"tbrb_chart_strum",
      {"Smart auto strum", "Grattage auto intelligent", "Intelligenter Auto-Anschlag",
       "Rasgueo automático inteligente", "Pennata automatica intelligente"},
-     {"Each fret press is matched to its note in the song's chart: a single note strums at once, a "
-      "chord when all its frets are down.",
-      "Chaque pression est associée à sa note dans la partition : une note seule gratte aussitôt, un "
-      "accord quand toutes ses frettes sont enfoncées.",
-      "Jeder Druck wird seiner Note in den Noten des Songs zugeordnet: eine Einzelnote schlägt sofort "
-      "an, ein Akkord, wenn alle Bünde gedrückt sind.",
-      "Cada pulsación se asocia a su nota en la partitura: una nota sola rasguea al instante, un "
-      "acorde cuando todos sus trastes están pulsados.",
-      "Ogni pressione è abbinata alla sua nota nello spartito: una nota singola penna subito, un "
-      "accordo quando tutti i tasti sono premuti."}},
+     {"Each fret press is matched to its note in the song's chart and strums on the note's time (a "
+      "chord when all its frets are down); a press for no note does not strum.",
+      "Chaque pression est associée à sa note dans la partition et gratte au moment de la note (un "
+      "accord quand toutes ses frettes sont enfoncées) ; une pression sans note ne gratte pas.",
+      "Jeder Druck wird seiner Note in den Noten des Songs zugeordnet und schlägt zur Zeit der Note "
+      "an (ein Akkord, wenn alle Bünde gedrückt sind); ein Druck ohne Note schlägt nicht an.",
+      "Cada pulsación se asocia a su nota en la partitura y rasguea en el momento de la nota (un "
+      "acorde cuando todos sus trastes están pulsados); una pulsación sin nota no rasguea.",
+      "Ogni pressione è abbinata alla sua nota nello spartito e penna al momento della nota (un "
+      "accordo quando tutti i tasti sono premuti); una pressione senza nota non penna."}},
     {"tbrb_theater_awake",
      {"Theater Mode keeps the screen on", "Le mode cinéma garde l'écran allumé",
       "Kinomodus hält den Bildschirm an", "El Modo Cine mantiene la pantalla encendida",

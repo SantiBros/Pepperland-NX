@@ -13,10 +13,17 @@
 // the game sees without a strum (a fret appearing, or the highest fret going down to another held
 // one), which Rock Band can take as a hammer-on or a pull-off of a note nobody pressed.
 //
-// It runs the same player through 1.1.0 test build's strum, today's without a chart (menus, or a
-// song with no chart found) and today's with the chart, and fails if the chart does not do better.
+// Sustains: a note longer than 250 ms in the chart is held by the player to its end (or to the next
+// note), and the game keeps it while the frets it shows still make the note and no other strum
+// comes; a strum for no note, or the note's fret let go, ends it.
+//
+// It runs the same player through 1.1.0's test build's strum, the first final build's (Smart, as it
+// was: strum at the press, every press strums), today's without a chart (Simple) and today's Smart
+// (timed to the note, no strum for a press with no note), and fails if today's Smart does worse
+// than the first final build anywhere, or ever shows a fret change without a strum.
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <random>
@@ -25,6 +32,7 @@
 
 #include "tbrb_chart.h"
 #include "tbrb_strum.h"
+#include "strum_prev.h"
 
 // The strum of 1.1.0's test build, as it was (src/tbrb_input.cpp before the chart), to compare.
 namespace old {
@@ -124,6 +132,7 @@ namespace {
 
 using tbrb::chart::Gem;
 constexpr uint32_t kButtons[5] = {1u << 6, 1u << 4, 1u << 5, 1u << 7, 1u << 1};  // ZL L R ZR B
+constexpr int kSustainMs = 250;  // a chart note this long or longer is held
 
 struct Press {
   int fret;
@@ -134,6 +143,7 @@ struct Press {
 struct Result {
   int gems = 0, hit = 0, wrong = 0, phantom = 0;
   int chords = 0, chords_hit = 0;
+  int sustains = 0, sustains_kept = 0;  // sustained notes hit, and of them held to their end
   double single_delay = 0, chord_delay = 0;
   int singles_timed = 0, chords_timed = 0;
 };
@@ -145,9 +155,10 @@ struct LookupContext {
   int clock_error_ms;
 };
 
-tbrb::strum::Target Lookup(void* p) {
+// The first final build's lookup: the nearest note not strummed, 130 ms late to 160 ms early.
+prev::Target LookupPrev(void* p) {
   auto* c = static_cast<LookupContext*>(p);
-  tbrb::strum::Target t;
+  prev::Target t;
   const double at = *c->now_ms + c->clock_error_ms;
   const auto& gems = *c->gems;
   int index = int(std::lower_bound(gems.begin(), gems.end(), at - 130,
@@ -164,47 +175,110 @@ tbrb::strum::Target Lookup(void* p) {
   return t;
 }
 
-std::vector<Press> Player(const std::vector<Gem>& gems, unsigned seed, double chord_spread_ms,
-                          double late_release) {
+// Today's, as src/tbrb_song_chart.cpp's TbrbChartTarget: a note near now with one of the press's
+// frets, else the next note coming (400 ms), its strum 25 ms before it at the soonest.
+tbrb::strum::Target LookupNow(void* p, uint32_t frets) {
+  auto* c = static_cast<LookupContext*>(p);
+  tbrb::strum::Target t;
+  t.chart = true;
+  const double at = *c->now_ms + c->clock_error_ms;
+  const auto& gems = *c->gems;
+  int first = int(std::lower_bound(gems.begin(), gems.end(), at - 160,
+                                   [](const Gem& g, double ms) { return g.ms < ms; }) -
+                  gems.begin());
+  if (first <= *c->last) first = *c->last + 1;
+  int best = -1;
+  double best_d = 1e9;
+  for (int i = first; i < int(gems.size()); ++i) {
+    const double d = gems[i].ms - at;
+    if (d > 400) break;
+    const bool match = (gems[i].frets & frets) != 0;
+    if (d <= 130) {
+      if (match && std::abs(d) < best_d) {
+        best = i;
+        best_d = std::abs(d);
+      }
+      continue;
+    }
+    if (best < 0 && match) best = i;
+    break;
+  }
+  if (best < 0) return t;
+  t.valid = true;
+  t.frets = gems[best].frets;
+  t.index = best;
+  const double wait = gems[best].ms - 25 - at;
+  t.delay_ns = wait > 0 ? uint64_t(wait * 1e6) : 0;
+  return t;
+}
+
+struct PlayerStyle {
+  double timing_sd = 18, early_ms = 0;  // press time around the note: spread, and how early on average
+  double chord_spread = 12;             // a chord's other frets after its first (half-normal sd)
+  double late_release = 0.05;           // how often a button is let go after the next note's press
+  double prefret = 0;                   // after a sustain: how often the next note's frets go down early
+};
+
+std::vector<Press> Player(const std::vector<Gem>& gems, unsigned seed, const PlayerStyle& st) {
   std::mt19937 rng(seed);
-  std::normal_distribution<double> timing(0.0, 18.0);
-  std::normal_distribution<double> spread(0.0, chord_spread_ms);
+  std::normal_distribution<double> timing(-st.early_ms, st.timing_sd);
+  std::normal_distribution<double> spread(0.0, st.chord_spread);
   std::uniform_real_distribution<double> u(0.0, 1.0);
+  // When each note is pressed: around its time, or early after a sustain (a fret put down while the
+  // sustain is still held, not the same fret).
+  std::vector<int> at(gems.size());
+  bool prefret_next = false;
+  for (size_t i = 0; i < gems.size(); ++i) {
+    at[i] = gems[i].ms + int(timing(rng));
+    const bool sustain_before = i > 0 && gems[i - 1].end_ms - gems[i - 1].ms >= kSustainMs;
+    if (prefret_next && sustain_before && !(gems[i].frets & gems[i - 1].frets)) {
+      at[i] = gems[i].ms - 150 - int(u(rng) * 200);
+    }
+    if (i > 0) at[i] = std::max(at[i], at[i - 1] + 15);  // in order
+    prefret_next = gems[i].end_ms - gems[i].ms >= kSustainMs && u(rng) < st.prefret;
+  }
   std::vector<Press> presses;
   for (size_t i = 0; i < gems.size(); ++i) {
-    const int at = gems[i].ms + int(timing(rng));
-    const int next = i + 1 < gems.size() ? gems[i + 1].ms : at + 400;
+    const int next = i + 1 < gems.size() ? at[i + 1] : at[i] + 400;
+    const bool sustain = gems[i].end_ms - gems[i].ms >= kSustainMs;
     bool first = true;
     for (int f = 0; f < 5; ++f) {
       if (!(gems[i].frets & (1 << f))) continue;
-      const int down = at + (first ? 0 : int(std::abs(spread(rng))));
+      const int down = at[i] + (first ? 0 : int(std::abs(spread(rng))));
       first = false;
-      // Let go before the next note; sometimes late (the other hand already on the next button),
-      // never after this button is needed again.
-      int up = std::max(down + 30, next - 25);
-      if (u(rng) < late_release) up = next + int(u(rng) * 70);
-      if (i + 1 < gems.size() && (gems[i + 1].frets & (1 << f))) up = std::min(up, next - 12);
-      presses.push_back({f, down, std::max(up, down + 15)});
+      // Let go about when the next note is pressed; sometimes late (the other hand already on the
+      // next button), never after this button is pressed again. A sustain is held to its end.
+      int up = std::max(down + 30, next - 15);
+      if (sustain) {  // held to its end, also over the next note's frets put down early
+        up = std::max(down + 30, gems[i].end_ms + 20);
+        if (i + 1 < gems.size()) up = std::min(up, gems[i + 1].ms + 30);
+      }
+      if (u(rng) < st.late_release) up = std::max(up, next + int(u(rng) * 70));
+      if (i + 1 < gems.size() && (gems[i + 1].frets & (1 << f))) up = std::min(up, next - 10);
+      presses.push_back({f, down, std::max(up, down + 5)});
     }
   }
   return presses;
 }
 
+// mode 0: 1.1.0's test build; 1: the first final build (Smart); 2: today without a chart (Simple);
+// 3: today, Smart.
 Result Run(const std::vector<Gem>& gems, const std::vector<Press>& presses, int mode,
            int clock_error_ms) {
-  const bool chart = mode == 2;
   old::AutoStrum old_state;
   Result r;
   r.gems = int(gems.size());
-  std::vector<int> intended(gems.size(), 0);
   std::vector<bool> judged(gems.size(), false);
   tbrb::strum::State state;
   tbrb::strum::Settings settings;
+  prev::State prev_state;
+  prev::Settings prev_settings;
   int now = 0, last = -1;
   LookupContext ctx{&gems, &now, &last, clock_error_ms};
-  const int end = gems.back().ms + 1000;
+  const int end = gems.back().end_ms + 1000;
   bool strum_was = false;
   uint32_t shown_was = 0;
+  int sustain = -1;  // the sustained note being held, if any
   // When each note's first fret went down, for the delay.
   std::vector<int> first_down(gems.size(), 1 << 30);
   {
@@ -220,24 +294,64 @@ Result Run(const std::vector<Gem>& gems, const std::vector<Press>& presses, int 
     for (const Press& p : presses) {
       if (p.down_ms <= now && now < p.up_ms) held |= kButtons[p.fret];
     }
-    tbrb::strum::Out out;
+    bool strum = false, by_chart = false, started = false;
+    uint32_t buttons = 0;
+    int target = -1;
     if (mode == 0) {
       const old::StrumOut o = old::AutoStrumStep(old_state, held, uint64_t(now) * 1000000ull, kButtons);
-      out.strum = o.strum;
-      out.buttons = o.frets;
+      strum = o.strum;
+      buttons = o.frets;
+    } else if (mode == 1) {
+      const prev::Out o = prev::Step(prev_state, held, uint64_t(now) * 1000000ull, kButtons,
+                                     prev_settings, LookupPrev, &ctx);
+      strum = o.strum, buttons = o.buttons, started = o.started, by_chart = o.by_chart;
+      target = o.target_index;
     } else {
-      out = tbrb::strum::Step(state, held, uint64_t(now) * 1000000ull, kButtons, settings,
-                              chart ? Lookup : nullptr, &ctx);
+      const tbrb::strum::Out o = tbrb::strum::Step(state, held, uint64_t(now) * 1000000ull, kButtons,
+                                                   settings, mode == 3 ? LookupNow : nullptr, &ctx);
+      strum = o.strum, buttons = o.buttons, started = o.started, by_chart = o.by_chart;
+      target = o.target_index;
     }
-    if (out.started && out.by_chart) last = std::max(last, out.target_index);
-    const uint32_t frets = tbrb::strum::FretSet(out.buttons, kButtons);
+    if (started && by_chart) last = std::max(last, target);
+    {
+      static const char* from = std::getenv("STRUM_TRACE_FROM");
+      static const char* to = std::getenv("STRUM_TRACE_TO");
+      static uint32_t trace_held = ~0u, trace_buttons = ~0u;
+      static bool trace_strum = false;
+      if (mode == 3 && from && to && now >= std::atoi(from) && now <= std::atoi(to) &&
+          (held != trace_held || buttons != trace_buttons || strum != trace_strum)) {
+        std::printf("    t=%d held %x -> game %x%s%s (pending %d target %d frets %x not_before %llu)\n", now,
+                    tbrb::strum::FretSet(held, kButtons), tbrb::strum::FretSet(buttons, kButtons),
+                    strum ? " STRUM" : "", started ? " started" : "", state.pending, state.target.index,
+                    state.target.frets, (unsigned long long)(state.not_before_ns / 1000000ull));
+      }
+      trace_held = held, trace_buttons = buttons, trace_strum = strum;
+    }
+    const uint32_t frets = tbrb::strum::FretSet(buttons, kButtons);
     // A fret that appears without a strum (a hammer-on to the game), or the highest fret going down
     // to another held one (a pull-off).
-    if (!out.strum && (frets & ~shown_was)) ++r.phantom;
-    if (!out.strum && frets && shown_was && (31 - __builtin_clz(frets)) < (31 - __builtin_clz(shown_was))) {
+    if (!strum && (frets & ~shown_was)) ++r.phantom;
+    if (!strum && frets && shown_was && (31 - __builtin_clz(frets)) < (31 - __builtin_clz(shown_was))) {
       ++r.phantom;
     }
-    if (out.strum && !strum_was) {
+    // The sustain being held: kept while its frets show and no other strum comes.
+    if (sustain >= 0) {
+      const Gem& g = gems[sustain];
+      const bool done = now >= g.end_ms - 100;
+      bool still;
+      if (__builtin_popcount(g.frets) == 1) {
+        still = frets && (31 - __builtin_clz(frets)) == __builtin_ctz(g.frets);
+      } else {
+        still = (frets & g.frets) == g.frets;
+      }
+      if (done) {
+        ++r.sustains_kept;
+        sustain = -1;
+      } else if (!still || (strum && !strum_was)) {
+        sustain = -1;  // let go, or another strum: the sustain ends early
+      }
+    }
+    if (strum && !strum_was) {
       // The game judges this strum.
       int best = -1;
       for (size_t i = 0; i < gems.size(); ++i) {
@@ -265,24 +379,51 @@ Result Run(const std::vector<Gem>& gems, const std::vector<Press>& presses, int 
           ++r.chords_timed;
           ++r.chords_hit;
         }
+        if (gems[best].end_ms - gems[best].ms >= kSustainMs) {
+          ++r.sustains;
+          sustain = best;
+        }
       } else {
         ++r.wrong;
+        static int shown_debug = 0;
+        if (std::getenv("STRUM_DEBUG") && mode == 3 && shown_debug < 15) {
+          ++shown_debug;
+          std::printf("    wrong: at %d frets %x target %d; nearest unjudged %d at %d frets %x\n", now, frets,
+                      target, best, best >= 0 ? gems[best].ms : -1, best >= 0 ? gems[best].frets : 0);
+        }
       }
     }
-    strum_was = out.strum;
+    strum_was = strum;
     shown_was = frets;
   }
   for (const Gem& g : gems) r.chords += __builtin_popcount(g.frets) > 1;
+  if (std::getenv("STRUM_DEBUG") && mode == 3) {
+    int shown = 0;
+    for (size_t i = 0; i < gems.size() && shown < 15; ++i) {
+      if (judged[i]) continue;
+      ++shown;
+      std::printf("    missed note %zu at %d frets %x (first press %d)\n", i, gems[i].ms, gems[i].frets,
+                  first_down[i]);
+    }
+  }
   return r;
 }
 
 void Print(const char* name, const Result& r) {
-  std::printf("  %-22s hit %5.1f%% (%d/%d), chords %5.1f%% (%d/%d), wrong strums %d, fret changes "
-              "without a strum %d, delay single %.0f ms chord %.0f ms\n",
+  std::printf("  %-24s hit %5.1f%% (%d/%d), chords %5.1f%%, wrong strums %d, sustains held %d/%d, "
+              "fret changes without a strum %d, delay single %.0f ms chord %.0f ms\n",
               name, 100.0 * r.hit / r.gems, r.hit, r.gems, r.chords ? 100.0 * r.chords_hit / r.chords : 100.0,
-              r.chords_hit, r.chords, r.wrong, r.phantom,
+              r.wrong, r.sustains_kept, r.sustains, r.phantom,
               r.singles_timed ? r.single_delay / r.singles_timed : 0.0,
               r.chords_timed ? r.chord_delay / r.chords_timed : 0.0);
+}
+
+void Add(Result& t, const Result& x) {
+  t.gems += x.gems; t.hit += x.hit; t.wrong += x.wrong; t.phantom += x.phantom;
+  t.chords += x.chords; t.chords_hit += x.chords_hit;
+  t.sustains += x.sustains; t.sustains_kept += x.sustains_kept;
+  t.single_delay += x.single_delay; t.chord_delay += x.chord_delay;
+  t.singles_timed += x.singles_timed; t.chords_timed += x.chords_timed;
 }
 
 }  // namespace
@@ -303,39 +444,43 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "%s: %s\n", argv[1], error.c_str());
     return 2;
   }
-  std::printf("%s %s %s: %zu notes\n", argv[1], part.c_str(), diff.c_str(), gems.size());
+  int sustained = 0;
+  for (const Gem& g : gems) sustained += g.end_ms - g.ms >= kSustainMs;
+  std::printf("%s %s %s: %zu notes, %d sustained\n", argv[1], part.c_str(), diff.c_str(), gems.size(),
+              sustained);
   bool good = true;
   struct Case {
     const char* what;
-    double spread, late;
+    PlayerStyle style;
     int clock_error;
-  } cases[] = {{"tidy player", 12, 0.05, 0},
-               {"uneven chords", 35, 0.10, 0},
-               {"late releases", 20, 0.45, 0},
-               {"clock 40 ms off", 25, 0.25, 40},
-               {"clock 40 ms off, -", 25, 0.25, -40}};
+  } cases[] = {
+      {"tidy player", {18, 0, 12, 0.05, 0}, 0},
+      {"uneven chords", {18, 0, 35, 0.10, 0}, 0},
+      {"late releases", {18, 0, 20, 0.45, 0}, 0},
+      {"presses early", {25, 60, 20, 0.10, 0}, 0},
+      {"early frets over sustains", {18, 0, 20, 0.10, 0.6}, 0},
+      {"clock 40 ms off", {18, 0, 25, 0.25, 0.3}, 40},
+      {"clock 40 ms off, -", {18, 0, 25, 0.25, 0.3}, -40},
+  };
   for (const Case& c : cases) {
-    Result old_total, window_total, new_total;
+    Result totals[4];
     for (unsigned seed = 1; seed <= 6; ++seed) {
-      const auto presses = Player(gems, seed, c.spread, c.late);
-      const Result a = Run(gems, presses, 0, c.clock_error);
-      const Result w = Run(gems, presses, 1, c.clock_error);
-      const Result b = Run(gems, presses, 2, c.clock_error);
-      auto add = [](Result& t, const Result& x) {
-        t.gems += x.gems; t.hit += x.hit; t.wrong += x.wrong; t.phantom += x.phantom;
-        t.chords += x.chords; t.chords_hit += x.chords_hit;
-        t.single_delay += x.single_delay; t.chord_delay += x.chord_delay;
-        t.singles_timed += x.singles_timed; t.chords_timed += x.chords_timed;
-      };
-      add(old_total, a);
-      add(window_total, w);
-      add(new_total, b);
+      const auto presses = Player(gems, seed, c.style);
+      for (int mode = 0; mode < 4; ++mode) Add(totals[mode], Run(gems, presses, mode, c.clock_error));
     }
     std::printf(" %s:\n", c.what);
-    Print("1.1.0 test build", old_total);
-    Print("now, no chart", window_total);
-    Print("now, with the chart", new_total);
-    if (new_total.hit < old_total.hit || new_total.phantom > 0) good = false;
+    Print("1.1.0 test build", totals[0]);
+    Print("first final build", totals[1]);
+    Print("now, Simple (no chart)", totals[2]);
+    Print("now, Smart", totals[3]);
+    const Result& prev = totals[1];
+    const Result& now = totals[3];
+    // Worse by more than one note in a thousand (the same player, so beyond chance), any fret change
+    // the game sees without a strum, or fewer sustains held: a failure.
+    if (now.hit < prev.hit - now.gems / 1000 || now.phantom > 0 || now.sustains_kept * 1.0 / std::max(1, now.sustains) <
+                                                     prev.sustains_kept * 1.0 / std::max(1, prev.sustains) - 0.01) {
+      good = false;
+    }
   }
   std::printf("%s\n", good ? "PASS" : "FAIL");
   return good ? 0 : 1;

@@ -1006,6 +1006,49 @@ bool SongScreens(hx::Node& root, std::string* error) {
   enter->items.insert(enter->items.begin() + 1, on.items[0]);
   enter->items.insert(enter->items.begin() + 2, chart.items[0]);
   exit->items.insert(exit->items.begin() + 1, off.items[0]);
+  // 1.1.0 final: the menus over a song (its pause menu, and the results and choices pushed over it
+  // when it ends) are menus for the controls too: {printf tbrb song_menu 1|0}. The song is played
+  // again when the gameplay screen is the current one again (its TRANSITION_COMPLETE_MSG, after
+  // the pause menu or a setlist's next song), and the song's end (the game panel's game_outro,
+  // before it pushes the win or lose screen) starts its menus. The pause menu's own screens say it
+  // themselves (pause.dtb, SongMenuPause). Up to 1.1.0's first final build a drummer's buttons
+  // stayed the drum kit's there: D-pad down was the kick pedal, so the cursor could not go down.
+  hx::Node* complete = handlers ? FindHandler(*handlers, "TRANSITION_COMPLETE_MSG") : nullptr;
+  hx::Node* game = FindNew(root, "game");
+  hx::Node* outro = game ? FindHandler(*game, "game_outro") : nullptr;
+  if (!complete || !outro) {
+    *error = "game: TRANSITION_COMPLETE_MSG or the game panel's game_outro not found";
+    return false;
+  }
+  hx::Node playing, over;
+  if (!Parse("{printf tbrb song_menu 0}", &playing, error) ||
+      !Parse("{printf tbrb song_menu 1}", &over, error)) {
+    return false;
+  }
+  complete->items.insert(complete->items.begin() + 1, playing.items[0]);
+  outro->items.insert(outro->items.begin() + 1, over.items[0]);
+  return true;
+}
+
+// The pause menu's screens all show pause_bg_panel (the pause menu, its confirmations, the
+// controller and microphone pauses, the achievements): it is entered as the first of them opens and
+// left as the last one closes, so its enter and exit say when the controls are in a song's menu.
+bool SongMenuPause(hx::Node& root, std::string* error) {
+  hx::Node* bg = FindNew(root, "pause_bg_panel");
+  if (!bg) {
+    *error = "pause: pause_bg_panel not found";
+    return false;
+  }
+  if (FindHandler(*bg, "enter") || FindHandler(*bg, "exit")) {
+    *error = "pause: pause_bg_panel has enter or exit already";
+    return false;
+  }
+  hx::Node handlers;
+  if (!Parse("((enter {printf tbrb song_menu 1}) (exit {printf tbrb song_menu 0}))", &handlers,
+             error)) {
+    return false;
+  }
+  for (hx::Node& h : handlers.items[0].items) bg->items.push_back(h);
   return true;
 }
 
@@ -1537,7 +1580,8 @@ bool TheaterSongScreens(hx::Node& root, std::string* error) {
     // theater's end of song without playing it all on a slow PC.
     if (const char* after = std::getenv("TBRB_TEST_THEATER_WIN_AFTER")) {
       hx::Node win_call;
-      if (!Parse(std::string("{if {gamemode in_mode tbrb_theater} {script_task kTaskUISeconds (delay ") +
+      const char* when = std::getenv("TBRB_TEST_WIN_ANY") ? "TRUE" : "{gamemode in_mode tbrb_theater}";
+      if (!Parse(std::string("{if ") + when + " {script_task kTaskUISeconds (delay " +
                      after + ") (script {printf tbrb test_log theater_force_win} "
                      "{{beatmatch active_player 0} win 3})}}",
                  &win_call, error)) {
@@ -2527,7 +2571,10 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
   }
 #endif
   // The song's screen entered and left (the input layer's "a song is on", 1.1.0).
-  if (options.song_events) targets.push_back({"ui/gen/game.dtb", SongScreens});
+  if (options.song_events) {
+    targets.push_back({"ui/gen/game.dtb", SongScreens});
+    targets.push_back({"ui/pause/gen/pause.dtb", SongMenuPause});
+  }
   // Added to the patches already made of a file, or on its own.
   auto add = [&targets](const std::string& path, std::function<bool(hx::Node&, std::string*)> patch) {
     for (Target& t : targets) {

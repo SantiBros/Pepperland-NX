@@ -70,7 +70,11 @@ REXCVAR_DEFINE_BOOL(tbrb_auto_strum, true, "TBRB/Gameplay",
                     "D-pad up/down, as on the guitar");
 float TbrbEmulateFps();
 bool TbrbInSong();
-tbrb::strum::Target TbrbChartTarget(int pad);  // tbrb_song_chart.cpp
+bool TbrbSongStateKnown();
+bool TbrbSongMenu();
+double TbrbSongNowMs();
+tbrb::strum::Target TbrbChartTarget(int pad, uint32_t frets);  // tbrb_song_chart.cpp
+void TbrbChartNoNote(int pad);
 void TbrbChartStrummed(int pad, const tbrb::strum::Out& out, uint8_t target_frets,
                        uint32_t strummed_frets);
 REXCVAR_DECLARE(bool, tbrb_chart_strum);
@@ -387,8 +391,8 @@ const Layout& CurrentLayout() {
 // chord when all its frets are down; without it a press waits the chord window for a chord.
 std::array<tbrb::strum::State, kMaxUsers> g_strum;
 
-tbrb::strum::Target ChartLookup(void* context) {
-  return TbrbChartTarget(int(*static_cast<const uint32_t*>(context)));
+tbrb::strum::Target ChartLookup(void* context, uint32_t frets) {
+  return TbrbChartTarget(int(*static_cast<const uint32_t*>(context)), frets);
 }
 
 int16_t LoadI16(const uint8_t* p) { return int16_t(uint16_t(p[0] << 8 | p[1])); }
@@ -446,6 +450,9 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
     g_last_sw_raw[slot] = sw;
     const bool in_song = TbrbInSong();
     const bool known = TbrbSongStateKnown();
+    // A menu over the song (its pause menu, or the results and choices at its end): B goes back
+    // and A selects there, as in the pause menu tracked from + below.
+    const bool song_menu = in_song && TbrbSongMenu();
     if (pressed & layout.strum_frets & ~(kSwB | kSwA)) {
       g_fret_ns[0] = g_fret_ns[1];
       g_fret_ns[1] = g_fret_ns[2];
@@ -465,7 +472,7 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
         // This press closed the pause menu ("return to game"): while it is held it is neither
         // "back" nor the orange fret (it used to strum an orange note as the song came back).
         sw &= ~kSwB;
-      } else if (g_pause_menu) {
+      } else if (g_pause_menu || song_menu) {
         menu_back = true;
         if (pressed & kSwB) g_back_pause.fetch_add(1, std::memory_order_relaxed);
       } else if (!in_song && !playing) {
@@ -476,7 +483,8 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
     }
     // A as "select" (green, without a strum) where B is "back", when A is a fret button that
     // strums (a custom layout): the menus keep A to select and B to go back.
-    if ((sw & kSwA) && (layout.strum_frets & kSwA) && (g_pause_menu || (!in_song && !playing))) {
+    if ((sw & kSwA) && (layout.strum_frets & kSwA) &&
+        (g_pause_menu || song_menu || (!in_song && !playing))) {
       menu_select = true;
       sw &= ~kSwA;
     }
@@ -496,12 +504,18 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
     uint32_t fret_buttons[5];
     for (int f = 0; f < 5; ++f) fret_buttons[f] = layout.buttons[kGreen + f] & layout.strum_frets;
     // The chart only in a song, outside its pause menu.
-    const bool by_chart = REXCVAR_GET(tbrb_chart_strum) && TbrbInSong() && !g_pause_menu;
+    const bool by_chart =
+        REXCVAR_GET(tbrb_chart_strum) && TbrbInSong() && !g_pause_menu && !TbrbSongMenu();
     tbrb::strum::State& state = g_strum[slot];
     const tbrb::strum::Out r = tbrb::strum::Step(state, sw & layout.strum_frets, NowNs(), fret_buttons,
                                                  settings, by_chart ? ChartLookup : nullptr, &slot);
     strum = r.strum;
     sw = (sw & ~layout.strum_frets) | r.buttons;
+    static uint32_t dropped[kMaxUsers] = {};
+    if (state.dropped != dropped[slot]) {  // a press for no note: no strum (for the log)
+      dropped[slot] = state.dropped;
+      if (TbrbInSong()) TbrbChartNoNote(int(slot));
+    }
     if (r.started) {
       g_auto_strums.fetch_add(1, std::memory_order_relaxed);
       for (int f = 0; f < 5; ++f) {
@@ -529,7 +543,7 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
     g_pause_last_out[slot] = out;
     // HD Rumble: a strum in a song (not in its pause menu) vibrates even when the game does not
     // judge it (tbrb_rumble.cpp).
-    if ((rise & (kDpadDown | kDpadUp)) && !g_pause_menu && TbrbInSong()) {
+    if ((rise & (kDpadDown | kDpadUp)) && !g_pause_menu && TbrbInSong() && !TbrbSongMenu()) {
       TbrbRumbleStrum(int(slot));
     }
     if (g_pause_menu) {
@@ -597,14 +611,33 @@ void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
   StoreI16(gamepad + 10, 0);  // right Y (tilt)
 }
 // Drums (tbrb_drum_controls): rewrites the gamepad the SDK filled in (Switch letters as the Xbox
-// ones) into the Xbox 360 drum kit the game reads. Only during a song: in menus and in a song's pause
-// menu (the venue stops updating while paused) the pad is left as the SDK made it, so A selects, B
-// goes back and the D-pad moves, as on the kit (green, red, the kit's D-pad). Returns whether the
-// gamepad was changed.
+// ones) into the Xbox 360 drum kit the game reads. Only while a song is played: in menus, and in
+// the menus over a song (its pause menu, the results and choices at its end: TbrbSongMenu, from the
+// game's scripts), the pad is left as the SDK made it, so A selects, B goes back, the D-pad moves
+// and L is the kick pedal (LB: "next category" in the song list), as on the kit. Up to 1.1.0's
+// first final build the pause menu was told from the venue stopping, which it does not always do,
+// and the end of a song not at all: D-pad down stayed the kick pedal there and the cursor could not
+// go down. Returns whether the gamepad was changed.
 std::atomic<uint64_t> g_drum_hits{0};
 bool ApplyDrums(uint8_t* gamepad, uint32_t slot) {
   const bool in_song = TbrbInSong();
-  const bool paused = in_song && TbrbGameFrames() >= TbrbVenueLastFrame() + 3;
+  // The game says when a menu is over the song; if its scripts could not be patched, a stopped
+  // venue is the old sign of the pause menu.
+  const bool paused = in_song && (TbrbSongStateKnown()
+                                      ? TbrbSongMenu()
+                                      : TbrbGameFrames() >= TbrbVenueLastFrame() + 3);
+#if defined(TBRB_PC_TEST)
+  {
+    static uint32_t last = 0xFFFFFFFF;
+    const uint32_t now = uint32_t(gamepad[0] << 8 | gamepad[1]) | (in_song ? 0x10000u : 0) |
+                         (paused ? 0x20000u : 0);
+    if (now != last) {
+      last = now;
+      REXLOG_INFO("test pad: drums read {:04X} (song {}, menu over it {}, song time {:.0f} ms)",
+                  now & 0xFFFF, in_song, paused, TbrbSongNowMs());
+    }
+  }
+#endif
   if (!in_song || paused) return false;
   const uint32_t sw = SwitchButtonsOf(gamepad);
   const uint16_t in = uint16_t(gamepad[0] << 8 | gamepad[1]);

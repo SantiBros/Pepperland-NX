@@ -3,9 +3,10 @@
 // ({printf tbrb chart_song SONG}, {printf tbrb chart_player PAD PART DIFFICULTY}, tbrb_menu_patch's
 // SongScreens); the port reads the song's .mid (songs/SONG/SONG.mid, from the game's archive or a
 // downloadable package) and keeps each guitar or bass player's notes. A fret press is then matched to
-// the note it is for: the nearest one not strummed yet, by the song's time (the game's own, set once
-// a frame, tbrb_audio_threads.cpp) and an offset learned from the game's own hits (the time the game
-// judges against differs from the frame's song time by the console's audio and video delays).
+// the note it is for (a note near now with one of its frets, or the next one coming), by the song's
+// time (the game's own, set once a frame, tbrb_audio_threads.cpp), and its strum is timed to the
+// note. The log says every 10 s how the strums went and, for the misses that follow a strum, how
+// far from its note it was and with which frets.
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -35,8 +36,9 @@
 
 REXCVAR_DEFINE_BOOL(tbrb_chart_strum, true, "TBRB/Gameplay",
                     "Strum by the chart|With auto strum, each fret press is matched to its note in "
-                    "the song's chart: a single note strums at once, a chord as soon as all its "
-                    "frets are down. Off: every press waits the chord window");
+                    "the song's chart and strums on the note's time (a chord as soon as all its "
+                    "frets are down); a press for no note does not strum. Off: every press waits "
+                    "the chord window and strums");
 REXCVAR_DEFINE_UINT32(tbrb_chord_limit_ms, 90, "TBRB/Gameplay",
                       "Chord limit (ms)|With the chart: the longest a chord waits for its other "
                       "frets after the first one, before it strums with the frets that are down")
@@ -47,10 +49,13 @@ double TbrbSongNowMs();  // tbrb_audio_threads.cpp
 namespace {
 
 constexpr int kPads = 4;
-// How far from the note a press is still taken as being for it, in ms of the song (the game's own
-// window, the beatmatcher's slop, is 100 ms).
-int kEarlyMs = 160;
-int kLateMs = 130;
+// The game's own window, the beatmatcher's slop, is 100 ms either side of a note.
+// A press is for a note up to kLateMs after it or kNearMs before it, or for the next note up to
+// kAheadMs ahead (a fret put down early); its strum comes no sooner than kLeadMs before the note.
+int kNearMs = 130;
+int kLateMs = 160;
+int kAheadMs = 400;
+constexpr int kLeadMs = 25;
 
 uint64_t Mono() {
   return uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -62,12 +67,17 @@ struct PadChart {
   std::vector<tbrb::chart::Gem> gems;
   std::string what;    // "guitar expert", for the log
   int last = -1;       // the last note strummed
-  // The last strum, to learn the offset from the game's hit that follows it.
+  // The last strum, for the game's hit or miss that follows it (the log).
   uint64_t strum_ns = 0;
   double strum_song_ms = 0.0;
   int strum_index = -1;
+  uint32_t strum_frets = 0;     // the frets it showed
   // Counts for the log.
   uint32_t singles = 0, chords_full = 0, chords_late = 0, unmatched = 0, hits = 0, misses = 0;
+  uint32_t no_note = 0;         // presses for no note (not strummed)
+  // Strums by the chart against their note's time (strum - note, ms), for the log: hits and misses.
+  double hit_dt_sum = 0.0, hit_dt_min = 1e9, hit_dt_max = -1e9;
+  uint32_t miss_details = 0;    // misses after a strum logged in detail this song
 };
 
 std::mutex g_mutex;
@@ -75,10 +85,6 @@ rex::Runtime* g_runtime = nullptr;
 std::string g_song;
 std::vector<uint8_t> g_midi;  // the song's .mid
 std::array<PadChart, kPads> g_pads;
-// The learned offset: the chart's time of a note minus the song's time of the press that hit it.
-std::array<double, 15> g_samples{};
-size_t g_sample_count = 0, g_sample_next = 0;
-std::atomic<double> g_offset_ms{0.0};
 uint64_t g_last_log = 0;
 
 bool ReadAll(rex::filesystem::Entry* entry, uint64_t offset, uint64_t size, std::vector<uint8_t>* out) {
@@ -168,18 +174,6 @@ bool ReadFromPackages(const std::string& song, std::vector<uint8_t>* out, std::s
   return false;
 }
 
-double Offset() { return g_offset_ms.load(std::memory_order_relaxed); }
-
-void AddSample(double ms) {
-  g_samples[g_sample_next] = ms;
-  g_sample_next = (g_sample_next + 1) % g_samples.size();
-  g_sample_count = std::min(g_sample_count + 1, g_samples.size());
-  std::array<double, 15> sorted{};
-  std::copy_n(g_samples.begin(), g_sample_count, sorted.begin());
-  std::sort(sorted.begin(), sorted.begin() + g_sample_count);
-  const double median = sorted[g_sample_count / 2];
-  g_offset_ms.store(std::clamp(median, -120.0, 120.0), std::memory_order_relaxed);
-}
 
 void LogLocked(bool always) {
   const uint64_t now = Mono();
@@ -189,13 +183,18 @@ void LogLocked(bool always) {
     PadChart& p = g_pads[pad];
     if (p.gems.empty()) continue;
     const uint32_t strums = p.singles + p.chords_full + p.chords_late + p.unmatched;
-    if (!strums && !always) continue;
-    REXLOG_INFO("chart strum: pad {} ({}): {} single notes at their press, {} chords with all "
-                "their frets, {} chords at the limit, {} presses with no note near; game {} hits, "
-                "{} misses; clock offset {:+.0f} ms",
-                pad, p.what, p.singles, p.chords_full, p.chords_late, p.unmatched, p.hits, p.misses,
-                Offset());
-    p.singles = p.chords_full = p.chords_late = p.unmatched = p.hits = p.misses = 0;
+    if (!strums && !p.no_note && !always) continue;
+    REXLOG_INFO("chart strum: pad {} ({}): {} single notes, {} chords with all their frets, {} "
+                "chords at the limit, {} strums with no chart, {} presses for no note (no strum); "
+                "game {} hits, {} misses; hits {:+.0f} ms from their note on average ({:+.0f} to "
+                "{:+.0f})",
+                pad, p.what, p.singles, p.chords_full, p.chords_late, p.unmatched, p.no_note, p.hits,
+                p.misses, p.hits ? p.hit_dt_sum / p.hits : 0.0, p.hits ? p.hit_dt_min : 0.0,
+                p.hits ? p.hit_dt_max : 0.0);
+    p.singles = p.chords_full = p.chords_late = p.unmatched = p.hits = p.misses = p.no_note = 0;
+    p.hit_dt_sum = 0.0;
+    p.hit_dt_min = 1e9;
+    p.hit_dt_max = -1e9;
   }
 }
 
@@ -206,7 +205,7 @@ void TbrbChartInstall(rex::Runtime* runtime) {
 #if defined(TBRB_PC_TEST)
   // PC test: the PC draws a song at about a frame a second, so a press is matched to a note up to
   // 10 s away (the matching, not its timing, is what this tests).
-  if (std::getenv("TBRB_TEST_CHART_WIDE")) kEarlyMs = kLateMs = 10000;
+  if (std::getenv("TBRB_TEST_CHART_WIDE")) kNearMs = kLateMs = kAheadMs = 10000;
 #endif
 }
 
@@ -271,7 +270,7 @@ void TbrbChartSongEnd() {
 }
 
 // The note a new press of this pad is for (tbrb_strum.h's lookup), or none.
-tbrb::strum::Target TbrbChartTarget(int pad) {
+tbrb::strum::Target TbrbChartTarget(int pad, uint32_t frets) {
   tbrb::strum::Target t;
   if (pad < 0 || pad >= kPads) return t;
   const double song = TbrbSongNowMs();
@@ -284,31 +283,59 @@ tbrb::strum::Target TbrbChartTarget(int pad) {
   std::lock_guard<std::mutex> lock(g_mutex);
   const PadChart& p = g_pads[pad];
   if (p.gems.empty()) return t;
-  const double at = song + Offset();
-  // The first note not strummed yet that is not too late, then the nearer of it and the next.
+  t.chart = true;
+  // The song's time is the chart's: the game scrolls and judges the notes by it. (1.1.0's first
+  // final build learned an offset from the hits; on a console it was the player's own timing, -13
+  // to +40 ms, and with strums timed to the notes it would only chase itself.)
+  const double at = song;
+  // The notes not strummed yet from kLateMs ago: of those near now (kNearMs), the nearest that has
+  // one of the press's frets; else the next note coming, up to kAheadMs ahead, if it has one.
   auto it = std::lower_bound(p.gems.begin(), p.gems.end(), at - kLateMs,
                              [](const tbrb::chart::Gem& g, double ms) { return g.ms < ms; });
-  int index = int(it - p.gems.begin());
-  if (index <= p.last) index = p.last + 1;
-  if (index >= int(p.gems.size()) || p.gems[index].ms > at + kEarlyMs) {
+  int first = int(it - p.gems.begin());
+  if (first <= p.last) first = p.last + 1;
+  int best = -1;
+  double best_d = 1e9;
+  for (int i = first; i < int(p.gems.size()); ++i) {
+    const double d = p.gems[i].ms - at;
+    if (d > kAheadMs) break;
+    const bool match = (p.gems[i].frets & frets) != 0;
+    if (d <= kNearMs) {
+      if (match && std::abs(d) < best_d) {
+        best = i;
+        best_d = std::abs(d);
+      }
+      continue;
+    }
+    if (best < 0 && match) best = i;  // only the next note past the near ones
+    break;
+  }
+  if (best < 0) {
 #if defined(TBRB_PC_TEST)
-    REXLOG_INFO("chart strum test: pad {} press at song {:.0f} ms: no note near (next {} ms)", pad, song,
-                index < int(p.gems.size()) ? p.gems[index].ms : -1);
+    REXLOG_INFO("chart strum test: pad {} press (frets {:x}) at song {:.0f} ms: no note for it (next {} ms)",
+                pad, frets, song, first < int(p.gems.size()) ? p.gems[first].ms : -1);
 #endif
     return t;
   }
-  if (index + 1 < int(p.gems.size()) &&
-      std::abs(p.gems[index + 1].ms - at) < std::abs(p.gems[index].ms - at)) {
-    ++index;
-  }
   t.valid = true;
-  t.frets = p.gems[index].frets;
-  t.index = index;
+  t.frets = p.gems[best].frets;
+  t.index = best;
+  const double wait_ms = p.gems[best].ms - kLeadMs - at;
+  t.delay_ns = wait_ms > 0.0 ? uint64_t(wait_ms * 1e6) : 0;
 #if defined(TBRB_PC_TEST)
-  REXLOG_INFO("chart strum test: pad {} press at song {:.0f} ms (+{:.0f}): note {} at {} ms, frets {:x}",
-              pad, song, Offset(), index, p.gems[index].ms, t.frets);
+  REXLOG_INFO("chart strum test: pad {} press (frets {:x}) at song {:.0f} ms: note {} at {} ms, "
+              "frets {:x}, strum in {:.0f} ms",
+              pad, frets, song, best, p.gems[best].ms, t.frets, double(t.delay_ns) / 1e6);
 #endif
   return t;
+}
+
+// A press of this pad was for no note and did not strum (tbrb_input.cpp).
+void TbrbChartNoNote(int pad) {
+  if (pad < 0 || pad >= kPads) return;
+  std::lock_guard<std::mutex> lock(g_mutex);
+  ++g_pads[pad].no_note;
+  LogLocked(false);
 }
 
 // A strum of this pad started (tbrb_input.cpp).
@@ -333,6 +360,7 @@ void TbrbChartStrummed(int pad, const tbrb::strum::Out& out, uint8_t target_fret
     p.strum_ns = Mono();
     p.strum_song_ms = song;
     p.strum_index = out.target_index;
+    p.strum_frets = strummed_frets;
   }
   LogLocked(false);
 }
@@ -351,17 +379,29 @@ void TbrbChartJudged(bool miss, int pad) {
   }
   if (best < 0) return;
   PadChart& p = g_pads[best];
+  const bool known = p.strum_song_ms >= 0.0 && p.strum_index < int(p.gems.size());
+  const double dt = known ? p.strum_song_ms - double(p.gems[p.strum_index].ms) : 0.0;
   if (miss) {
     ++p.misses;
+    // What the strum was, for the next console test: its time against its note, and the frets.
+    if (known && p.miss_details < 25) {
+      ++p.miss_details;
+      REXLOG_INFO("chart strum: pad {} miss after the strum for note {} ({} ms, frets {:x}): strummed "
+                  "{:+.0f} ms from it with frets {:x}",
+                  best, p.strum_index, p.gems[p.strum_index].ms, p.gems[p.strum_index].frets, dt,
+                  p.strum_frets);
+    }
     p.strum_index = -1;
     return;
   }
   ++p.hits;
-  if (p.strum_song_ms >= 0.0 && p.strum_index < int(p.gems.size())) {
-    AddSample(double(p.gems[p.strum_index].ms) - p.strum_song_ms);
+  if (known) {
+    p.hit_dt_sum += dt;
+    p.hit_dt_min = std::min(p.hit_dt_min, dt);
+    p.hit_dt_max = std::max(p.hit_dt_max, dt);
 #if defined(TBRB_PC_TEST)
-    REXLOG_INFO("chart strum test: hit of note {} at {} ms, strummed at song {:.0f} ms; offset now {:+.0f}",
-                p.strum_index, p.gems[p.strum_index].ms, p.strum_song_ms, Offset());
+    REXLOG_INFO("chart strum test: hit of note {} at {} ms, strummed at song {:.0f} ms",
+                p.strum_index, p.gems[p.strum_index].ms, p.strum_song_ms);
 #endif
   }
   p.strum_index = -1;  // one sample per strum (a chord's frets are a hit each)

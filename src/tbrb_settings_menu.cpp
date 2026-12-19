@@ -137,6 +137,7 @@ void TbrbRumbleSample();
 void TbrbCaptureStart(bool overdrive);
 int TbrbCapturePoll(std::string* button);
 void TbrbSetInSong(bool on);
+void TbrbSetSongMenu(bool on);
 void TbrbTheaterSet(bool on);
 void TbrbInstrumentsChanged();  // tbrb_input.cpp
 void TbrbTheaterAwakeChanged();  // tbrb_theater.cpp
@@ -815,6 +816,10 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
     if (!on) TbrbChartSongEnd();
     return 0;
   }
+  if (command == "song_menu") {  // {printf tbrb song_menu 1|0}: a menu over the song, or back to it
+    TbrbSetSongMenu(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
+    return 0;
+  }
   // The song's chart for the auto strum (tbrb_song_chart.cpp): {printf tbrb chart_song SONG} and
   // {printf tbrb chart_player PAD PART DIFFICULTY} as a song's screen opens.
   if (command == "chart_song") {
@@ -912,7 +917,10 @@ std::array<std::string, 20> SwitchPromptGlyphs() {
   g[11] = "Y@yellow";
   g[12] = "R@cream";
   g[13] = "Plus@cream";
-  g[14] = REXCVAR_GET(tbrb_drum_controls) == "face" ? "L@orange" : "B@orange";  // the kick pedal
+  // The kick pedal: its picture is in the menus' help bar (the song list's "next category"), where
+  // a drummer's L is the pedal (LB) in both layouts. (In a song it is B or D-pad down with the
+  // triggers layout; up to 1.1.0's first final build the picture said B, which goes back in menus.)
+  g[14] = "L@orange";
   g[15] = "Minus@cream";
   const std::string whammy = REXCVAR_GET(tbrb_whammy);
   g[16] = whammy == "left stick" ? "LStick@cream" : whammy == "off" ? "" : "RStick@cream";

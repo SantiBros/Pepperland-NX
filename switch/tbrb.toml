@@ -92,13 +92,15 @@ tbrb_discord_icon = "sunburst"
 tbrb_auto_strum = true
 # Auto Strum by the song's chart (SETTINGS > CONTROLS > Auto Strum: Smart; Simple is false). The
 # notes of each guitar or bass player's part and difficulty are read when the song starts (from the
-# game's archive or the DLC package), and each press is matched to the note it is for: a single note
-# strums the moment its fret is pressed, a chord when all its frets are down (or after
-# tbrb_chord_limit_ms with the ones that are), a button still held from the note before is left
-# out, and the game sees the frets only with their strum (a press or a release between strums can't
-# be taken as a hammer-on or pull-off). Presses that match no note, and menus, use the chord window
-# below. New in 1.1.0's release: single notes come 40 ms sooner than with Simple, so calibrate again
-# if you calibrated before.
+# game's archive or the DLC package), and each press is matched to the note it is for (a note near
+# now with one of its frets, or the next one coming, up to 400 ms ahead). The strum comes when the
+# note's frets are down and not before the note's time, so an early press strums on its note; a
+# chord when all its frets are down (or after tbrb_chord_limit_ms with the ones that are). A press
+# for no note does not strum (so a long note held while the next fret goes down keeps going), a
+# button still held from the note before is left out, and the game sees the frets only with their
+# strum (a press or a release between strums can't be taken as a hammer-on or pull-off). Menus, and
+# Simple, use the chord window below. If you calibrated the delay with the test build, calibrate
+# again.
 tbrb_chart_strum = true
 # With the chart: the longest a chord waits for the rest of its frets, in ms (30-200).
 tbrb_chord_limit_ms = 90

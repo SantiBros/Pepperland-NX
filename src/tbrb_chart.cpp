@@ -87,7 +87,7 @@ bool Parse(const uint8_t* data, size_t size, const std::string& part, int diffic
   r.at = 8 + header_size;
   const int low = 60 + 12 * difficulty;  // green of this difficulty
   std::vector<Tempo> tempos;
-  std::vector<uint32_t> note_ticks[5];
+  std::vector<std::pair<uint32_t, uint32_t>> note_ticks[5];  // (start, end) of each fret's notes
   bool found = false;
   for (uint16_t t = 0; t < tracks && r.ok; ++t) {
     if (r.U32() != 0x4D54726Bu) return fail("bad track");  // "MTrk"
@@ -97,7 +97,12 @@ bool Parse(const uint8_t* data, size_t size, const std::string& part, int diffic
     uint32_t tick = 0;
     uint8_t running = 0;
     std::string name;
-    std::vector<std::pair<uint32_t, int>> ons;  // (tick, note) of this track
+    struct Note {
+      uint32_t on, off;
+      int note;
+    };
+    std::vector<Note> notes;                 // this track's notes
+    std::map<int, size_t> open;              // note number -> its note still sounding
     while (r.at < end && r.ok) {
       tick += r.Vlq();
       uint8_t status = r.U8();
@@ -128,13 +133,22 @@ bool Parse(const uint8_t* data, size_t size, const std::string& part, int diffic
       const uint8_t kind = status & 0xF0;
       const bool two = kind != 0xC0 && kind != 0xD0;
       const uint8_t second = two ? r.U8() : 0;
-      if (kind == 0x90 && second > 0) ons.emplace_back(tick, first);
+      if (kind == 0x90 && second > 0) {
+        if (auto it = open.find(first); it != open.end()) notes[it->second].off = tick;
+        open[first] = notes.size();
+        notes.push_back({tick, tick, first});
+      } else if (kind == 0x80 || kind == 0x90) {
+        if (auto it = open.find(first); it != open.end()) {
+          notes[it->second].off = tick;
+          open.erase(it);
+        }
+      }
     }
     r.at = end;
     if (name == wanted) {
       found = true;
-      for (const auto& [on_tick, note] : ons) {
-        if (note >= low && note < low + 5) note_ticks[note - low].push_back(on_tick);
+      for (const Note& n : notes) {
+        if (n.note >= low && n.note < low + 5) note_ticks[n.note - low].push_back({n.on, n.off});
       }
     }
   }
@@ -142,19 +156,27 @@ bool Parse(const uint8_t* data, size_t size, const std::string& part, int diffic
   std::sort(tempos.begin(), tempos.end(), [](const Tempo& a, const Tempo& b) { return a.tick < b.tick; });
   // Notes that start within a few ticks of each other are one chord (charts are quantized; this
   // only forgives a stray tick).
-  std::map<uint32_t, uint8_t> by_tick;
+  std::map<uint32_t, std::pair<uint8_t, uint32_t>> by_tick;  // start -> (frets, latest end)
   for (int f = 0; f < 5; ++f) {
-    for (uint32_t tick : note_ticks[f]) by_tick[tick] |= uint8_t(1u << f);
+    for (const auto& [on, off] : note_ticks[f]) {
+      auto& g = by_tick[on];
+      g.first |= uint8_t(1u << f);
+      g.second = std::max(g.second, off);
+    }
   }
   const uint32_t together = std::max<uint32_t>(1, division / 48);  // 10 ticks at 480 a quarter
-  uint32_t group_tick = 0;
-  for (const auto& [tick, frets] : by_tick) {
+  uint32_t group_tick = 0, group_end = 0;
+  for (const auto& [tick, g] : by_tick) {
     if (!gems->empty() && tick - group_tick <= together) {
-      gems->back().frets |= frets;
+      gems->back().frets |= g.first;
+      group_end = std::max(group_end, g.second);
+      gems->back().end_ms = int32_t(TickMs(group_end, tempos, division) + 0.5);
       continue;
     }
     group_tick = tick;
-    gems->push_back({int32_t(TickMs(tick, tempos, division) + 0.5), frets});
+    group_end = std::max(tick, g.second);
+    gems->push_back({int32_t(TickMs(tick, tempos, division) + 0.5), g.first,
+                     int32_t(TickMs(group_end, tempos, division) + 0.5)});
   }
   if (gems->empty()) return fail("no notes at this difficulty");
   return true;
