@@ -29,9 +29,8 @@ namespace tbrb::menu {
 // The menu's entries, in the order shown: a setting (a sub-menu of its choices), a group (a
 // sub-menu of more entries, Controls) or a button row (its button is chosen by pressing it), or an
 // action row (Updates: it opens a dialog, tbrb_update.cpp). The
-// game's popup has 7 buttons, so every list has at most 7 entries. The game's main menu has one
-// popup level below the first (main_screen_3_popup); the port adds a fourth level
-// (main_screen_4_popup) for the Controls group's sub-menus.
+// game's popup has 7 buttons, so every list has at most 7 entries. The port adds popup levels
+// main_screen_4_popup and main_screen_5_popup for nested Controls settings.
 struct Setting {
   const char* token;
   std::vector<const char*> choices;  // a setting

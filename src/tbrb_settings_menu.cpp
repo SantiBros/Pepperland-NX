@@ -20,6 +20,8 @@
 //   {printf tbrb capture_poll}           0 while waiting, 1 once a button was taken (it is then
 //                                        set and saved: the layout becomes "custom"), 2 if the
 //                                        current one was kept (+, or 20 s)
+//   {printf tbrb lobby 1|0}              the band lobby opened or left: there Minus held opens
+//                                        the per-player instruments instead of No Fail
 // Any other use of printf runs the game's own function. Arguments are evaluated with the game's own
 // evaluator (sub_823A51E8), as its functions do.
 //
@@ -138,8 +140,10 @@ void TbrbCaptureStart(bool overdrive);
 int TbrbCapturePoll(std::string* button);
 void TbrbSetInSong(bool on);
 void TbrbSetSongMenu(bool on);
+void TbrbSetLobby(bool on);
 void TbrbTheaterSet(bool on);
 void TbrbInstrumentsChanged();  // tbrb_input.cpp
+std::array<std::string, 4> TbrbInstrumentsByPlayer();  // tbrb_input.cpp
 void TbrbTheaterAwakeChanged();  // tbrb_theater.cpp
 // tbrb_song_chart.cpp
 void TbrbChartInstall(rex::Runtime* runtime);
@@ -561,25 +565,41 @@ struct Actions {
   bool label_shows_value;
 };
 
-// 1.1.0: the instrument every controller plays (tbrb_instruments; since the console test it changes
+// 1.1.0: each controller's instrument (tbrb_instruments; since the console test it changes
 // at once: the port's mapping, and each changed controller shown to the game as unplugged for a
 // moment and plugged in again, so the game reads its new type, tbrb_input.cpp), the drums' buttons,
 // the Discord status and the downloadable content.
 // "gamepad" is the vocalist's controller (the game offers vocals when a microphone is connected).
 const char* const kInstruments[] = {"guitar", "bass", "drums", "gamepad"};
 
-int InstrumentCurrent() {
-  const std::string v = REXCVAR_GET(tbrb_instruments);
-  for (int k = 0; k < 4; ++k) {
-    if (v == kInstruments[k]) return k;
+int InstrumentChoice(const std::string& instrument) {
+  for (int choice = 0; choice < 4; ++choice) {
+    if (instrument == kInstruments[choice]) return choice;
   }
-  return -1;  // several instruments, set in tbrb.toml
+  return -1;
 }
 
-int InstrumentSelect(size_t choice) {
-  REXCVAR_SET(tbrb_instruments, std::string(kInstruments[choice]));
-  SaveSettings({{"tbrb_instruments", TomlString(kInstruments[choice])}});
-  TbrbInstrumentsChanged();  // the port's mapping now, and a replug so the game reads the new type
+void SaveInstruments(const std::array<std::string, 4>& instruments) {
+  std::string spec;
+  for (const std::string& instrument : instruments) {
+    if (!spec.empty()) spec += ", ";
+    spec += instrument;
+  }
+  REXCVAR_SET(tbrb_instruments, spec);
+  SaveSettings({{"tbrb_instruments", TomlString(spec)}});
+  TbrbInstrumentsChanged();  // updates the mapping and re-plugs changed controllers
+}
+
+template <size_t Player>
+int PlayerInstrumentCurrent() {
+  return InstrumentChoice(TbrbInstrumentsByPlayer()[Player]);
+}
+
+template <size_t Player>
+int PlayerInstrumentSelect(size_t choice) {
+  auto instruments = TbrbInstrumentsByPlayer();
+  instruments[Player] = kInstruments[choice];
+  SaveInstruments(instruments);
   return kNow;
 }
 
@@ -677,7 +697,10 @@ const Actions kActions[] = {
     {"tbrb_strum", StrumCurrent, StrumSelect, true},
     {"tbrb_rumble", RumbleCurrent, RumbleSelect, true},
     {"tbrb_update_check", UpdateCheckCurrent, UpdateCheckSelect, true},
-    {"tbrb_instrument", InstrumentCurrent, InstrumentSelect, true},
+    {"tbrb_instrument_player_1", PlayerInstrumentCurrent<0>, PlayerInstrumentSelect<0>, true},
+    {"tbrb_instrument_player_2", PlayerInstrumentCurrent<1>, PlayerInstrumentSelect<1>, true},
+    {"tbrb_instrument_player_3", PlayerInstrumentCurrent<2>, PlayerInstrumentSelect<2>, true},
+    {"tbrb_instrument_player_4", PlayerInstrumentCurrent<3>, PlayerInstrumentSelect<3>, true},
     {"tbrb_drum_layout", DrumLayoutCurrent, DrumLayoutSelect, true},
     {"tbrb_mic", MicCurrent, MicSelect, true},
     {"tbrb_discord", DiscordCurrent, DiscordSelect, true},
@@ -818,6 +841,10 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
   }
   if (command == "song_menu") {  // {printf tbrb song_menu 1|0}: a menu over the song, or back to it
     TbrbSetSongMenu(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
+    return 0;
+  }
+  if (command == "lobby") {  // {printf tbrb lobby 1|0}: the band lobby is the current screen
+    TbrbSetLobby(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
     return 0;
   }
   // The song's chart for the auto strum (tbrb_song_chart.cpp): {printf tbrb chart_song SONG} and

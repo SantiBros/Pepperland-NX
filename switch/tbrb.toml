@@ -8,9 +8,9 @@
 tbrb_renderer = "native"
 
 # Instrument of each controller, per player: guitar, bass, drums, or gamepad (vocalist; needs a
-# microphone, see tbrb_mic). Example: "guitar,drums". SETTINGS > CONTROLS > Instrument sets one for
-# every player ("Vocals" is gamepad). Applies at once: the game sees the controller unplugged for a
-# moment and plugged in again as the new instrument.
+# microphone, see tbrb_mic). Example: "guitar,drums". SETTINGS > CONTROLS > Instruments sets each
+# of Players 1-4 ("Vocals" is gamepad). Applies at once: the game sees the controller unplugged
+# for a moment and plugged in again as the new instrument.
 tbrb_instruments = "guitar"
 
 # Microphone for vocals. "auto": the Switch's audio input is the game's USB microphone: a headset

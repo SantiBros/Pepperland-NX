@@ -55,8 +55,18 @@ const std::vector<Setting>& Settings() {
       {"tbrb_controls_menu",
        {},
        {
-           {"tbrb_instrument",
-            {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
+           {"tbrb_player_instruments",
+            {},
+            {
+                {"tbrb_instrument_player_1",
+                 {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
+                {"tbrb_instrument_player_2",
+                 {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
+                {"tbrb_instrument_player_3",
+                 {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
+                {"tbrb_instrument_player_4",
+                 {"tbrb_inst_guitar", "tbrb_inst_bass", "tbrb_inst_drums", "tbrb_inst_vocals"}},
+            }},
            {"tbrb_controls", {"tbrb_ctl_triggers", "tbrb_ctl_original", "tbrb_ctl_custom"}},
            {"tbrb_button_mapping",
             {},
@@ -109,8 +119,8 @@ constexpr size_t kMainMenuButtons = 7;
 }  // namespace
 
 // The Settings tree fits the menu: every list at most kMainMenuButtons entries, and no deeper than
-// its screens go (SETTINGS is the second popup screen; a group's settings show their choices on the
-// fourth, the last, so a group inside a group may only hold buttons and actions).
+// its screens go (SETTINGS is the second popup screen; a group inside a group uses the fifth screen
+// for its settings' choices).
 bool CheckSettingsTree(std::string* error) {
   auto fail = [error](const std::string& what) {
     *error = "settings: " + what;
@@ -125,7 +135,8 @@ bool CheckSettingsTree(std::string* error) {
       if (c.choices.size() > kMainMenuButtons) return fail(std::string(c.token) + " has more than 7 choices");
       if (c.items.size() > kMainMenuButtons) return fail(std::string(c.token) + " has more than 7 entries");
       for (const Setting& d : c.items) {
-        if (!d.button && !d.action) return fail(std::string(d.token) + " is too deep for the menu's screens");
+        if (d.choices.size() > kMainMenuButtons) return fail(std::string(d.token) + " has more than 7 choices");
+        if (!d.items.empty()) return fail(std::string(d.token) + " is too deep for the menu's screens");
       }
     }
   }
@@ -371,8 +382,69 @@ constexpr std::string_view kFourthPopup = R"DTA(
    main_screen_4_popup
    COMMON_MAIN_SCREEN
    (panels meta background_panel main_popup_bg_panel main_panel)
-   (next FALSE)
+   (next main_screen_5_popup)
    (back main_screen_3_popup)}
+)DTA";
+
+// Fifth popup level for settings nested inside a group within Controls.
+constexpr std::string_view kFifthPopup = R"DTA(
+{new
+   AutoloadScreen
+   main_screen_5_popup
+   COMMON_MAIN_SCREEN
+   (panels meta background_panel main_popup_bg_panel main_panel)
+   (next FALSE)
+   (back main_screen_4_popup)}
+)DTA";
+
+// The per-player instrument settings opened from the band lobby (hold Minus, tbrb_input.cpp), over
+// the lobby instead of through the main menu. The first screen shows the Instruments group;
+// selecting a player goes to the second screen with that player's choices. They leave
+// main_panel's last_main_screen alone: the game uses it to know which main menu screen to return
+// to.
+constexpr std::string_view kLobbyInstrumentsScreens = R"DTA(
+{new AutoloadScreen tbrb_lobby_instruments_screen
+   (panels main_popup_bg_panel main_panel)
+   (focus main_panel)
+   (current TBRB_LOBBY_INSTRUMENTS)
+   (helpbar ((confirm helpbar_select) (cancel helpbar_back)))
+   (last_focus FALSE)
+   (next tbrb_lobby_instrument_screen)
+   (enter
+      {printf tbrb lobby 0}
+      {main_panel setup_buttons [current]}
+      {if_else [last_focus]
+         {do ($btn {main_panel find_button [last_focus]}) {main_panel set_focus $btn} {$btn skip_to_focused}}
+         {main_panel set_focus {{main_panel find buttons.set} get (objects 0)}}}
+      {main_panel on_enter {$this get_header}}
+      {{main_panel find enter.trg} trigger})
+   (exit {{main_panel find exit.trg} trigger})
+   (get_header {elem [current] 0})
+   (SELECT_MSG {set [last_focus] {$component get text_token}}
+      {if [next] {[next] set last_focus FALSE}} kDataEmpty)
+   (BUTTON_DOWN_MSG
+      {if_else {'==' $action kAction_Cancel}
+         {do {play_instr_sfx $user button_back} {ui pop_screen} {printf tbrb lobby 1}}
+         kDataEmpty})}
+{new AutoloadScreen tbrb_lobby_instrument_screen
+   (panels main_popup_bg_panel main_panel)
+   (focus main_panel)
+   (current ())
+   (helpbar ((confirm helpbar_select) (cancel helpbar_back)))
+   (last_focus FALSE)
+   (next FALSE)
+   (back tbrb_lobby_instruments_screen)
+   (enter
+      {main_panel setup_buttons [current]}
+      {if_else [last_focus]
+         {do ($btn {main_panel find_button [last_focus]}) {main_panel set_focus $btn} {$btn skip_to_focused}}
+         {main_panel set_focus {{main_panel find buttons.set} get (objects 0)}}}
+      {main_panel on_enter {$this get_header}}
+      {{main_panel find enter.trg} trigger})
+   (exit {{main_panel find exit.trg} trigger})
+   (get_header {elem [current] 0})
+   (SELECT_MSG {set [last_focus] {$component get text_token}}
+      {if [next] {[next] set last_focus FALSE}} kDataEmpty)}
 )DTA";
 
 // The texts, per language file. Settings whose label shows the current value end in ": %s".
@@ -396,6 +468,8 @@ const Text kTexts[] = {
      "Nome del giocatore"},
     {"tbrb_volume", "Volume: %s", "Volume : %s", "Lautstärke: %s", "Volumen: %s", "Volume: %s"},
     {"tbrb_controls_menu", "Controls", "Commandes", "Steuerung", "Controles", "Comandi"},
+    {"tbrb_player_instruments", "Instruments", "Instruments", "Instrumente", "Instrumentos",
+     "Strumenti"},
     {"tbrb_controls", "Layout: %s", "Touches : %s", "Belegung: %s", "Botones: %s", "Tasti: %s"},
     {"tbrb_button_mapping", "Button Mapping", "Attribution des touches", "Tastenbelegung",
      "Asignar botones", "Assegna tasti"},
@@ -518,8 +592,14 @@ const Text kTexts[] = {
     {"tbrb_vol_25", "25%", "25 %", "25 %", "25 %", "25%"},
     {"tbrb_vol_10", "10%", "10 %", "10 %", "10 %", "10%"},
     {"tbrb_system_menu", "System", "Système", "System", "Sistema", "Sistema"},
-    {"tbrb_instrument", "Instrument: %s", "Instrument : %s", "Instrument: %s", "Instrumento: %s",
-     "Strumento: %s"},
+    {"tbrb_instrument_player_1", "Player 1: %s", "Joueur 1 : %s", "Spieler 1: %s", "Jugador 1: %s",
+     "Giocatore 1: %s"},
+    {"tbrb_instrument_player_2", "Player 2: %s", "Joueur 2 : %s", "Spieler 2: %s", "Jugador 2: %s",
+     "Giocatore 2: %s"},
+    {"tbrb_instrument_player_3", "Player 3: %s", "Joueur 3 : %s", "Spieler 3: %s", "Jugador 3: %s",
+     "Giocatore 3: %s"},
+    {"tbrb_instrument_player_4", "Player 4: %s", "Joueur 4 : %s", "Spieler 4: %s", "Jugador 4: %s",
+     "Giocatore 4: %s"},
     {"tbrb_inst_guitar", "Guitar", "Guitare", "Gitarre", "Guitarra", "Chitarra"},
     {"tbrb_inst_bass", "Bass", "Basse", "Bass", "Bajo", "Basso"},
     {"tbrb_inst_drums", "Drums", "Batterie", "Schlagzeug", "Batería", "Batteria"},
@@ -862,23 +942,36 @@ bool PatchMainScript(hx::Node& root, std::string* error) {
   }
   panel_enter->items.push_back(std::move(notice_call.items[0]));
 
-  // A fourth pop-up level after the third (the game's main menu stops at three).
+  // The band lobby's instrument shortcut shows main_panel over the lobby: skip its enter (it
+  // clears the session and resets the mode) while that overlay is up.
+  panel->items.push_back(hx::Node::Arr(
+      hx::kArray, {hx::Node::Sym("tbrb_lobby_overlay"), hx::Node::Sym("FALSE")}));
+  hx::Node guard;
+  if (!Parse("{if_else [tbrb_lobby_overlay] kDataEmpty {do}}", &guard, &e)) return false;
+  for (size_t k = 1; k < panel_enter->items.size(); ++k) {
+    guard.items[0].items[3].items.push_back(std::move(panel_enter->items[k]));
+  }
+  panel_enter->items.resize(1);
+  panel_enter->items.push_back(std::move(guard.items[0]));
+
+  // Fourth and fifth pop-up levels for Controls and its per-player instrument settings.
   hx::Node* third = FindNew(root, "main_screen_3_popup");
   hx::Node* third_next = third ? FindHandler(*third, "next") : nullptr;
   if (!third_next || third_next->items.size() != 2 || !third_next->items[1].IsSym("FALSE") ||
-      FindNew(root, "main_screen_4_popup")) {
+      FindNew(root, "main_screen_4_popup") || FindNew(root, "main_screen_5_popup")) {
     *error = "main.dta: main_screen_3_popup is not the last pop-up";
     return false;
   }
   third_next->items[1] = hx::Node::Sym("main_screen_4_popup");
-  hx::Node fourth;
-  if (!Parse(kFourthPopup, &fourth, &e)) {
-    *error = "main.dta fourth pop-up: " + e;
+  hx::Node fourth, fifth;
+  if (!Parse(kFourthPopup, &fourth, &e) || !Parse(kFifthPopup, &fifth, &e)) {
+    *error = "main.dta fourth/fifth pop-up: " + e;
     return false;
   }
   for (size_t k = 0; k < root.items.size(); ++k) {
     if (&root.items[k] == third) {
       root.items.insert(root.items.begin() + k + 1, std::move(fourth.items[0]));
+      root.items.insert(root.items.begin() + k + 2, std::move(fifth.items[0]));
       break;
     }
   }
@@ -905,10 +998,77 @@ bool PatchMainScript(hx::Node& root, std::string* error) {
     return false;
   }
   for (hx::Node& n : notice.items) root.items.push_back(std::move(n));
+
+  // The band lobby's shortcut to the per-player instruments (ui/matchmaking/matchmaking.dta).
+  const Setting* instruments = FindSetting("tbrb_player_instruments");
+  if (!instruments || instruments->items.empty()) {
+    *error = "main.dta: no per-player instrument settings";
+    return false;
+  }
+  hx::Node lobby;
+  if (!Parse(kLobbyInstrumentsScreens, &lobby, &e)) return false;
+  std::function<void(hx::Node&)> replace = [&](hx::Node& n) {
+    if (n.IsSym("TBRB_LOBBY_INSTRUMENTS")) n = MenuEntry(*instruments);
+    else for (hx::Node& c : n.items) replace(c);
+  };
+  for (hx::Node& n : lobby.items) {
+    replace(n);
+    root.items.push_back(std::move(n));
+  }
   return true;
 }
 
 
+
+// The band lobby's shortcut to the per-player instruments: a held Minus becomes the button the
+// lobby's script opens them on (X/ShellOption for gamepads and guitars, LB/Option for drums);
+// Cancel comes back to the lobby. A short Minus stays the game's No Fail toggle.
+bool PatchLobbyShortcut(hx::Node& root, std::string* error) {
+  hx::Node* screen = FindNew(root, "matchmaking_screen");
+  hx::Node* down = screen ? FindHandler(*screen, "BUTTON_DOWN_MSG") : nullptr;
+  if (!down || down->items.size() != 3 || !down->items[1].Heads("play_instr_sfx") ||
+      !down->items[2].IsSym("TRUE")) {
+    *error = "matchmaking.dta: unexpected matchmaking_screen BUTTON_DOWN_MSG";
+    return false;
+  }
+  hx::Node* enter = FindHandler(*screen, "enter");
+  hx::Node* exit = FindHandler(*screen, "exit");
+  if (!enter || !exit) {
+    *error = "matchmaking.dta: no matchmaking_screen enter/exit";
+    return false;
+  }
+  hx::Node lobby;
+  if (!Parse("{printf tbrb lobby 1} {printf tbrb lobby 0}", &lobby, error)) return false;
+  enter->items.push_back(std::move(lobby.items[0]));
+  exit->items.push_back(std::move(lobby.items[1]));
+
+  hx::Node replacement;
+  if (!Parse(R"DTA(
+(BUTTON_DOWN_MSG
+  {if_else
+    {'||' {'==' $action kAction_ShellOption}
+      {'&&' {'==' $action kAction_Option}
+        {'==' {$user connected_controller_type} kControllerDrum}}}
+    {unless {ui in_transition}
+      {do
+        {play_instr_sfx $user button_select}
+        {main_popup_bg_panel set screen tbrb_settings}
+        {main_panel set tbrb_lobby_overlay TRUE}
+        {main_panel set dyn_file "main_popup.milo"}
+        {ui push_screen tbrb_lobby_instruments_screen}}}
+    {play_instr_sfx $user button_error}}
+  TRUE)
+)DTA", &replacement, error)) return false;
+  *down = std::move(replacement.items[0]);
+  hx::Node restore;
+  if (!Parse(R"DTA(
+(TRANSITION_COMPLETE_MSG
+  {if {main_panel get tbrb_lobby_overlay}
+    {do {main_panel set tbrb_lobby_overlay FALSE} {main_panel set dyn_file "main.milo"}}})
+)DTA", &restore, error)) return false;
+  screen->items.push_back(std::move(restore.items[0]));
+  return true;
+}
 
 // --- HD Rumble's events ---------------------------------------------------------------------------
 
@@ -2585,6 +2745,9 @@ bool Build(const std::vector<uint8_t>& header, const ReadArchive& read, const Op
     }
     targets.push_back({path, std::move(patch)});
   };
+  if (options.settings_menu) {
+    add("ui/matchmaking/gen/matchmaking.dtb", PatchLobbyShortcut);
+  }
   if (options.theater) {
     // The main menu has six entries (QUICKPLAY, STORY, TRAINING, OPTIONS, EXTRAS, MUSIC STORE),
     // SETTINGS adds one and the offline menus take MUSIC STORE away.
