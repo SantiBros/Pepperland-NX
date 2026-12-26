@@ -136,8 +136,10 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   the note plays), whammy on the right stick, or strum with the D-pad yourself. In 1.1.0 Auto Strum follows the song's
   chart: each press plays its note on time, a chord when all its frets are down, long notes stay held, and nothing
   plays that you didn't press.
-- **Change instrument at once** *(new in 1.1.0)*. Guitar, bass, drums or vocals in **SETTINGS > CONTROLS >
-  Instrument** works as soon as you choose it, without restarting the game.
+- **Change instrument at once** *(new in 1.1.0)*. Each Player 1-4 chooses guitar, bass, drums or
+  vocals in **SETTINGS > CONTROLS > Instruments**; it works as soon as you choose it, without
+  restarting the game. In the band lobby, holding Minus (0.5 s) opens the same Instruments list
+  over the lobby; a short press still toggles No Fail.
 - **Drums and vocals** *(new in 1.1.0)*. Drums on buttons, as the PS3 game's controller mods play them (pads on the
   triggers and shoulders, the kick on B), or on the letters. Sing with a headset that has a microphone on the 3.5 mm
   jack: the Switch's audio input is the game's USB microphone, with the game's own pitch detection and Mic Gain.
@@ -330,11 +332,11 @@ choose how Auto Strum works in **SETTINGS > CONTROLS**:
 
 If you calibrated the delay with 1.1.0's test build, calibrate again.
 
-**Drums** (SETTINGS > CONTROLS > Instrument: Drums): with the default **Triggers** layout, ZL red, L (or Y) yellow,
+**Drums** (SETTINGS > CONTROLS > Instruments > Player 1-4: Drums): with the default **Triggers** layout, ZL red, L (or Y) yellow,
 R (or X) blue, ZR (or A) green, and B or D-pad down the kick pedal; with **Letters**, A green, B red, X blue, Y yellow
 and any shoulder button the kick.
 
-**Vocals** (SETTINGS > CONTROLS > Instrument: Vocals, and SETTINGS > SOUND > Microphone): plug a headset with a
+**Vocals** (SETTINGS > CONTROLS > Instruments > Player 1-4: Vocals, and SETTINGS > SOUND > Microphone): plug a headset with a
 microphone into the 3.5 mm jack; the controller moves in the menus. Bluetooth headsets (AirPods and the like) can't be used as a microphone: the Switch's
 Bluetooth carries no microphone audio. Other inputs the system offers to applications, such as a USB microphone in
 the dock, are used if it lists them (untested).
@@ -350,7 +352,7 @@ game's menu has room for:
 | **Picture** | **Brightness**; **Color** (natural, vivid or very vivid); **Sharpness** (off, low, medium or high); **Button Prompts** (Switch or Xbox 360) |
 | **Sound** | **Volume**; **Microphone** (headset/USB or off) |
 | **Language** | Auto (the Switch's) or English, French, German, Spanish, Italian |
-| **Controls** | **Instrument** (guitar, bass, drums or vocals, at once); **Layout**; **Button Mapping**; **Auto Strum** (Smart, Simple or Off, see [Controls](#controls)); **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
+| **Controls** | **Instruments** (Players 1-4: guitar, bass, drums or vocals); **Layout**; **Button Mapping**; **Auto Strum** (Smart, Simple or Off, see [Controls](#controls)); **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
 | **System** | **Player Name**; **Updates** and **Automatic Updates** (whether the game looks for a newer version when it starts); **Discord Status**; **Discord Picture**; **Downloadable Content**; **B Goes Back** (B is "back" in menus; off: only Y) |
 | **Theater Mode** | **Gameplay Sounds** and **Crowd Sounds** (on or off, both off by default: whether Theater Mode plays the gameplay sounds and the venue's crowd as Quickplay does; they apply when THEATER MODE is chosen); **Keep Screen On** (on by default: the Switch doesn't dim the screen or sleep while a song plays) |
 

@@ -3,6 +3,13 @@
 The full notes of the recent versions, with what was measured and what was not, are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
+## Unreleased
+
+- Instruments per player: SETTINGS > CONTROLS > Instruments chooses the instrument of each
+  player, Players 1-4 (guitar, bass, drums or vocals), and it takes effect as soon as it is
+  chosen, without starting the game again (tbrb_instruments). In the band lobby, holding Minus
+  (0.5 s) opens the same Instruments list over the lobby; a short press still toggles No Fail.
+
 ## 1.1.0
 
 - Downloadable content: the songs bought for the game on the Xbox 360. Copy each DLC package (the

@@ -63,13 +63,13 @@ on the PC build only. What still needs the console is said under each item.
       from their notes the hits were, and for each miss after a strum how far it was and with which
       frets. **Not played on a console yet**: the next test should say how it feels, and its log
       will show any miss that is left.
-  - **The instrument changes at once.** SETTINGS > CONTROLS > Instrument (Guitar, Bass, Drums or
-    Vocals) no longer needs a restart, as the PS3 game's controller mods do it. The game reads a
+  - **Each player's instrument changes at once.** SETTINGS > CONTROLS > Instruments > Player 1-4
+    (Guitar, Bass, Drums or Vocals) no longer needs a restart, as the PS3 game's controller mods do
+    it. The game reads a
     controller's instrument only when the controller connects, so the port shows the game that
     controller unplugged for 0.4 s and plugged in again as the new instrument, and the buttons
     follow it at the same moment (frets and Auto Strum, the drum pads and kick, or the
-    microphone). SETTINGS is in the main menu, so it is changed between songs, before a band
-    lobby is joined.
+    microphone). In the band lobby, holding Minus (0.5 s) opens the same list over the lobby.
     - Checked on the PC build: Drums chosen in SETTINGS, and the game read controller 0 again as drums
       half a second later, with no restart and no crash; that player then joined Quickplay's lobby
       as the drummer, the song started on the drum part, and every pad press (ZL, L, R, ZR, B)
@@ -126,7 +126,7 @@ on the PC build only. What still needs the console is said under each item.
   whole SETTINGS menu before it patches it in, and `tools/checks/menu_patch_check.cpp` fails on a
   list that is too long or nested too deep. SETTINGS now has: **Performance** (Frame Rate, 3D
   Resolution, CPU Cores), **Picture** (Brightness, Color, Sharpness, Button Prompts), **Sound**
-  (Volume, Microphone), Language, **Controls** (Instrument, Layout, Button Mapping, Auto Strum,
+  (Volume, Microphone), Language, **Controls** (Instruments: Player 1-4, Layout, Button Mapping, Auto Strum,
   Whammy Bar, Drums Layout, Vibration), **System** (Player Name, Updates, Automatic Updates, Discord
   Status, Discord Picture, Downloadable Content, B Goes Back) and **Theater Mode** (Gameplay Sounds,
   Crowd Sounds, Keep Screen On). Vibration and its
@@ -157,7 +157,7 @@ on the PC build only. What still needs the console is said under each item.
   follow the layout chosen when the game starts; `tbrb_switch_prompts = false` keeps the Xbox ones.
   - Checked: the new icon font is read back from the patched file and shows the Switch buttons in
     every cell, at every size the game uses. **Not seen in the game yet** (on a console screen).
-- **Drums on buttons.** SETTINGS > CONTROLS > Instrument: Drums, then Drums Layout:
+- **Drums on buttons.** SETTINGS > CONTROLS > Instruments > Player 1-4: Drums, then Drums Layout:
   - **Triggers** (default): ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down
     the kick pedal, the way the PS3 game's controller mods play drums.
   - **Letters**: the Switch letters as the Xbox ones (A green, B red, X blue, Y yellow) and any
@@ -167,7 +167,7 @@ on the PC build only. What still needs the console is said under each item.
     and the game judged them (hits and misses, through HD Rumble's events). **Not tested on a
     console:** how it feels to play.
 - **Microphone for vocals.** The Switch's audio input is now the game's USB microphone. SETTINGS >
-  CONTROLS > Instrument: **Vocals** (a controller for the menus), and SETTINGS > SOUND >
+  CONTROLS > Instruments > Player 1-4: **Vocals** (a controller for the menus), and SETTINGS > SOUND >
   **Microphone**: Headset/USB (default) or Off. Saved as `tbrb_mic`.
   - What can be used: a headset with a microphone on the 3.5 mm jack (the Switch Lite's jack takes
     one), or any other input the system offers to applications; the log lists what it offers
@@ -806,7 +806,7 @@ of them B is the orange fret again.
 
 ## Controls (drums, since 1.1.0)
 
-SETTINGS > CONTROLS > Instrument: Drums. Drums Layout:
+SETTINGS > CONTROLS > Instruments > Player 1-4: Drums. Drums Layout:
 
 | Switch | Triggers (default) | Letters |
 | --- | --- | --- |
@@ -823,7 +823,7 @@ SETTINGS > CONTROLS > Instrument: Drums. Drums Layout:
 
 ## Vocals (since 1.1.0)
 
-SETTINGS > CONTROLS > Instrument: Vocals, with a headset that has a microphone on the 3.5 mm jack
+SETTINGS > CONTROLS > Instruments > Player 1-4: Vocals, with a headset that has a microphone on the 3.5 mm jack
 (or another input the system offers). The controller moves in the menus; you sing into the
 microphone. SETTINGS > SOUND > Microphone turns it off. Bluetooth headsets can't be used as a
 microphone on the Switch. The log says whether sound comes in (`mic:` lines, every 10 seconds).
@@ -932,13 +932,12 @@ comprobaron solo en la versión de PC. Lo que todavía necesita la consola se di
       rasgueos, a qué distancia de sus notas fueron los aciertos, y para cada fallo después de un
       rasgueo a qué distancia estuvo y con qué trastes. **Sin jugar en consola todavía**: la
       próxima prueba tiene que decir cómo se siente, y su log mostrará cualquier fallo que quede.
-  - **El instrumento cambia al momento.** AJUSTES > CONTROLES > Instrumento (Guitarra, Bajo,
-    Batería o Voz) ya no necesita reiniciar, como lo hacen los mods de mando del juego de PS3. El
+  - **El instrumento de cada jugador cambia al momento.** AJUSTES > CONTROLES > Instrumentos >
+    Jugador 1-4 (Guitarra, Bajo, Batería o Voz) ya no necesita reiniciar, como lo hacen los mods de mando del juego de PS3. El
     juego lee el instrumento de un mando solo cuando el mando se conecta, así que el port le enseña
     ese mando desconectado durante 0,4 s y conectado otra vez como el nuevo instrumento, y los
     botones lo siguen en el mismo momento (trastes y Rasgueo automático, los parches y el pedal de
-    la batería, o el micrófono). AJUSTES está en el menú principal, así que se cambia entre
-    canciones, antes de entrar en una sala de grupo.
+    la batería, o el micrófono). En la sala de grupo, mantener pulsado Menos (0,5 s) abre la misma lista.
     - Comprobado en PC: Batería elegida en AJUSTES, y el juego volvió a leer el mando 0 como
       batería medio segundo después, sin reiniciar y sin cierres; ese jugador entró luego en la sala
       de Juego rápido como batería, la canción empezó con la parte de batería, y cada pulsación de
@@ -1001,7 +1000,7 @@ comprobaron solo en la versión de PC. Lo que todavía necesita la consola se di
   `tools/checks/menu_patch_check.cpp` falla con una lista demasiado larga o anidada demasiado hondo.
   AJUSTES tiene ahora: **Rendimiento** (Fotogramas, Resolución 3D, Núcleos de CPU), **Imagen**
   (Brillo, Color, Nitidez, Botones en pantalla), **Sonido** (Volumen, Micrófono), Idioma,
-  **Controles** (Instrumento, Botones, Asignar botones, Rasgueo automático, Barra de vibrato, Botones
+  **Controles** (Instrumentos: Jugador 1-4, Botones, Asignar botones, Rasgueo automático, Barra de vibrato, Botones
   de batería, Vibración), **Sistema** (Nombre del jugador, Actualizaciones, Buscar al iniciar,
   Estado en Discord, Imagen de Discord, Contenido descargable, B para volver) y **Modo Cine**
   (Sonidos del juego, Sonido del público, Pantalla siempre encendida). La vibración y su
@@ -1036,7 +1035,7 @@ comprobaron solo en la versión de PC. Lo que todavía necesita la consola se di
   - Comprobado: la nueva fuente de iconos se vuelve a leer del archivo modificado y muestra los
     botones de Switch en cada celda, en cada tamaño que usa el juego. **Todavía no visto en el juego**
     (en una pantalla de consola).
-- **Batería con botones.** AJUSTES > CONTROLES > Instrumento: Batería, y luego Botones de batería:
+- **Batería con botones.** AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Batería, y luego Botones de batería:
   - **Gatillos** (por defecto): ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o
     cruceta abajo el pedal, como tocan la batería los mods de mando del juego de PS3.
   - **Letras**: las letras de Switch como las de Xbox (A verde, B rojo, X azul, Y amarillo) y
@@ -1046,7 +1045,7 @@ comprobaron solo en la versión de PC. Lo que todavía necesita la consola se di
     parche, y el juego los juzgó (aciertos y fallos, por los eventos de HD Rumble). **Sin probar en
     consola:** cómo se siente al tocar.
 - **Micrófono para la voz.** La entrada de audio de la Switch es ahora el micrófono USB del juego.
-  AJUSTES > CONTROLES > Instrumento: **Voz** (un mando para los menús), y AJUSTES > SONIDO >
+  AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: **Voz** (un mando para los menús), y AJUSTES > SONIDO >
   **Micrófono**: Auriculares/USB (por defecto) o No. Se guarda como `tbrb_mic`.
   - Qué se puede usar: unos auriculares con micrófono en el conector de 3,5 mm (el de la Switch Lite
     lo admite), o cualquier otra entrada que el sistema ofrezca a las aplicaciones; el log lista lo
@@ -1756,7 +1755,7 @@ también rasguean, y eso baja el cursor del menú. B en el menú de pausa vuelve
 
 ## Controles (batería, desde la 1.1.0)
 
-AJUSTES > CONTROLES > Instrumento: Batería. Botones de batería:
+AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Batería. Botones de batería:
 
 | Switch | Gatillos (por defecto) | Letras |
 | --- | --- | --- |
@@ -1773,7 +1772,7 @@ AJUSTES > CONTROLES > Instrumento: Batería. Botones de batería:
 
 ## Voz (desde la 1.1.0)
 
-AJUSTES > CONTROLES > Instrumento: Voz, con unos auriculares con micrófono en el conector de 3,5 mm
+AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Voz, con unos auriculares con micrófono en el conector de 3,5 mm
 (u otra entrada que ofrezca el sistema). El mando se mueve por los menús; se canta al micrófono.
 AJUSTES > SONIDO > Micrófono lo desactiva. En la Switch los auriculares Bluetooth no se pueden
 usar como micrófono. El log dice si entra sonido (líneas `mic:`, cada 10 segundos).

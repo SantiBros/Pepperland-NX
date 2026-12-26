@@ -21,16 +21,18 @@ CONTROLS (the default "Triggers" layout; guitar and bass)
   Smart by default: it follows the song's chart, a chord strums when all its frets are down).
   D-pad up/down: strum and move in menus. X or Minus: Overdrive. Plus: pause.
   Right stick: whammy. In menus: A selects, B goes back.
-  Change any of it in the game: SETTINGS > CONTROLS (Layout, Button Mapping, Auto Strum, Whammy Bar,
-  Vibration).
+  Change any of it in the game: SETTINGS > CONTROLS (Instruments per player, Layout, Button
+  Mapping, Auto Strum, Whammy Bar, Vibration).
 
-The instrument (SETTINGS > CONTROLS > Instrument) changes at once, without restarting.
+SETTINGS > CONTROLS > Instruments chooses each of Players 1-4's instrument; changes apply at once,
+without restarting. In the band lobby, holding Minus (0.5 s) opens the same list; a short press
+still toggles No Fail.
 
-DRUMS (SETTINGS > CONTROLS > Instrument: Drums)
+DRUMS (SETTINGS > CONTROLS > Instruments > Player 1-4: Drums)
   Triggers layout: ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down kick.
   Letters layout: A green, B red, X blue, Y yellow, any shoulder button kick.
 
-VOCALS (SETTINGS > CONTROLS > Instrument: Vocals)
+VOCALS (SETTINGS > CONTROLS > Instruments > Player 1-4: Vocals)
   Plug a headset with a microphone into the 3.5 mm jack. Bluetooth headsets (AirPods...) can't be used
   as a microphone: the Switch's Bluetooth has no microphone audio. SETTINGS > SOUND > Microphone.
 
@@ -102,16 +104,18 @@ CONTROLES (la disposición "Gatillos" por defecto; guitarra y bajo)
   ZL (o A) verde, L (o Y) rojo, R amarillo, ZR azul, B naranja. Pulsar un traste también rasguea (Rasgueo
   automático, Inteligente por defecto: sigue la partitura, un acorde suena con todos sus trastes). Cruceta arriba/abajo: rasguear y moverse por los menús. X o Menos: Overdrive. Más: pausa.
   Stick derecho: palanca de trémolo. En los menús: A elige, B vuelve atrás.
-  Cámbialo en el juego: AJUSTES > CONTROLES (Botones, Asignar botones, Rasgueo automático, Barra de
-  vibrato, Vibración).
+  Cámbialo en el juego: AJUSTES > CONTROLES (Instrumentos por jugador, Botones, Asignar botones,
+  Rasgueo automático, Barra de vibrato, Vibración).
 
-El instrumento (AJUSTES > CONTROLES > Instrumento) cambia al momento, sin reiniciar.
+AJUSTES > CONTROLES > Instrumentos permite elegir el instrumento de cada Jugador 1-4; los cambios
+se aplican al momento, sin reiniciar. En la sala de grupo, mantener pulsado Menos (0,5 s) abre la
+misma lista; una pulsación corta sigue activando No Fail.
 
-BATERÍA (AJUSTES > CONTROLES > Instrumento: Batería)
+BATERÍA (AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Batería)
   Esquema Gatillos: ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o cruceta abajo pedal.
   Esquema Letras: A verde, B rojo, X azul, Y amarillo, cualquier botón superior pedal.
 
-VOZ (AJUSTES > CONTROLES > Instrumento: Voz)
+VOZ (AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Voz)
   Conecta unos auriculares con micrófono al conector de 3,5 mm. Los auriculares Bluetooth (AirPods...)
   no se pueden usar como micrófono: el Bluetooth de la Switch no lleva audio de micrófono.
   AJUSTES > SONIDO > Micrófono.
