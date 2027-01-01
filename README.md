@@ -128,14 +128,14 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 
 ## What has been tested
 
-**The port has been tested on real Nintendo Switch hardware, a Switch Lite, and it works correctly there.**
+**The port has been tested successfully on original Nintendo Switch hardware (a Switch Lite), and it works correctly.**
 
 **Real instruments have not been tested yet.** SantiBros doesn't own any of them. The port is prepared for them, and that
 part was checked only on a PC with simulated instruments, so nobody can say yet that they work with the physical ones:
 
 | Feature | Status |
 | --- | --- |
-| The port on a Switch Lite, played with the Switch's own controls | ✅ Tested on real hardware |
+| The port on original Nintendo Switch hardware (Switch Lite), played with its own controls | ✅ Tested successfully |
 | Xbox 360 USB guitars, drums and microphones | 🧪 Prepared, waiting for community testing |
 | PlayStation 3 USB guitars, drums and microphones | 🧪 Prepared, waiting for community testing |
 | Nintendo Wii USB guitars, drums and microphones | 🧪 Prepared, waiting for community testing |
@@ -501,7 +501,7 @@ optional, and at your own risk.
 - **Never raise the memory clock.** A test build raised it, and on a Switch Lite that crashed the system's clock
   service and froze the console.
 
-Only a Switch Lite was tested. Docked play and the original Switch weren't.
+These clocks were tested on a Switch Lite only, not in the dock or on the first Switch model (2017).
 
 ### Setting them with sys-clk
 
@@ -550,8 +550,8 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 ## Status
 
 1.2.0 adds real guitars and drums and a folder for custom songs, and fixes songs that did not start, scenery left from
-earlier songs, a crash in the menus and while loading, and freezes in songs. The port has been tested on a
-real Switch Lite and works correctly there. The instruments were checked only on a PC, with simulated ones: **no real
+earlier songs, a crash in the menus and while loading, and freezes in songs. The port has been tested
+successfully on original Nintendo Switch hardware (a Switch Lite). The instruments were checked only on a PC, with simulated ones: **no real
 instrument has been tested yet**. See [What has been tested](#tested).
 
 1.1.0 added DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status, a new debug menu, the main thread
@@ -574,7 +574,7 @@ where songs played at about 30 frames a second.
   restart, Theater Mode on screen, the Switch buttons in the prompts, how the heaviest songs (All You Need Is Love)
   run with the stage at the full rate, and how songs run with four CPU cores and with the main thread first.
 - HD Rumble and button mapping on detached Joy-Con are new in 1.0.0: reports on how they feel are welcome.
-- Also not measured on a console yet: 1.0.0's faster translated code, docked play, the original Switch, and an
+- Also not measured on a console yet: 1.0.0's faster translated code, docked play, the first Switch model (2017), and an
   update from inside the game (the first one comes with the version after 1.0.0).
 - Only the Xbox 360 World edition is supported, and only offline: there are no online features.
 

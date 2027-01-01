@@ -4,7 +4,7 @@ English below, español más abajo.
 
 ## What changed in 1.2.0
 
-The port has been tested on a real Switch Lite and works correctly there. The details under each item
+The port has been tested successfully on original Nintendo Switch hardware (a Switch Lite). The details under each item
 below are from the PC build, with the game, by its logs and the game's own judgements, and from the
 check programs in `tools/checks`. **No real guitar, drum kit or USB microphone has been tested yet**:
 what the instruments did, they did simulated. If you have one, please try it and report how it went.
@@ -917,7 +917,7 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ## Cambios en la 1.2.0
 
-El port se ha probado en una Switch Lite real y allí funciona correctamente. Los detalles de cada punto
+El port se ha probado con éxito en hardware original de Nintendo Switch (una Switch Lite). Los detalles de cada punto
 son de la versión para PC, con el juego, por sus logs y lo que el propio juego dio por bueno, y de los
 programas de `tools/checks`. **Todavía no se ha probado ninguna guitarra, batería ni micrófono USB real**:
 lo que se cuenta de los instrumentos es con simulados. Si tienes uno, pruébalo y cuéntanos cómo te fue.

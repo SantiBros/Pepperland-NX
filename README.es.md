@@ -129,14 +129,14 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 
 ## Qué se ha probado
 
-**El port se ha probado en una Nintendo Switch real, una Switch Lite, y allí funciona correctamente.**
+**El port se ha probado con éxito en hardware original de Nintendo Switch (una Switch Lite) y funciona correctamente.**
 
 **Los instrumentos reales todavía no se han probado.** SantiBros no tiene ninguno. El port está preparado para ellos, y esa
 parte solo se comprobó en un PC con instrumentos simulados, así que todavía no se puede asegurar que funcionen los físicos:
 
 | Función | Estado |
 | --- | --- |
-| El port en una Switch Lite, jugado con los controles de la propia Switch | ✅ Probado en hardware real |
+| El port en hardware original de Nintendo Switch (Switch Lite), jugado con sus propios controles | ✅ Probado con éxito |
 | Guitarras, baterías y micrófonos USB de Xbox 360 | 🧪 Preparado, a la espera de pruebas de la comunidad |
 | Guitarras, baterías y micrófonos USB de PlayStation 3 | 🧪 Preparado, a la espera de pruebas de la comunidad |
 | Guitarras, baterías y micrófonos USB de Nintendo Wii | 🧪 Preparado, a la espera de pruebas de la comunidad |
@@ -521,7 +521,7 @@ que las canciones vayan fluidas desde la primera nota, sube los relojes tú con 
 - **Nunca subas el reloj de la memoria.** Una versión de prueba lo subía, y en una Switch Lite eso hizo fallar el
   servicio de relojes del sistema y congeló la consola.
 
-Solo se probó una Switch Lite. Ni el dock ni la Switch original se han probado.
+Estos relojes se probaron solo en una Switch Lite, no en el dock ni en el primer modelo de Switch (2017).
 
 ### Cómo ponerlos con sys-clk
 
@@ -577,7 +577,7 @@ La 1.2.0 añade guitarras y baterías reales y una carpeta para canciones person
 empezaban, escenarios de canciones anteriores que se quedaban, un cierre en los menús y al cargar, y congelaciones en
 las canciones. Se comprobó en una versión para PC del mismo port: los instrumentos, simulados, tocando pasajes enteros
 dentro del juego (guitarra en Fácil y Experto, y batería), y la imagen y la carga con listas de hasta siete canciones y
-con 70 paquetes instalados. El port se ha probado en una Switch Lite real y allí funciona correctamente; **los instrumentos
+con 70 paquetes instalados. El port se ha probado con éxito en hardware original de Nintendo Switch (una Switch Lite); **los instrumentos
 reales todavía no se han probado**. Mira [Qué se ha probado](#probado).
 
 La 1.1.0 añadió DLC, botones de Switch en las indicaciones, batería, voz, Modo Cine, estado en Discord, un menú de
@@ -602,8 +602,8 @@ segundo.
   van las canciones con cuatro núcleos de CPU y con el hilo principal primero.
 - El HD Rumble y la asignación de botones con los Joy-Con separados son nuevos en la 1.0.0: los comentarios sobre cómo
   se sienten son bienvenidos.
-- Tampoco se ha medido todavía en una consola: el código traducido más rápido de la 1.0.0, el dock, la Switch
-  original y una actualización desde el propio juego (la primera llegará con la versión siguiente a la 1.0.0).
+- Tampoco se ha medido todavía en una consola: el código traducido más rápido de la 1.0.0, el dock, el primer
+  modelo de Switch (2017) y una actualización desde el propio juego (la primera llegará con la versión siguiente a la 1.0.0).
 - Solo es compatible la edición World de Xbox 360, y solo sin conexión: no hay funciones online.
 
 ## Preguntas frecuentes
