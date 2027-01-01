@@ -105,6 +105,12 @@ def main():
     os.makedirs(os.path.join(args.out, "assets"))
     # the header picture: a real screenshot of the port on a Switch Lite
     shutil.copy(os.path.join(R, "docs", "images", "screenshots", "ed-sullivan-band.jpg"), os.path.join(args.out, "assets", "hero.jpg"))
+    # the gallery's pictures: the ones the page names
+    shots = os.path.join(R, "docs", "images", "screenshots", "1.2.0")
+    os.makedirs(os.path.join(args.out, "assets", "shots"))
+    with open(os.path.join(R, "installer", "index.html"), encoding="utf-8") as page:
+        for f in sorted(set(re.findall(r'src="assets/shots/([\w-]+\.jpg)"', page.read()))):
+            shutil.copy(os.path.join(shots, f), os.path.join(args.out, "assets", "shots"))
     shutil.copy(os.path.join(R, "tools", "art", "fonts", "Shrikhand-Regular.woff2"),
                 os.path.join(args.out, "assets", "shrikhand.woff2"))
     open(os.path.join(args.out, ".nojekyll"), "w").close()

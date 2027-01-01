@@ -798,7 +798,8 @@ it shows the frame rate, every dynamic 3D resolution change and the song's speed
 ## Installing
 
 1. Copy the folder `tbrb-nx` to `sdmc:/switch/` on the SD card. If you had an older build, replace
-   `tbrb.nro` and `tbrb.toml`; keep `game/` and `tbrb/` (saved shaders).
+   only `tbrb.nro`: keep `tbrb.toml` (your settings; new ones start at their defaults), `game/`, `dlc/` and
+   `tbrb/` (saves and shaders).
 2. Put your own Xbox 360 game in `sdmc:/switch/tbrb-nx/game/`, in any of these forms (since 0.0.27):
    - the extracted disc: `default.xex`, `charnames.zbm` and the whole `gen` folder (the header and
      the ten ARK files), directly in `game/` or one folder down;
@@ -814,7 +815,8 @@ it shows the frame rate, every dynamic 3D resolution change and the song's speed
    other.
 3. Downloadable content (since 1.1.0), if you have it: the DLC packages from your Xbox 360 (the
    42-character files in `Content/0000000000000000/454108B1/00000002/`, or that whole `454108B1`
-   folder) in `sdmc:/switch/tbrb-nx/dlc/`.
+   folder) in `sdmc:/switch/tbrb-nx/dlc/`. Custom songs (since 1.2.0), packages made for the Xbox 360
+   game, go in `sdmc:/switch/tbrb-nx/CustomSongs/`; make that folder if it isn't there.
 4. Start the Homebrew Menu in title takeover mode: hold R while starting any installed game.
    Applet mode (the Album) does not have enough memory.
 5. Start "Pepperland (The Beatles: Rock Band)".
@@ -1795,7 +1797,8 @@ canción: muestra los fps, cada cambio de la resolución 3D dinámica y la veloc
 ## Instalación
 
 1. Copia la carpeta `tbrb-nx` a `sdmc:/switch/` en la microSD. Si tenías una versión anterior,
-   reemplaza `tbrb.nro` y `tbrb.toml`; conserva `game/` y `tbrb/` (shaders guardados).
+   reemplaza solo `tbrb.nro`: conserva `tbrb.toml` (tus ajustes; los nuevos empiezan con su valor por
+   defecto), `game/`, `dlc/` y `tbrb/` (partidas y shaders).
 2. Pon tu propio juego de Xbox 360 en `sdmc:/switch/tbrb-nx/game/`, de cualquiera de estas formas
    (desde la 0.0.27):
    - el disco extraído: `default.xex`, `charnames.zbm` y toda la carpeta `gen` (la cabecera y los
@@ -1812,7 +1815,8 @@ canción: muestra los fps, cada cambio de la resolución 3D dinámica y la veloc
    forma, y rechaza cualquier otro.
 3. Contenido descargable (desde la 1.1.0), si lo tienes: los paquetes DLC de tu Xbox 360 (los
    archivos de 42 caracteres de `Content/0000000000000000/454108B1/00000002/`, o toda esa carpeta
-   `454108B1`) en `sdmc:/switch/tbrb-nx/dlc/`.
+   `454108B1`) en `sdmc:/switch/tbrb-nx/dlc/`. Las canciones personalizadas (desde la 1.2.0), paquetes
+   hechos para el juego de Xbox 360, van en `sdmc:/switch/tbrb-nx/CustomSongs/`; crea esa carpeta si no está.
 4. Abre el Homebrew Menu en modo title takeover: mantén R al abrir cualquier juego instalado.
    El modo applet (el Álbum) no tiene memoria suficiente.
 5. Abre "Pepperland (The Beatles: Rock Band)".

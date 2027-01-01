@@ -125,6 +125,95 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 
 <p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port. Las capturas del Budokan y del estudio son de versiones de prueba tempranas, de antes de los arreglos de iluminación.</sub></p>
 
+### Más de la versión 1.2.0
+
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/1.2.0/rooftop-band.jpg" alt="La banda tocando en una azotea de madera al aire libre, con gente mirando detrás y la autopista de notas delante" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>El concierto de la azotea</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/shea-stadium.jpg" alt="Un cantante con guitarra acústica en un estadio enorme de luz azul, notas rojas y azules acertadas con chispas"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/budokan-duet.jpg" alt="Dos miembros compartiendo micrófono ante un letrero de bombillas, con un multiplicador de 4x"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Un estadio lleno de fans</sub></td>
+    <td align="center"><sub>Armonías en el Budokan</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/cavern-chords.jpg" alt="Dos miembros a cada lado de un micrófono en The Cavern Club, un acorde rojo y amarillo acertado"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/rooftop-drums.jpg" alt="El batería con chaqueta roja en la azotea, notas verdes acertadas con chispas"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Acordes en The Cavern Club</sub></td>
+    <td align="center"><sub>El batería en la azotea</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/sgt-pepper.jpg" alt="La banda con uniformes de colores en un escenario oscuro, con cortinas de colores iluminadas detrás"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/dreamscape-red.jpg" alt="La banda entre flores rojas gigantes en un lugar de ensueño"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Trajes y cortinas de colores</sub></td>
+    <td align="center"><sub>Uno de los mundos de ensueño del estudio</sub></td>
+  </tr>
+</table>
+
+**La parte de batería**, con sus cuatro parches y la barra naranja del pedal:
+
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/1.2.0/drums-track.jpg" alt="La autopista de batería con parches rojo, amarillo, azul y verde, con un batería turquesa detrás" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>La parte de batería en un mundo de ensueño</sub></td>
+  </tr>
+</table>
+
+**Modo Cine**: la actuación completa sin que nadie toque y sin nada encima de la imagen.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/theater-galaxy.jpg" alt="Dos miembros tocando entre estrellas rosas y azules, sin autopista de notas ni puntuación"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/theater-singers.jpg" alt="Un cantante de cerca con los demás detrás entre luces doradas, sin nada más en la pantalla"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Modo Cine entre las estrellas</sub></td>
+    <td align="center"><sub>Todas las cámaras, sin tapar</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/1.2.0/theater-studio.jpg" alt="Un miembro tocando la guitarra acústica en el estudio, el batería detrás, sin nada más en la pantalla" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>En el estudio</sub></td>
+  </tr>
+</table>
+
+**Los menús**, con MODO CINE y AJUSTES en el propio menú principal del juego, y los instrumentos de Wii nuevos en la 1.2.0
+(las capturas están en inglés; el juego también está en español):
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-main.jpg" alt="El menú principal del juego, con Modo Cine y Ajustes"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-settings.jpg" alt="La lista de AJUSTES: Rendimiento, Imagen, Sonido, Idioma, Controles, Sistema y Modo Cine"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>El menú principal</sub></td>
+    <td align="center"><sub>AJUSTES</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-controls.jpg" alt="La lista de CONTROLES: Instrumento, Botones, Asignar botones, Rasgueo automático, Barra de vibrato, Botones de batería y Vibración"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-instrument.jpg" alt="La lista de INSTRUMENTO: Guitarra, Bajo, Batería, Voz, Guitarra de Wii, Guitarra de Wii (bajo) y Batería de Wii"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>AJUSTES &gt; CONTROLES</sub></td>
+    <td align="center"><sub>AJUSTES &gt; CONTROLES &gt; Instrumento</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Capturado de la versión de prueba para PC de la 1.2.0, que usa el mismo código del juego y el mismo renderizador, con un jugador simulado acertando las notas.</sub></p>
+
 <a id="probado"></a>
 
 ## Qué se ha probado
@@ -263,7 +352,8 @@ instrumento es, cómo lo conectaste y qué Switch tienes, y adjunta el archivo m
 
    El contenido descargable, si lo tienes, va en `switch/tbrb-nx/dlc/`: los paquetes DLC de tu Xbox 360 (los archivos
    de 42 caracteres de `Content/0000000000000000/454108B1/00000002/`, o toda esa carpeta `454108B1`). Las canciones
-   personalizadas (paquetes para el juego de Xbox 360) van en `switch/tbrb-nx/CustomSongs/`; las que ya estén en `dlc/`
+   personalizadas (paquetes para el juego de Xbox 360) van en `switch/tbrb-nx/CustomSongs/` (si actualizaste desde el
+   propio juego, crea tú esa carpeta); las que ya estén en `dlc/`
    siguen funcionando.
 
 4. **A tocar.** Mantén **R** mientras abres cualquier juego para abrir el Homebrew Menu y elige **Pepperland NX**. No
@@ -417,7 +507,7 @@ que caben en el menú del juego:
 | **Imagen** | **Brillo**; **Color** (natural, vivo o muy vivo); **Nitidez** (no, baja, media o alta); **Botones en pantalla** (Switch o Xbox 360) |
 | **Sonido** | **Volumen**; **Micrófono** (auriculares/USB o no) |
 | **Idioma** | Auto (el de la Switch) o inglés, francés, alemán, español, italiano |
-| **Controles** | **Instrumento** (guitarra, bajo, batería o voz, al momento); **Botones**; **Asignar botones**; **Rasgueo automático** (Inteligente, Simple o No, mira [Controles](#controles)); **Barra de vibrato** (stick derecho, stick izquierdo o no); **Botones de batería**; **Vibración** (no, o del 20 % al 100 %, 40 % por defecto; al elegirla da una vibración corta con la nueva intensidad) |
+| **Controles** | **Instrumento** (guitarra, bajo, batería o voz, y la guitarra, el bajo y la batería de Wii para [MissionControl](#instrumentos); al momento); **Botones**; **Asignar botones**; **Rasgueo automático** (Inteligente, Simple o No, mira [Controles](#controles)); **Barra de vibrato** (stick derecho, stick izquierdo o no); **Botones de batería**; **Vibración** (no, o del 20 % al 100 %, 40 % por defecto; al elegirla da una vibración corta con la nueva intensidad) |
 | **Sistema** | **Nombre del jugador**; **Actualizaciones** y **Buscar al iniciar** (si el juego busca una versión nueva al arrancar); **Estado en Discord**; **Imagen de Discord**; **Contenido descargable**; **B para volver** (B es "atrás" en los menús; con No, solo Y) |
 | **Modo Cine** | **Sonidos del juego** y **Sonido del público** (sí o no, los dos en no por defecto: si el Modo Cine reproduce los sonidos del juego y el público del escenario como en Juego rápido; se aplican al elegir MODO CINE); **Pantalla siempre encendida** (sí por defecto: la Switch no atenúa la pantalla ni se duerme mientras suena una canción) |
 

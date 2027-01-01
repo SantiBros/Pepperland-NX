@@ -124,6 +124,94 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 
 <p align="center"><sub>All captured on a Switch Lite while the port was tested. The Budokan and studio shots come from early test builds, before later fixes to the lighting.</sub></p>
 
+### More from version 1.2.0
+
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/1.2.0/rooftop-band.jpg" alt="The band playing on a wooden rooftop stage in the open air, people watching behind, a guitar note highway in front" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>The rooftop concert</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/shea-stadium.jpg" alt="A singer with an acoustic guitar in a huge blue-lit stadium, red and blue notes hit with sparks"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/budokan-duet.jpg" alt="Two members sharing a microphone in front of a sign of light bulbs, a 4x multiplier on the highway"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>A stadium full of fans</sub></td>
+    <td align="center"><sub>Harmonies at the Budokan</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/cavern-chords.jpg" alt="Two members either side of a microphone at the Cavern Club, a red and yellow chord hit"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/rooftop-drums.jpg" alt="The drummer in a red jacket on the rooftop, green notes hit with sparks"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Chords at the Cavern Club</sub></td>
+    <td align="center"><sub>The drummer on the roof</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/sgt-pepper.jpg" alt="The band in bright uniforms on a dark stage, coloured curtains lit behind them"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/dreamscape-red.jpg" alt="The band among giant red flowers in a red dreamlike place"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Costumes and coloured curtains</sub></td>
+    <td align="center"><sub>One of the studio dreamscapes</sub></td>
+  </tr>
+</table>
+
+**Playing the drum part**, with its four pads and the kick pedal's orange bar:
+
+<table>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/1.2.0/drums-track.jpg" alt="The drum note highway with red, yellow, blue and green pads, a turquoise drummer behind it" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>The drum part in a dreamscape</sub></td>
+  </tr>
+</table>
+
+**Theater Mode**: the whole performance with nobody playing and nothing over the picture.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/theater-galaxy.jpg" alt="Two members playing among pink and blue stars, with no note highway or score on the screen"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/theater-singers.jpg" alt="A singer close up, the others behind him among golden lights, with nothing else on the screen"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Theater Mode among the stars</sub></td>
+    <td align="center"><sub>Every camera, uncovered</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/screenshots/1.2.0/theater-studio.jpg" alt="A member playing an acoustic guitar in the recording studio, the drummer behind, with nothing else on the screen" width="100%"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>In the studio</sub></td>
+  </tr>
+</table>
+
+**The menus**, with THEATER MODE and SETTINGS in the game's own main menu, and the Wii instruments new in 1.2.0:
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-main.jpg" alt="The game's main menu: Quickplay, Theater Mode, Story, Training, Options, Settings and Extras"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-settings.jpg" alt="The SETTINGS list: Performance, Picture, Sound, Language, Controls, System and Theater Mode"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The main menu</sub></td>
+    <td align="center"><sub>SETTINGS</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-controls.jpg" alt="The CONTROLS list: Instrument, Layout, Button Mapping, Auto Strum, Whammy Bar, Drums Layout and Vibration"></td>
+    <td width="50%"><img src="docs/images/screenshots/1.2.0/menu-instrument.jpg" alt="The INSTRUMENT list: Guitar, Bass, Drums, Vocals, Wii Guitar, Wii Guitar (Bass) and Wii Drums"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>SETTINGS &gt; CONTROLS</sub></td>
+    <td align="center"><sub>SETTINGS &gt; CONTROLS &gt; Instrument</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Captured from 1.2.0's PC test build, which runs the same game code and renderer, with a simulated player hitting the notes.</sub></p>
+
 <a id="tested"></a>
 
 ## What has been tested
@@ -256,7 +344,8 @@ instrument it is, how you connected it and which Switch you have, and attach the
 
    Downloadable content, if you have it, goes in `switch/tbrb-nx/dlc/`: the DLC packages from your Xbox 360 (the
    42-character files in `Content/0000000000000000/454108B1/00000002/`, or that whole `454108B1` folder). Custom songs
-   (packages for the Xbox 360 game) go in `switch/tbrb-nx/CustomSongs/`; ones already in `dlc/` keep working.
+   (packages for the Xbox 360 game) go in `switch/tbrb-nx/CustomSongs/` (if you updated from inside the game, make that
+   folder yourself); ones already in `dlc/` keep working.
 
 4. **Play.** Hold **R** while you start any game to open the Homebrew Menu, then choose **Pepperland NX**. Not from the
    Album: it doesn't have enough memory. For the fourth CPU core, start it from a Sphaira forwarder instead: see
@@ -403,7 +492,7 @@ game's menu has room for:
 | **Picture** | **Brightness**; **Color** (natural, vivid or very vivid); **Sharpness** (off, low, medium or high); **Button Prompts** (Switch or Xbox 360) |
 | **Sound** | **Volume**; **Microphone** (headset/USB or off) |
 | **Language** | Auto (the Switch's) or English, French, German, Spanish, Italian |
-| **Controls** | **Instrument** (guitar, bass, drums or vocals, at once); **Layout**; **Button Mapping**; **Auto Strum** (Smart, Simple or Off, see [Controls](#controls)); **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
+| **Controls** | **Instrument** (guitar, bass, drums or vocals, and the Wii guitar, bass and drums for [MissionControl](#instruments); at once); **Layout**; **Button Mapping**; **Auto Strum** (Smart, Simple or Off, see [Controls](#controls)); **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
 | **System** | **Player Name**; **Updates** and **Automatic Updates** (whether the game looks for a newer version when it starts); **Discord Status**; **Discord Picture**; **Downloadable Content**; **B Goes Back** (B is "back" in menus; off: only Y) |
 | **Theater Mode** | **Gameplay Sounds** and **Crowd Sounds** (on or off, both off by default: whether Theater Mode plays the gameplay sounds and the venue's crowd as Quickplay does; they apply when THEATER MODE is chosen); **Keep Screen On** (on by default: the Switch doesn't dim the screen or sleep while a song plays) |
 
