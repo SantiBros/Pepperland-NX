@@ -8,9 +8,9 @@
 tbrb_renderer = "native"
 
 # Instrument of each controller, per player: guitar, bass, drums, or gamepad (vocalist; needs a
-# microphone, see tbrb_mic). Example: "guitar,drums". SETTINGS > CONTROLS > Instrument sets one for
-# every player ("Vocals" is gamepad). Applies at once: the game sees the controller unplugged for a
-# moment and plugged in again as the new instrument.
+# microphone, see tbrb_mic). Example: "guitar,drums". SETTINGS > CONTROLS > Instruments sets each
+# of Players 1-4 ("Vocals" is gamepad). Applies at once: the game sees the controller unplugged
+# for a moment and plugged in again as the new instrument.
 tbrb_instruments = "guitar"
 
 # Real instruments over USB (dock, or a USB-C OTG adapter in handheld): Guitar Hero and Rock Band
@@ -23,8 +23,8 @@ tbrb_usb_first_player = 1
 
 # Guitar Hero instruments of the Wii, wireless: they plug into a Wii Remote, and the Wii Remote pairs
 # with the console through MissionControl, with the change in tools/missioncontrol. "on" for each
-# player who holds one, "off" for the others, separated by commas. SETTINGS > CONTROLS > Instrument
-# sets it for every player (Wii Guitar, Wii Guitar (Bass), Wii Drums).
+# player who holds one, "off" for the others, separated by commas. SETTINGS > CONTROLS > Instruments
+# has the Wii choices on each player's row (Wii Guitar, Wii Guitar (Bass), Wii Drums).
 tbrb_real_instruments = "off"
 
 # Microphone for vocals. "auto": the Switch's audio input is the game's USB microphone: a headset

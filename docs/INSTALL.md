@@ -15,7 +15,7 @@ what the instruments did, they did simulated. If you have one, please try it and
     player. A controller that is not an instrument is left alone. `tbrb_usb_instruments`,
     `tbrb_usb_first_player`.
   - Over Bluetooth, Guitar Hero's Wii instruments come through MissionControl, which needs the change
-    in `tools/missioncontrol`, and SETTINGS > CONTROLS > Instrument set to the Wii one.
+    in `tools/missioncontrol`, and SETTINGS > CONTROLS > Instruments > Player 1-4 set to the Wii one.
   - Not possible: Xbox 360 wireless instruments without the Xbox 360 receiver, Rock Band's Wii ones
     without their dongle (neither uses Bluetooth), and microphones over Bluetooth (the Switch only
     sends sound to a headset).
@@ -115,8 +115,9 @@ on the PC build only. What still needs the console is said under each item.
       from their notes the hits were, and for each miss after a strum how far it was and with which
       frets. **Not played on a console yet**: the next test should say how it feels, and its log
       will show any miss that is left.
-  - **The instrument changes at once.** SETTINGS > CONTROLS > Instrument (Guitar, Bass, Drums or
-    Vocals) no longer needs a restart, as the PS3 game's controller mods do it. The game reads a
+  - **The instrument changes at once.** SETTINGS > CONTROLS > Instruments (each of Players 1-4:
+    Guitar, Bass, Drums or Vocals; in the band lobby, holding Minus opens the same list) no longer
+    needs a restart, as the PS3 game's controller mods do it. The game reads a
     controller's instrument only when the controller connects, so the port shows the game that
     controller unplugged for 0.4 s and plugged in again as the new instrument, and the buttons
     follow it at the same moment (frets and Auto Strum, the drum pads and kick, or the
@@ -209,7 +210,7 @@ on the PC build only. What still needs the console is said under each item.
   follow the layout chosen when the game starts; `tbrb_switch_prompts = false` keeps the Xbox ones.
   - Checked: the new icon font is read back from the patched file and shows the Switch buttons in
     every cell, at every size the game uses. **Not seen in the game yet** (on a console screen).
-- **Drums on buttons.** SETTINGS > CONTROLS > Instrument: Drums, then Drums Layout:
+- **Drums on buttons.** SETTINGS > CONTROLS > Instruments > Player 1-4: Drums, then Drums Layout:
   - **Triggers** (default): ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down
     the kick pedal, the way the PS3 game's controller mods play drums.
   - **Letters**: the Switch letters as the Xbox ones (A green, B red, X blue, Y yellow) and any
@@ -219,7 +220,7 @@ on the PC build only. What still needs the console is said under each item.
     and the game judged them (hits and misses, through HD Rumble's events). **Not tested on a
     console:** how it feels to play.
 - **Microphone for vocals.** The Switch's audio input is now the game's USB microphone. SETTINGS >
-  CONTROLS > Instrument: **Vocals** (a controller for the menus), and SETTINGS > SOUND >
+  CONTROLS > Instruments > Player 1-4: **Vocals** (a controller for the menus), and SETTINGS > SOUND >
   **Microphone**: Headset/USB (default) or Off. Saved as `tbrb_mic`.
   - What can be used: a headset with a microphone on the 3.5 mm jack (the Switch Lite's jack takes
     one), or any other input the system offers to applications; the log lists what it offers
@@ -860,7 +861,7 @@ of them B is the orange fret again.
 
 ## Controls (drums, since 1.1.0)
 
-SETTINGS > CONTROLS > Instrument: Drums. Drums Layout:
+SETTINGS > CONTROLS > Instruments > Player 1-4: Drums. Drums Layout:
 
 | Switch | Triggers (default) | Letters |
 | --- | --- | --- |
@@ -877,7 +878,7 @@ SETTINGS > CONTROLS > Instrument: Drums. Drums Layout:
 
 ## Vocals (since 1.1.0)
 
-SETTINGS > CONTROLS > Instrument: Vocals, with a headset that has a microphone on the 3.5 mm jack
+SETTINGS > CONTROLS > Instruments > Player 1-4: Vocals, with a headset that has a microphone on the 3.5 mm jack
 (or another input the system offers). The controller moves in the menus; you sing into the
 microphone. SETTINGS > SOUND > Microphone turns it off. Bluetooth headsets can't be used as a
 microphone on the Switch. The log says whether sound comes in (`mic:` lines, every 10 seconds).

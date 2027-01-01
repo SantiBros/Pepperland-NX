@@ -22,12 +22,14 @@ CONTROLS (the default "Triggers" layout; guitar and bass)
   Smart by default: it follows the song's chart, a chord strums when all its frets are down).
   D-pad up/down: strum and move in menus. X or Minus: Overdrive. Plus: pause.
   Right stick: whammy. In menus: A selects, B goes back.
-  Change any of it in the game: SETTINGS > CONTROLS (Layout, Button Mapping, Auto Strum, Whammy Bar,
-  Vibration).
+  Change any of it in the game: SETTINGS > CONTROLS (Instruments per player, Layout, Button
+  Mapping, Auto Strum, Whammy Bar, Vibration).
 
-The instrument (SETTINGS > CONTROLS > Instrument) changes at once, without restarting.
+SETTINGS > CONTROLS > Instruments chooses each of Players 1-4's instrument; changes apply at once,
+without restarting. In the band lobby, holding Minus (0.5 s) opens the same list; a short press
+still toggles No Fail.
 
-DRUMS (SETTINGS > CONTROLS > Instrument: Drums)
+DRUMS (SETTINGS > CONTROLS > Instruments > Player 1-4: Drums)
   Triggers layout: ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down kick.
   Letters layout: A green, B red, X blue, Y yellow, any shoulder button kick.
 
@@ -37,11 +39,11 @@ REAL GUITARS AND DRUMS (Guitar Hero and Rock Band)
   it in and play; nothing to set. Wireless Xbox 360 instruments don't use Bluetooth: they need the
   receiver.
   By Bluetooth: Guitar Hero's Wii guitars and drums, on a Wii Remote paired through MissionControl with
-  the change in the port's repository (tools/missioncontrol). SETTINGS > CONTROLS > Instrument: Wii
-  Guitar, Wii Guitar (Bass) or Wii Drums.
+  the change in the port's repository (tools/missioncontrol). SETTINGS > CONTROLS > Instruments >
+  Player 1-4: Wii Guitar, Wii Guitar (Bass) or Wii Drums.
   Tested with simulated instruments only, not real ones yet: please report how yours works.
 
-VOCALS (SETTINGS > CONTROLS > Instrument: Vocals)
+VOCALS (SETTINGS > CONTROLS > Instruments > Player 1-4: Vocals)
   Plug a headset with a microphone into the 3.5 mm jack. Bluetooth headsets (AirPods...) can't be used
   as a microphone: the Switch's Bluetooth has no microphone audio. SETTINGS > SOUND > Microphone.
 
