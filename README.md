@@ -23,7 +23,7 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-26163f?style=for-the-badge)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support%20the%20port-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/santibros)
 
-**[⬇ Installer page](https://santibros.github.io/Pepperland-NX/)** · [What it is](#what-it-is) · [See it running](#see-it-running) · [Install](#how-to-install) · [Updating](#updating) · [Controls](#controls) · [Settings](#settings) · [Four CPU cores](#four-cores) · [Recommended clocks](#clocks) · [FAQ](#faq) · [Credits](#credits) · [Changelog](CHANGELOG.md)
+**[⬇ Installer page](https://santibros.github.io/Pepperland-NX/)** · [What it is](#what-it-is) · [See it running](#see-it-running) · [What has been tested](#tested) · [Install](#how-to-install) · [Updating](#updating) · [Controls](#controls) · [Settings](#settings) · [Four CPU cores](#four-cores) · [Recommended clocks](#clocks) · [FAQ](#faq) · [Credits](#credits) · [Changelog](CHANGELOG.md)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/santibros)
 
@@ -124,6 +124,30 @@ your own copy of the game, unlock the port with it in your browser (on your phon
 
 <p align="center"><sub>All captured on a Switch Lite while the port was tested. The Budokan and studio shots come from early test builds, before later fixes to the lighting.</sub></p>
 
+<a id="tested"></a>
+
+## What has been tested
+
+**The port has been tested on real Nintendo Switch hardware, a Switch Lite, and it works correctly there.**
+
+**Real instruments have not been tested yet.** SantiBros doesn't own any of them. The port is prepared for them, and that
+part was checked only on a PC with simulated instruments, so nobody can say yet that they work with the physical ones:
+
+| Feature | Status |
+| --- | --- |
+| The port on a Switch Lite, played with the Switch's own controls | ✅ Tested on real hardware |
+| Xbox 360 USB guitars, drums and microphones | 🧪 Prepared, waiting for community testing |
+| PlayStation 3 USB guitars, drums and microphones | 🧪 Prepared, waiting for community testing |
+| Nintendo Wii USB guitars, drums and microphones | 🧪 Prepared, waiting for community testing |
+| Wii instruments through MissionControl (Bluetooth) | 🧪 Prepared, waiting for community testing |
+
+USB microphones have no driver of their own in the port: it uses them only if the Switch offers them as an audio input.
+
+**Do you have one of these instruments? You can help!** 🎸🥁🎤 Please try it and tell everyone how it went, even if it
+simply worked: your help is greatly appreciated. If you find a bug, a connection problem, an instrument that isn't
+recognized or anything unexpected, please [report it](../../issues/new/choose) so it can be looked into and fixed. Say which
+instrument it is, how you connected it and which Switch you have, and attach the newest file from `switch/tbrb-nx/logs/`.
+
 ## Features
 
 - **The game's real code, not an emulator**, translated to ARM64, built for the Switch and drawn by its GPU through a
@@ -137,7 +161,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   chart: each press plays its note on time, a chord when all its frets are down, long notes stay held, and nothing
   plays that you didn't press.
 - **Real guitars and drums** *(new in 1.2.0)*. Guitar Hero and Rock Band instruments of the Xbox 360, the PS3 and the
-  Wii: see [Real guitars and drums](#instruments) for which connect how.
+  Wii: see [Real guitars and drums](#instruments) for which connect how. Prepared, but **not tested with real
+  instruments yet**.
 - **Custom songs** *(new in 1.2.0)*. Packages made for the Xbox 360 game go in their own `CustomSongs` folder, read apart
   from the official songs in `dlc`; **SETTINGS > SYSTEM > Downloadable Content** chooses either or both.
 - **Change instrument at once** *(new in 1.1.0)*. Guitar, bass, drums or vocals in **SETTINGS > CONTROLS >
@@ -363,7 +388,8 @@ Controls tab shows what is connected. If sys-con is installed it may take the Xb
 **Over Bluetooth**, pair the Wii Remote, then choose **SETTINGS > CONTROLS > Instrument: Wii Guitar**, **Wii Guitar (Bass)** or
 **Wii Drums**.
 
-These were tested with simulated instruments sending the real ones' reports, not with the instruments themselves.
+**None of these has been tested with the real instrument yet**, only with simulated ones on a PC. If you have one,
+[your test would help a lot](#tested).
 Microphones over Bluetooth remain impossible: the Switch only sends sound to Bluetooth headsets.
 
 ## Settings
@@ -524,10 +550,9 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 ## Status
 
 1.2.0 adds real guitars and drums and a folder for custom songs, and fixes songs that did not start, scenery left from
-earlier songs, a crash in the menus and while loading, and freezes in songs. It was checked on a PC build of the same
-port: the instruments with simulated ones playing whole passages through the game (guitar on Easy and Expert, and drums),
-and the pictures and loading with setlists of up to seven songs and with 70 packages installed. **It has not been played on
-a console, or with a real instrument, yet.** If something goes wrong, please open an issue with the newest log.
+earlier songs, a crash in the menus and while loading, and freezes in songs. The port has been tested on a
+real Switch Lite and works correctly there. The instruments were checked only on a PC, with simulated ones: **no real
+instrument has been tested yet**. See [What has been tested](#tested).
 
 1.1.0 added DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status, a new debug menu, the main thread
 first and the use of a fourth CPU core, and fixes buttons not read in songs and settings lost after a restart. Its
@@ -542,6 +567,8 @@ where songs played at about 30 frames a second.
 
 - **Help wanted:** how it runs on your console (model, docked or handheld, the clocks you use), with the newest files
   from `switch/tbrb-nx/logs/`, in an [issue](../../issues/new/choose).
+- **Do you have a real guitar, drum kit or USB microphone?** They still need their first test: see
+  [What has been tested](#tested).
 - New in 1.1.0 and waiting for console reports: the microphone with a real headset (and which inputs your Switch
   lists, in the log), how drums feel, chords and fast runs with Smart Auto Strum, changing the instrument without a
   restart, Theater Mode on screen, the Switch buttons in the prompts, how the heaviest songs (All You Need Is Love)
@@ -574,8 +601,9 @@ Updates**. See [Updating](#updating).
 
 **Can I share my `tbrb.nro`?** No: it is made from your copy of the game. Point people to the installer page.
 
-**Can I use a guitar controller?** Yes, since 1.2.0: see [Real guitars and drums](#instruments). They were tested as
-simulated instruments, not real ones, so reports are welcome.
+**Can I use a guitar controller?** The port is prepared for them since 1.2.0 (see
+[Real guitars and drums](#instruments)), but no real one has been tested yet. If you have one, please
+[try it and tell us](#tested).
 
 **Can I sing with AirPods or another Bluetooth headset?** No. The Switch's Bluetooth sends sound to them but has no
 microphone audio from them, for any game, and a homebrew can't add it. Use a headset with a microphone on the 3.5 mm

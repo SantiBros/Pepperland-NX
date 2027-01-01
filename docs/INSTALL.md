@@ -4,9 +4,10 @@ English below, español más abajo.
 
 ## What changed in 1.2.0
 
-How it was checked: on the PC build of the port, with the game, by its logs and the game's own
-judgements, and with the check programs in `tools/checks`. **Nothing in 1.2.0 has been played on a
-console, and no real instrument was at hand.** Each item says what is left to see.
+The port has been tested on a real Switch Lite and works correctly there. The details under each item
+below are from the PC build, with the game, by its logs and the game's own judgements, and from the
+check programs in `tools/checks`. **No real guitar, drum kit or USB microphone has been tested yet**:
+what the instruments did, they did simulated. If you have one, please try it and report how it went.
 
 - **Real guitars and drums.** The table of what connects how is in the README ("Real guitars and drums").
   - Over USB the port reads the instruments itself (usb:hs), decodes each family's own report and gives
@@ -916,9 +917,10 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ## Cambios en la 1.2.0
 
-Cómo se comprobó: en la versión para PC del port, con el juego, por sus logs y lo que el propio juego
-dio por bueno, y con los programas de `tools/checks`. **Nada de la 1.2.0 se ha jugado en una consola, y no
-había ningún instrumento real a mano.** Cada punto dice lo que falta por ver.
+El port se ha probado en una Switch Lite real y allí funciona correctamente. Los detalles de cada punto
+son de la versión para PC, con el juego, por sus logs y lo que el propio juego dio por bueno, y de los
+programas de `tools/checks`. **Todavía no se ha probado ninguna guitarra, batería ni micrófono USB real**:
+lo que se cuenta de los instrumentos es con simulados. Si tienes uno, pruébalo y cuéntanos cómo te fue.
 
 - **Guitarras y baterías reales.** La tabla de cómo se conecta cada una está en el README ("Guitarras y
   baterías reales").

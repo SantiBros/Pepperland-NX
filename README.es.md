@@ -23,7 +23,7 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 [![Licencia: GPL-3.0](https://img.shields.io/badge/licencia-GPL--3.0-26163f?style=for-the-badge)](LICENSE)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-apoya%20el%20port-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/santibros)
 
-**[⬇ Página del instalador](https://santibros.github.io/Pepperland-NX/)** · [Qué es](#qué-es) · [Míralo funcionando](#míralo-funcionando) · [Instalación](#instalación) · [Actualizar](#actualizar) · [Controles](#controles) · [Ajustes](#ajustes) · [Cuatro núcleos](#cuatro-nucleos) · [Relojes recomendados](#relojes) · [Preguntas frecuentes](#preguntas-frecuentes) · [Créditos](#créditos) · [Cambios](CHANGELOG.md)
+**[⬇ Página del instalador](https://santibros.github.io/Pepperland-NX/)** · [Qué es](#qué-es) · [Míralo funcionando](#míralo-funcionando) · [Qué se ha probado](#probado) · [Instalación](#instalación) · [Actualizar](#actualizar) · [Controles](#controles) · [Ajustes](#ajustes) · [Cuatro núcleos](#cuatro-nucleos) · [Relojes recomendados](#relojes) · [Preguntas frecuentes](#preguntas-frecuentes) · [Créditos](#créditos) · [Cambios](CHANGELOG.md)
 
 [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/santibros)
 
@@ -125,6 +125,30 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
 
 <p align="center"><sub>Todo capturado en una Switch Lite mientras se probaba el port. Las capturas del Budokan y del estudio son de versiones de prueba tempranas, de antes de los arreglos de iluminación.</sub></p>
 
+<a id="probado"></a>
+
+## Qué se ha probado
+
+**El port se ha probado en una Nintendo Switch real, una Switch Lite, y allí funciona correctamente.**
+
+**Los instrumentos reales todavía no se han probado.** SantiBros no tiene ninguno. El port está preparado para ellos, y esa
+parte solo se comprobó en un PC con instrumentos simulados, así que todavía no se puede asegurar que funcionen los físicos:
+
+| Función | Estado |
+| --- | --- |
+| El port en una Switch Lite, jugado con los controles de la propia Switch | ✅ Probado en hardware real |
+| Guitarras, baterías y micrófonos USB de Xbox 360 | 🧪 Preparado, a la espera de pruebas de la comunidad |
+| Guitarras, baterías y micrófonos USB de PlayStation 3 | 🧪 Preparado, a la espera de pruebas de la comunidad |
+| Guitarras, baterías y micrófonos USB de Nintendo Wii | 🧪 Preparado, a la espera de pruebas de la comunidad |
+| Instrumentos de Wii con MissionControl (Bluetooth) | 🧪 Preparado, a la espera de pruebas de la comunidad |
+
+El port no tiene un controlador propio para micrófonos USB: los usa solo si la Switch los ofrece como entrada de audio.
+
+**¿Tienes alguno de estos instrumentos? ¡Puedes ayudar!** 🎸🥁🎤 Pruébalo y cuéntanos cómo te fue, aunque simplemente haya
+funcionado: tu ayuda se agradece muchísimo. Si encuentras un error, un problema de conexión, un instrumento que no se
+reconoce o cualquier cosa rara, [repórtalo](../../issues/new/choose), por favor, para poder investigarlo y arreglarlo. Di qué
+instrumento es, cómo lo conectaste y qué Switch tienes, y adjunta el archivo más reciente de `switch/tbrb-nx/logs/`.
+
 ## Características
 
 - **El código real del juego, no un emulador**, traducido a ARM64, compilado para la Switch y dibujado por su GPU con
@@ -139,7 +163,8 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   automático sigue la partitura de la canción: cada pulsación toca su nota a tiempo, un acorde cuando están todos sus
   trastes, las notas largas se mantienen, y no suena nada que no hayas pulsado.
 - **Guitarras y baterías reales** *(nuevo en la 1.2.0)*. Los instrumentos de Guitar Hero y Rock Band de Xbox 360, PS3 y
-  Wii: mira en [Guitarras y baterías reales](#instrumentos) cómo se conecta cada uno.
+  Wii: mira en [Guitarras y baterías reales](#instrumentos) cómo se conecta cada uno. Preparado, pero **sin probar
+  todavía con instrumentos reales**.
 - **Canciones personalizadas** *(nuevo en la 1.2.0)*. Los paquetes hechos para el juego de Xbox 360 van en su propia
   carpeta, `CustomSongs`, leída aparte de las canciones oficiales de `dlc`; **AJUSTES > SISTEMA > Contenido
   descargable** elige unas, otras o ambas.
@@ -377,7 +402,8 @@ dispositivos de Xbox 360: desactívalo para ellos.
 **Por Bluetooth**, empareja el mando de Wii y elige **AJUSTES > CONTROLES > Instrumento: Guitarra de Wii**, **Guitarra de Wii
 (bajo)** o **Batería de Wii**.
 
-Se probaron con instrumentos simulados que envían los mismos datos que los reales, no con los propios instrumentos. Los
+**Ninguno se ha probado todavía con el instrumento real**, solo con simulados en un PC. Si tienes uno,
+[tu prueba ayudaría mucho](#probado). Los
 micrófonos por Bluetooth siguen siendo imposibles: la Switch solo envía sonido a los auriculares Bluetooth.
 
 ## Ajustes
@@ -551,8 +577,8 @@ La 1.2.0 añade guitarras y baterías reales y una carpeta para canciones person
 empezaban, escenarios de canciones anteriores que se quedaban, un cierre en los menús y al cargar, y congelaciones en
 las canciones. Se comprobó en una versión para PC del mismo port: los instrumentos, simulados, tocando pasajes enteros
 dentro del juego (guitarra en Fácil y Experto, y batería), y la imagen y la carga con listas de hasta siete canciones y
-con 70 paquetes instalados. **Todavía no se ha jugado en una consola ni con un instrumento real.** Si algo falla, abre un
-issue con el log más reciente.
+con 70 paquetes instalados. El port se ha probado en una Switch Lite real y allí funciona correctamente; **los instrumentos
+reales todavía no se han probado**. Mira [Qué se ha probado](#probado).
 
 La 1.1.0 añadió DLC, botones de Switch en las indicaciones, batería, voz, Modo Cine, estado en Discord, un menú de
 depuración nuevo, el hilo principal primero y el uso de un cuarto núcleo de CPU, y arregla botones no leídos en las
@@ -605,8 +631,9 @@ SISTEMA > Actualizaciones**. Mira [Actualizar](#actualizar).
 **¿Puedo compartir mi `tbrb.nro`?** No: está hecho a partir de tu copia del juego. Indica a la gente la página del
 instalador.
 
-**¿Puedo usar un mando de guitarra?** Sí, desde la 1.2.0: mira [Guitarras y baterías reales](#instrumentos). Se probaron
-como instrumentos simulados, no reales, así que tus comentarios ayudan.
+**¿Puedo usar un mando de guitarra?** El port está preparado para ellos desde la 1.2.0 (mira
+[Guitarras y baterías reales](#instrumentos)), pero todavía no se ha probado ninguno real. Si tienes uno,
+[pruébalo y cuéntanos](#probado).
 
 **¿Puedo cantar con unos AirPods u otros auriculares Bluetooth?** No. El Bluetooth de la Switch les envía sonido pero no
 recibe el audio de su micrófono, en ningún juego, y un homebrew no puede añadirlo. Usa unos auriculares con micrófono
