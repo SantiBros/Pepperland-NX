@@ -285,7 +285,7 @@ instrument it is, how you connected it and which Switch you have, and attach the
   with it at once.
 - **The game's main thread first** *(new in 1.1.0)*: the thread that limits the frame rate now runs before the game's
   other threads. Not measured on a console yet; the debug menu shows the numbers to compare.
-- **Three or four CPU cores** *(new in 1.1.0)*. Started with four cores (a [Sphaira](https://github.com/ITotalJustice/sphaira)
+- **Three or four CPU cores** *(new in 1.1.0)*. Started with four cores (a [Sphaira](https://github.com/NaGaa95/sphaira)
   forwarder with CPU Cores: 4), the port moves its audio and shader work to the fourth core and leaves the other three
   to the game, as the GTA IV and Prototype Switch ports do. 4 by default; choose 3 in **SETTINGS > PERFORMANCE**. See
   [Four CPU cores](#four-cores).
@@ -540,7 +540,7 @@ the fourth the way the GTA IV and Prototype Switch ports do:
   still run on the others, so none can get stuck behind the system there. The SDK's XMA Decoder stays with the game
   (`tbrb_core3_xma` moves it too): the GTA IV port's audio stuttered with it on core 3.
 
-**How to start it with four cores:** with [Sphaira](https://github.com/ITotalJustice/sphaira), install a forwarder for
+**How to start it with four cores:** with [Sphaira](https://github.com/NaGaa95/sphaira), install a forwarder for
 `switch/tbrb-nx/tbrb.nro` with **CPU Cores: 4** and start the game from it (from the HOME Menu). Or, in a Sphaira that
 was itself started from its forwarder, set the .nro's **CPU Cores** launch option to 4. Sphaira grants the cores; the
 port writes no launcher files of its own.
@@ -767,7 +767,7 @@ files come from where. Thank you to everyone below.
 | Project | By | What it is to Pepperland NX |
 |---|---|---|
 | [NetherSX2_nx](https://github.com/NaGaa95/NetherSX2_nx) | NaGaa95 | Where the four-core layout of the GTA IV and Prototype ports comes from (MIT): this port follows it through them (approach only, no code copied) |
-| [Sphaira](https://github.com/ITotalJustice/sphaira) | ITotalJustice | The launcher that gives the port four cores: its forwarders installed with CPU Cores: 4, and its CPU Cores launch option. The port's documentation follows its warning that core 3 is shared with system services. No code from it is in the port |
+| [Sphaira](https://github.com/NaGaa95/sphaira) | ITotalJustice | The launcher that gives the port four cores: its forwarders installed with CPU Cores: 4, and its CPU Cores launch option. The port's documentation follows its warning that core 3 is shared with system services. No code from it is in the port |
 | [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity) | saekaze | Shows the port on Discord (MIT). `tools/discord/` holds the port's small change to it, so it reads the status file the port writes |
 | [SaltyNX](https://github.com/masagrator/SaltyNX), [Status Monitor Overlay](https://github.com/masagrator/Status-Monitor-Overlay) and [ReverseNX-RT](https://github.com/masagrator/ReverseNX-RT) | masagrator | Their shared-memory formats, which the SDK layer follows to show the port's frame rate in Status Monitor and follow ReverseNX-RT's mode (formats only, no code copied) |
 | [nx-hbloader](https://github.com/switchbrew/nx-hbloader) | switchbrew | How a Homebrew Menu launch is set up (the three cores it grants), as a reference |

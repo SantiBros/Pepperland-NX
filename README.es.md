@@ -293,7 +293,7 @@ instrumento es, cómo lo conectaste y qué Switch tienes, y adjunta el archivo m
 - **El hilo principal del juego primero** *(nuevo en la 1.1.0)*: el hilo que limita los fps ahora va antes que los
   demás hilos del juego. Todavía sin medir en consola; el menú de depuración muestra los números para comparar.
 - **Tres o cuatro núcleos de CPU** *(nuevo en la 1.1.0)*. Iniciado con cuatro núcleos (un forwarder de
-  [Sphaira](https://github.com/ITotalJustice/sphaira) con CPU Cores: 4), el port lleva su trabajo de audio y shaders al
+  [Sphaira](https://github.com/NaGaa95/sphaira) con CPU Cores: 4), el port lleva su trabajo de audio y shaders al
   cuarto núcleo y deja los otros tres para el juego, como los ports de GTA IV y Prototype para Switch. 4 por defecto;
   elige 3 en **AJUSTES > RENDIMIENTO**. Mira [Cuatro núcleos de CPU](#cuatro-nucleos).
 - **Menús sin las funciones online.** Se quitan las partes de Xbox LIVE, las clasificaciones y la Music Store, y el
@@ -560,7 +560,7 @@ iniciado desde el Homebrew Menu (manteniendo **R** sobre un juego) también reci
   sistema allí. El XMA Decoder del SDK se queda con el juego (`tbrb_core3_xma` lo mueve también): al port de GTA IV se
   le cortaba el audio con él en el núcleo 3.
 
-**Cómo iniciarlo con cuatro núcleos:** con [Sphaira](https://github.com/ITotalJustice/sphaira), instala un forwarder de
+**Cómo iniciarlo con cuatro núcleos:** con [Sphaira](https://github.com/NaGaa95/sphaira), instala un forwarder de
 `switch/tbrb-nx/tbrb.nro` con **CPU Cores: 4** e inicia el juego desde él (desde el menú HOME). O, en un Sphaira iniciado
 a su vez desde su forwarder, pon la opción de arranque **CPU Cores** del .nro en 4. Los núcleos los da Sphaira; el port
 no escribe ningún archivo de arranque propio.
@@ -796,7 +796,7 @@ port. [NOTICE](NOTICE) enumera las licencias y de dónde sale exactamente cada a
 | Proyecto | De | Qué es para Pepperland NX |
 |---|---|---|
 | [NetherSX2_nx](https://github.com/NaGaa95/NetherSX2_nx) | NaGaa95 | De donde viene el reparto en cuatro núcleos de los ports de GTA IV y Prototype (MIT): este port lo sigue a través de ellos (solo el enfoque, sin copiar código) |
-| [Sphaira](https://github.com/ITotalJustice/sphaira) | ITotalJustice | El lanzador que le da cuatro núcleos al port: sus forwarders instalados con CPU Cores: 4 y su opción de arranque CPU Cores. La documentación del port sigue su aviso de que el núcleo 3 se comparte con los servicios del sistema. En el port no hay código suyo |
+| [Sphaira](https://github.com/NaGaa95/sphaira) | ITotalJustice | El lanzador que le da cuatro núcleos al port: sus forwarders instalados con CPU Cores: 4 y su opción de arranque CPU Cores. La documentación del port sigue su aviso de que el núcleo 3 se comparte con los servicios del sistema. En el port no hay código suyo |
 | [Switch Discord Activity](https://github.com/saekaze/switch-discord-activity) | saekaze | Muestra el port en Discord (MIT). `tools/discord/` tiene el pequeño cambio del port para que lea el archivo de estado que escribe el port |
 | [SaltyNX](https://github.com/masagrator/SaltyNX), [Status Monitor Overlay](https://github.com/masagrator/Status-Monitor-Overlay) y [ReverseNX-RT](https://github.com/masagrator/ReverseNX-RT) | masagrator | Sus formatos de memoria compartida, que sigue la capa del SDK para mostrar los fps del port en Status Monitor y seguir el modo de ReverseNX-RT (solo los formatos, sin copiar código) |
 | [nx-hbloader](https://github.com/switchbrew/nx-hbloader) | switchbrew | Cómo se prepara un inicio desde el Homebrew Menu (los tres núcleos que da), como referencia |

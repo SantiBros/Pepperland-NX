@@ -350,7 +350,7 @@ on the PC build only. What still needs the console is said under each item.
   - **4** (the default) uses core 3 whenever the game was started with four cores; **3** keeps every
     thread on cores 0-2 even then, core 3 left to the system, as before 1.1.0. It applies at the next
     start. With three cores given (the Homebrew Menu) both are the same.
-  - **How to start it with four cores:** with [Sphaira](https://github.com/ITotalJustice/sphaira),
+  - **How to start it with four cores:** with [Sphaira](https://github.com/NaGaa95/sphaira),
     install a forwarder for `tbrb.nro` with **CPU Cores: 4**, and start the game from it; or, in
     a Sphaira that was itself started from its forwarder, set the .nro's **CPU Cores** launch
     option to 4. The port does not write a launcher file of its own: Sphaira grants the cores.
@@ -1294,7 +1294,7 @@ comprobaron solo en la versión de PC. Lo que todavía necesita la consola se di
     deja todos los hilos en los núcleos 0-2 incluso entonces, con el núcleo 3 para el sistema, como
     antes de la 1.1.0. Se aplica al próximo inicio. Con tres núcleos (el Homebrew Menu) los dos son
     lo mismo.
-  - **Cómo iniciarlo con cuatro núcleos:** con [Sphaira](https://github.com/ITotalJustice/sphaira),
+  - **Cómo iniciarlo con cuatro núcleos:** con [Sphaira](https://github.com/NaGaa95/sphaira),
     instala un forwarder de `tbrb.nro` con **CPU Cores: 4** e inicia el juego desde él; o, en un
     Sphaira iniciado a su vez desde su forwarder, pon la opción de arranque **CPU Cores** del .nro
     en 4. El port no escribe ningún archivo de arranque propio: los núcleos los da Sphaira.
