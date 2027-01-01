@@ -121,11 +121,14 @@ inline void Enforce(const std::filesystem::path& game_data_root) {
       game_data_root.empty() ? "(nowhere - no game data folder was given)" : game_data_root.string();
   REXLOG_ERROR("dump gate: refused ({}) in {} ({})", static_cast<int>(v), where,
                source.Describe());
+  std::string found;
+  for (const auto& r : source.rejected) found += "  " + r + "\n";
+  if (!found.empty()) found = "Found, but not usable:\n" + found + "\n";
   std::fprintf(stderr,
-               "\nThe Beatles: Rock Band cannot start.\n\n%s\n\nLooked in: %s\n\n"
+               "\nThe Beatles: Rock Band cannot start.\n\n%s\n\n%sLooked in: %s\n\n"
                "This port contains no game content and will never download any. You supply\n"
                "the files from a disc you own; nothing else will do.\n\n",
-               Explain(v), where.c_str());
+               Explain(v), found.c_str(), where.c_str());
   std::fflush(stderr);
   std::fflush(stdout);
   ::_exit(3);

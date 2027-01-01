@@ -138,6 +138,11 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
   tiempo y la nota suena), palanca de trémolo en el stick derecho, o rasguea tú con la cruceta. En la 1.1.0 el Rasgueo
   automático sigue la partitura de la canción: cada pulsación toca su nota a tiempo, un acorde cuando están todos sus
   trastes, las notas largas se mantienen, y no suena nada que no hayas pulsado.
+- **Guitarras y baterías reales** *(nuevo en la 1.2.0)*. Los instrumentos de Guitar Hero y Rock Band de Xbox 360, PS3 y
+  Wii: mira en [Guitarras y baterías reales](#instrumentos) cómo se conecta cada uno.
+- **Canciones personalizadas** *(nuevo en la 1.2.0)*. Los paquetes hechos para el juego de Xbox 360 van en su propia
+  carpeta, `CustomSongs`, leída aparte de las canciones oficiales de `dlc`; **AJUSTES > SISTEMA > Contenido
+  descargable** elige unas, otras o ambas.
 - **Cambia de instrumento al momento** *(nuevo en la 1.1.0)*. Guitarra, bajo, batería o voz en **AJUSTES > CONTROLES >
   Instrumento** funciona en cuanto lo eliges, sin reiniciar el juego.
 - **Batería y voz** *(nuevo en la 1.1.0)*. La batería con botones, como la tocan los mods de mando del juego de PS3
@@ -232,7 +237,9 @@ nativo. Trae tu propia copia del juego, desbloquea el port con ella en tu navega
    | Games on Demand | la carpeta `454108B1` (`454108B1/00007000/…`) |
 
    El contenido descargable, si lo tienes, va en `switch/tbrb-nx/dlc/`: los paquetes DLC de tu Xbox 360 (los archivos
-   de 42 caracteres de `Content/0000000000000000/454108B1/00000002/`, o toda esa carpeta `454108B1`).
+   de 42 caracteres de `Content/0000000000000000/454108B1/00000002/`, o toda esa carpeta `454108B1`). Las canciones
+   personalizadas (paquetes para el juego de Xbox 360) van en `switch/tbrb-nx/CustomSongs/`; las que ya estén en `dlc/`
+   siguen funcionando.
 
 4. **A tocar.** Mantén **R** mientras abres cualquier juego para abrir el Homebrew Menu y elige **Pepperland NX**. No
    desde el Álbum: ahí no hay memoria suficiente. Para el cuarto núcleo de CPU, inícialo en cambio desde un forwarder
@@ -349,6 +356,29 @@ Y amarillo y cualquier botón superior el pedal.
 se mueve por los menús. Los auriculares Bluetooth (AirPods y similares) no se pueden usar como micrófono: el Bluetooth
 de la Switch no lleva el audio de un micrófono. Otras entradas que el sistema ofrezca a las aplicaciones, como un
 micrófono USB en el dock, se usan si las lista (sin probar).
+
+<a id="instrumentos"></a>
+
+### Guitarras y baterías reales
+
+| Instrumento | Cómo se conecta | Qué necesita |
+| --- | --- | --- |
+| Guitarras y baterías de Xbox 360 con cable | USB | El dock, o un adaptador USB-C OTG en portátil |
+| Guitarras y baterías inalámbricas de Xbox 360 | USB, con el receptor inalámbrico de Xbox 360 | El receptor. Usan la radio propia de Microsoft, no Bluetooth, así que una Switch no puede emparejarlas |
+| Guitarras y baterías de PS3 | USB, con el receptor que traía cada una | El receptor |
+| Guitarras y baterías de Rock Band para Wii | USB, con el receptor que traía cada una | El receptor. Tampoco son Bluetooth |
+| Guitarras de Guitar Hero y batería de World Tour para Wii | **Bluetooth**, conectadas a un mando de Wii | [MissionControl](https://github.com/ndeadly/MissionControl) con el cambio de [`tools/missioncontrol`](tools/missioncontrol) |
+
+**Por USB** no hay nada que ajustar: conéctala, antes o durante el juego, y toca para el jugador 1 junto a su mando (el
+siguiente instrumento, para el jugador 2). Rasguea con la barra; el Rasgueo automático no la toca. La pestaña Controles
+del menú de depuración muestra lo que hay conectado. Si tienes sys-con instalado, puede quedarse antes con los
+dispositivos de Xbox 360: desactívalo para ellos.
+
+**Por Bluetooth**, empareja el mando de Wii y elige **AJUSTES > CONTROLES > Instrumento: Guitarra de Wii**, **Guitarra de Wii
+(bajo)** o **Batería de Wii**.
+
+Se probaron con instrumentos simulados que envían los mismos datos que los reales, no con los propios instrumentos. Los
+micrófonos por Bluetooth siguen siendo imposibles: la Switch solo envía sonido a los auriculares Bluetooth.
 
 ## Ajustes
 
@@ -517,7 +547,14 @@ Más detalles y mediciones en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Estado
 
-La 1.1.0 añade DLC, botones de Switch en las indicaciones, batería, voz, Modo Cine, estado en Discord, un menú de
+La 1.2.0 añade guitarras y baterías reales y una carpeta para canciones personalizadas, y arregla canciones que no
+empezaban, escenarios de canciones anteriores que se quedaban, un cierre en los menús y al cargar, y congelaciones en
+las canciones. Se comprobó en una versión para PC del mismo port: los instrumentos, simulados, tocando pasajes enteros
+dentro del juego (guitarra en Fácil y Experto, y batería), y la imagen y la carga con listas de hasta siete canciones y
+con 70 paquetes instalados. **Todavía no se ha jugado en una consola ni con un instrumento real.** Si algo falla, abre un
+issue con el log más reciente.
+
+La 1.1.0 añadió DLC, botones de Switch en las indicaciones, batería, voz, Modo Cine, estado en Discord, un menú de
 depuración nuevo, el hilo principal primero y el uso de un cuarto núcleo de CPU, y arregla botones no leídos en las
 canciones y ajustes perdidos al reiniciar. Sus cambios se
 comprobaron en una versión para PC del mismo port. Después se jugó una versión de prueba en una Switch Lite: los cuatro
@@ -568,8 +605,8 @@ SISTEMA > Actualizaciones**. Mira [Actualizar](#actualizar).
 **¿Puedo compartir mi `tbrb.nro`?** No: está hecho a partir de tu copia del juego. Indica a la gente la página del
 instalador.
 
-**¿Puedo usar un mando de guitarra?** El port está hecho para los controles propios de la Switch (los Joy-Con y el Pro
-Controller); otros mandos están sin probar.
+**¿Puedo usar un mando de guitarra?** Sí, desde la 1.2.0: mira [Guitarras y baterías reales](#instrumentos). Se probaron
+como instrumentos simulados, no reales, así que tus comentarios ayudan.
 
 **¿Puedo cantar con unos AirPods u otros auriculares Bluetooth?** No. El Bluetooth de la Switch les envía sonido pero no
 recibe el audio de su micrófono, en ningún juego, y un homebrew no puede añadirlo. Usa unos auriculares con micrófono

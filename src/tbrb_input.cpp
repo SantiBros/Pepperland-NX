@@ -37,6 +37,7 @@
 #include <cstdlib>
 #include <mutex>
 
+#include "tbrb_usb_instruments.h"
 #include "tbrb_strum.h"
 #include <string>
 #include <string_view>
@@ -111,6 +112,12 @@ REXCVAR_DEFINE_STRING(tbrb_drum_controls, "triggers", "TBRB/Controls",
                       "blue), any shoulder button the kick pedal")
     .allowed({"triggers", "face"});
 
+REXCVAR_DEFINE_STRING(tbrb_real_instruments, "off", "TBRB/Controls",
+                      "Real instruments|Which players hold a real Guitar Hero guitar or drum kit "
+                      "(a Wii one, on a Wii Remote paired with MissionControl): \"on\" or \"off\" per "
+                      "player, comma-separated; missing entries repeat the last one. On: the frets "
+                      "are the guitar's own, notes need the strum bar (no auto strum), and the "
+                      "drums' orange cymbal plays green");
 #define TBRB_BUTTONS                                                                         \
   {"ZL", "L", "R", "ZR", "A", "B", "X", "Y", "Up", "Down", "Left", "Right", "Plus", "Minus",   \
    "LStick", "RStick", "none"}
@@ -146,6 +153,10 @@ REXCVAR_DECLARE(bool, input_xbox_layout);
 REX_EXTERN(__real___imp__XamInputGetCapabilities);
 REX_EXTERN(__real___imp__XamInputGetState);
 REX_EXTERN(__real___imp__XamInputSetState);
+
+#if defined(TBRB_PC_TEST)
+bool TbrbChartTestPlayer(int pad, uint32_t* frets, bool* strum);  // tbrb_song_chart.cpp
+#endif
 
 namespace {
 constexpr uint32_t kMaxUsers = 4;
@@ -236,7 +247,34 @@ void ParseInstruments(bool replug = false) {
   REXLOG_INFO("instruments ({}): subtypes {:#x} {:#x} {:#x} {:#x}", spec, t[0], t[1], t[2], t[3]);
 }
 
+// A real instrument on USB (tbrb_usb_instruments.cpp) is what its player plays while it is plugged
+// in, whatever SETTINGS says; plugging it in or out is a replug, so the game reads the type again.
+std::atomic<uint8_t> g_usb_types[kMaxUsers] = {};
+
+bool UsbInstrument(uint32_t slot, tbrb::instruments::State* s) {
+  const bool here = slot < kMaxUsers && TbrbUsbInstrument(slot, s);
+  if (slot < kMaxUsers) {
+    const uint8_t now = here ? s->sub_type : 0;
+    const uint8_t was = g_usb_types[slot].exchange(now, std::memory_order_relaxed);
+    if (now != was) {
+      g_replug_until[slot].store(NowNs() + kReplugNs, std::memory_order_relaxed);
+      REXLOG_INFO("USB instrument: player {} plays {}", slot + 1,
+                  now == 0x08 ? "real drums" : now ? "a real guitar" : "with the controller again");
+    }
+  }
+  return here;
+}
+
 uint8_t SubTypeOf(uint32_t slot) {
+  if (slot < kMaxUsers) {
+    // A bass chosen in SETTINGS stays a bass: the same guitar plays both.
+    const uint8_t usb = g_usb_types[slot].load(std::memory_order_relaxed);
+    if (usb == 0x08) return usb;
+    if (usb) {
+      if (!g_sub_types_ready.load(std::memory_order_acquire)) ParseInstruments();
+      return g_sub_types[slot].load(std::memory_order_relaxed) == 0x0B ? 0x0B : usb;
+    }
+  }
   if (!g_sub_types_ready.load(std::memory_order_acquire)) ParseInstruments();
   return slot < kMaxUsers ? g_sub_types[slot].load(std::memory_order_relaxed) : kKeep;
 }
@@ -292,9 +330,8 @@ struct Layout {
   std::string name;
 };
 
-Layout BuildLayout() {
+Layout BuildLayout(const std::string& mode) {
   Layout l;
-  const std::string mode = REXCVAR_GET(tbrb_controls);
   l.name = mode;
   if (mode == "original") {
     l.buttons[kGreen] = kSwA;
@@ -357,7 +394,7 @@ const Layout& CurrentLayout() {
   static bool logged = false;
   const uint64_t now = NowNs();
   if (!logged || now - built_ns > 250000000ull) {
-    Layout fresh = BuildLayout();
+    Layout fresh = BuildLayout(REXCVAR_GET(tbrb_controls));
     bool changed = !logged || fresh.name != layout.name;
     for (int a = 0; a < kActions && !changed; ++a) changed = fresh.buttons[a] != layout.buttons[a];
     if (changed) {
@@ -384,6 +421,28 @@ const Layout& CurrentLayout() {
     built_ns = now;
     logged = true;
   }
+  return layout;
+}
+
+// Whether this player holds a real instrument (tbrb_real_instruments). MissionControl shows a Wii
+// guitar as a Pro Controller with green A, red B, yellow Y, blue X, orange L, the strum bar on the
+// D-pad and the whammy bar on the right stick, which is the "original" layout; and Wii drums with the
+// pads on the same letters, the kick on L and the orange cymbal on R.
+bool RealInstrument(uint32_t slot) {
+  std::string_view rest = REXCVAR_GET(tbrb_real_instruments);
+  bool on = false;
+  for (uint32_t i = 0; i <= slot && !rest.empty(); ++i) {
+    const size_t comma = rest.find(',');
+    std::string_view item = rest.substr(0, comma);
+    while (!item.empty() && item.front() == ' ') item.remove_prefix(1);
+    while (!item.empty() && item.back() == ' ') item.remove_suffix(1);
+    on = item == "on";
+    rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
+  }
+  return on;
+}
+const Layout& RealGuitarLayout() {
+  static const Layout layout = BuildLayout("original");
   return layout;
 }
 
@@ -428,7 +487,7 @@ uint32_t SwitchButtonsOf(const uint8_t* gamepad) {
 
 // Rewrites the gamepad the SDK filled in into the guitar the game expects.
 void ApplyGuitar(uint8_t* gamepad, uint32_t slot) {
-  const Layout& layout = CurrentLayout();
+  const Layout& layout = RealInstrument(slot) ? RealGuitarLayout() : CurrentLayout();
   const uint16_t in = uint16_t(gamepad[0] << 8 | gamepad[1]);
   uint32_t sw = SwitchButtonsOf(gamepad);
 
@@ -644,7 +703,14 @@ bool ApplyDrums(uint8_t* gamepad, uint32_t slot) {
   const bool face = REXCVAR_GET(tbrb_drum_controls) == "face";
   uint16_t pads = 0, out = in & (kStart | kBack | kGuide | kDpadUp | kDpadLeft | kDpadRight);
   bool kick = false;
-  if (face) {
+  if (RealInstrument(slot)) {
+    if (sw & (kSwA | kSwR)) pads |= kA;  // green, and the orange cymbal
+    if (sw & kSwB) pads |= kB;
+    if (sw & kSwY) pads |= kY;
+    if (sw & kSwX) pads |= kX;
+    kick = (sw & kSwL) != 0;
+    if (sw & kSwDown) out |= kDpadDown;
+  } else if (face) {
     if (sw & kSwA) pads |= kA;
     if (sw & kSwB) pads |= kB;
     if (sw & kSwY) pads |= kY;
@@ -885,6 +951,41 @@ void TestDumpGuestMemory(const uint8_t* base) {
   std::remove(request.c_str());
 }
 
+// The robot player on a controller: "wii" and "wiidrums" hold what MissionControl makes of a Guitar
+// Hero instrument on a Wii Remote, "pad" plays the frets on the triggers with no strum of its own.
+uint16_t TestBotPad(uint8_t* lt, uint8_t* rt) {
+  static const char* env = std::getenv("TBRB_TEST_USB_BOT");
+  static const std::string kind = env ? env : "";
+  if (kind != "wii" && kind != "wiidrums" && kind != "pad") return 0;
+  uint32_t f = 0;
+  bool strum = false;
+  if (!TbrbChartTestPlayer(0, &f, &strum)) return 0;
+  uint16_t b = 0;
+  if (kind == "wii") {
+    if (f & 1) b |= kA;
+    if (f & 2) b |= kB;
+    if (f & 4) b |= kY;
+    if (f & 8) b |= kX;
+    if (f & 16) b |= kLeftShoulder;
+    if (strum) b |= kDpadDown;
+  } else if (kind == "wiidrums") {
+    if (!strum) return 0;
+    if (f & 1) b |= kLeftShoulder;
+    if (f & 2) b |= kB;
+    if (f & 4) b |= kY;
+    if (f & 8) b |= kX;
+    if (f & 16) b |= kA;
+  } else {
+    if (!strum) return 0;  // pressed as the note comes
+    if (f & 1) *lt = 255;
+    if (f & 2) b |= kLeftShoulder;
+    if (f & 4) b |= kRightShoulder;
+    if (f & 8) *rt = 255;
+    if (f & 16) b |= kB;
+  }
+  return b;
+}
+
 uint16_t TestPadXbox(uint8_t* lt, uint8_t* rt) {
   static uint64_t read_ns = 0;
   static uint16_t buttons = 0;
@@ -946,6 +1047,7 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
     uint8_t lt = 0, rt = 0;
     TestDumpGuestMemory(base);
     uint16_t b = TestPadXbox(&lt, &rt);
+    b |= TestBotPad(&lt, &rt);
     // As the SDK does for a real controller while the debug menu has the controllers.
     if (rex::ui::GameInputBlocked()) b = 0, lt = rt = 0;
     st[4] = uint8_t(b >> 8);
@@ -967,8 +1069,14 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
   }
 #endif
   g_polls.fetch_add(1, std::memory_order_relaxed);
-  if (ctx.r3.u32 != 0 || state_ptr == 0) return;
   const uint32_t slot = (user_index & 0xFF) == kUserIndexAny ? 0 : user_index;
+  tbrb::instruments::State usb;
+  const bool has_usb = state_ptr != 0 && UsbInstrument(slot, &usb);
+  if (ctx.r3.u32 != 0 && has_usb) {  // no controller of their own: the instrument alone
+    std::fill(base + state_ptr, base + state_ptr + 16, uint8_t(0));
+    ctx.r3.u64 = 0;
+  }
+  if (ctx.r3.u32 != 0 || state_ptr == 0) return;
   if (slot >= kMaxUsers) return;
   if (Unplugged(slot)) {  // a new instrument: unplugged for a moment
     std::fill(base + state_ptr, base + state_ptr + 16, uint8_t(0));
@@ -979,11 +1087,23 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
   if (CaptureStep(base + state_ptr + 4, slot)) return;
   const uint8_t sub_type = SubTypeOf(slot);
   if (sub_type == 0x08) {  // drums
-    if (!ApplyDrums(base + state_ptr + 4, slot)) return;
+    if (!ApplyDrums(base + state_ptr + 4, slot) && !has_usb) return;
   } else if (sub_type != 0x06 && sub_type != 0x0B) {
     return;  // a plain gamepad (vocals): as the SDK made it
   } else {
     ApplyGuitar(base + state_ptr + 4, slot);
+  }
+  if (has_usb) {
+    // On top of the controller's buttons, as the real guitar or kit sends them.
+    if (rex::ui::GameInputBlocked()) usb = {};  // the debug menu has the controls
+    uint8_t* g = base + state_ptr + 4;
+    const uint16_t out = uint16_t(uint16_t(g[0] << 8 | g[1]) | usb.buttons);
+    g[0] = uint8_t(out >> 8);
+    g[1] = uint8_t(out);
+    if (sub_type != 0x08) {
+      StoreI16(g + 8, std::max(LoadI16(g + 8), usb.whammy));
+      if (usb.tilt) StoreI16(g + 10, usb.tilt);
+    }
   }
   // The SDK only changes dwPacketNumber when the Switch buttons change, and the game ignores a read
   // whose packet number did not change. The auto strum turns the strum on and off between button
@@ -1020,8 +1140,14 @@ REX_EXTERN(__wrap___imp__XamInputGetCapabilities) {
     ctx.r3.u64 = 0;
   }
 #endif
-  if (ctx.r3.u32 != 0 || caps_ptr == 0) return;  // not connected, or nothing to rewrite
   const uint32_t slot = user_index == kUserIndexAny ? 0 : user_index;
+  tbrb::instruments::State usb;
+  if (ctx.r3.u32 != 0 && caps_ptr != 0 && UsbInstrument(slot, &usb)) {
+    std::fill(base + caps_ptr, base + caps_ptr + 20, uint8_t(0));
+    base[caps_ptr] = 1;  // XINPUT_DEVTYPE_GAMEPAD; its subtype below
+    ctx.r3.u64 = 0;
+  }
+  if (ctx.r3.u32 != 0 || caps_ptr == 0) return;  // not connected, or nothing to rewrite
   if (slot >= kMaxUsers) return;
   if (Unplugged(slot)) {
     ctx.r3.u64 = 0x48F;  // ERROR_DEVICE_NOT_CONNECTED

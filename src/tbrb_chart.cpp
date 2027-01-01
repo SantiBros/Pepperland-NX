@@ -74,7 +74,10 @@ bool Parse(const uint8_t* data, size_t size, const std::string& part, int diffic
   };
   gems->clear();
   if (difficulty < 0 || difficulty > 3) return fail("no such difficulty");
-  const std::string wanted = part == "bass" ? "PART BASS" : "PART GUITAR";
+  std::string wanted = part == "bass" ? "PART BASS" : "PART GUITAR";
+#if defined(TBRB_PC_TEST)
+  if (part == "drum") wanted = "PART DRUMS";  // for the test player: kick, red, yellow, blue, green
+#endif
   Reader r{data, size};
   if (r.U32() != 0x4D546864u) return fail("not a MIDI file");  // "MThd"
   const uint32_t header_size = r.U32();

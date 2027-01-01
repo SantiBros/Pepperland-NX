@@ -53,6 +53,10 @@ struct RendererStats {
   uint64_t textures_created = 0;
   uint64_t textures_streamed = 0;
   uint64_t textures_pending = 0;
+  // Images held now, and resolved pictures forgotten since the start (their memory was reused).
+  uint64_t textures_live = 0;
+  uint64_t resolves_live = 0;
+  uint64_t resolves_dropped = 0;
   uint64_t textures_replaced = 0;
   uint64_t vertex_bytes_copied = 0;
   uint64_t render_passes = 0;

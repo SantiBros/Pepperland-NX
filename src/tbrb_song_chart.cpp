@@ -14,6 +14,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstdint>
+#include <pthread.h>
+#include <condition_variable>
 #include <filesystem>
 #include <memory>
 #include <mutex>
@@ -45,6 +47,7 @@ REXCVAR_DEFINE_UINT32(tbrb_chord_limit_ms, 90, "TBRB/Gameplay",
     .range(30, 200);
 
 double TbrbSongNowMs();  // tbrb_audio_threads.cpp
+bool TbrbDlcFindSong(const std::string& song, std::filesystem::path* package, std::string* base);
 
 namespace {
 
@@ -86,6 +89,30 @@ std::string g_song;
 std::vector<uint8_t> g_midi;  // the song's .mid
 std::array<PadChart, kPads> g_pads;
 uint64_t g_last_log = 0;
+// 1.2.0: the chart is read on its own thread, so the game's never waits for it (1.1.0 read it as
+// the song's screen opened, on the game's thread: a downloadable song's package search stood the
+// song still for seconds on a console with many packages). The players the song announces before
+// the chart is in are kept, and get their notes when it arrives; until then their presses wait the
+// chord window, as without a chart. Each song (and its end) has a new generation: a chart that
+// arrives for an earlier song is dropped.
+struct PendingPlayer {
+  bool set = false;
+  std::string part, difficulty;
+};
+std::array<PendingPlayer, kPads> g_pending;  // under g_mutex
+uint64_t g_generation = 0;                    // under g_mutex
+
+struct Loader {
+  std::mutex mutex;
+  std::condition_variable wake;
+  pthread_t thread;
+  bool started = false, start_failed = false, stop = false;
+  bool work = false;
+  std::string song;
+  uint64_t generation = 0;
+  uint64_t asked_ns = 0;
+};
+Loader g_loader;
 
 bool ReadAll(rex::filesystem::Entry* entry, uint64_t offset, uint64_t size, std::vector<uint8_t>* out) {
   if (!entry) return false;
@@ -156,24 +183,45 @@ rex::filesystem::Entry* FindNamed(rex::filesystem::Entry* entry, const std::stri
   return nullptr;
 }
 
+bool ReadFromPackage(const std::filesystem::path& path, const std::string& song,
+                     const std::string& base, std::vector<uint8_t>* out) {
+  rex::filesystem::StfsContainerDevice device("\\Device\\TbrbChart", path);
+  if (!device.Initialize()) return false;
+  rex::filesystem::Entry* entry = nullptr;
+  if (!base.empty()) {
+    std::string win = base + ".mid";
+    std::replace(win.begin(), win.end(), '/', '\\');
+    entry = device.ResolvePath(win);
+  }
+  if (!entry) entry = device.ResolvePath("songs\\" + song + "\\" + song + ".mid");
+  if (!entry) entry = FindNamed(device.ResolvePath(""), song + ".mid", 0);
+  return entry && ReadAll(entry, 0, entry->size(), out);
+}
+
+// From a downloadable package: the one that holds the song (tbrb_dlc.cpp checked them all at the
+// start and kept which one), else - a package whose songs.dta the port could not read - each in
+// turn. Runs on the chart's own thread, never the game's.
 bool ReadFromPackages(const std::string& song, std::vector<uint8_t>* out, std::string* where) {
+  std::filesystem::path package;
+  std::string base;
+  if (TbrbDlcFindSong(song, &package, &base)) {
+    if (ReadFromPackage(package, song, base, out)) {
+      *where = package.filename().string();
+      return true;
+    }
+    return false;
+  }
   auto* kernel = g_runtime ? g_runtime->kernel_state() : nullptr;
   auto* content = kernel ? kernel->content_manager() : nullptr;
   if (!content) return false;
-  for (const auto& package : content->external_packages()) {
-    auto device = std::make_unique<rex::filesystem::StfsContainerDevice>("\\Device\\TbrbChart",
-                                                                       package.path);
-    if (!device->Initialize()) continue;
-    rex::filesystem::Entry* entry = device->ResolvePath("songs\\" + song + "\\" + song + ".mid");
-    if (!entry) entry = FindNamed(device->ResolvePath(""), song + ".mid", 0);
-    if (entry && ReadAll(entry, 0, entry->size(), out)) {
-      *where = package.path.filename().string();
+  for (const auto& p : content->external_packages()) {
+    if (ReadFromPackage(p.path, song, "", out)) {
+      *where = p.path.filename().string();
       return true;
     }
   }
   return false;
 }
-
 
 void LogLocked(bool always) {
   const uint64_t now = Mono();
@@ -209,14 +257,112 @@ void TbrbChartInstall(rex::Runtime* runtime) {
 #endif
 }
 
-// {printf tbrb chart_song SONG}: a song's screen opened.
+namespace {
+
+void ParsePlayerLocked(int pad) {
+  PadChart& p = g_pads[pad];
+  const PendingPlayer& who = g_pending[pad];
+  p = PadChart{};
+  bool read = who.part == "guitar" || who.part == "bass";
+#if defined(TBRB_PC_TEST)
+  read = read || (who.part == "drum" && std::getenv("TBRB_TEST_USB_BOT"));
+#endif
+  if (!who.set || g_midi.empty() || !read) return;
+  const int diff = tbrb::chart::DifficultyIndex(who.difficulty);
+  std::string error;
+  if (!tbrb::chart::Parse(g_midi.data(), g_midi.size(), who.part, diff, &p.gems, &error)) {
+    p.gems.clear();
+    REXLOG_INFO("chart strum: pad {} {} {}: {}", pad, who.part, who.difficulty, error);
+    return;
+  }
+  p.what = who.part + " " + who.difficulty;
+  size_t chords = 0;
+  for (const auto& g : p.gems) chords += __builtin_popcount(g.frets) > 1;
+  REXLOG_INFO("chart strum: pad {} plays {} {}: {} notes, {} chords", pad, g_song, p.what,
+              p.gems.size(), chords);
+}
+
+// The chart thread: reads the asked song's chart, from the game's archive or its package.
+void* LoaderMain(void*) {
+  std::unique_lock<std::mutex> lock(g_loader.mutex);
+  for (;;) {
+    g_loader.wake.wait(lock, [] { return g_loader.stop || g_loader.work; });
+    if (g_loader.stop) break;
+    g_loader.work = false;
+    const std::string song = g_loader.song;
+    const uint64_t generation = g_loader.generation;
+    const uint64_t asked = g_loader.asked_ns;
+    lock.unlock();
+    std::vector<uint8_t> midi;
+    std::string where;
+    const bool found = ReadFromArchive(song, &midi, &where) || ReadFromPackages(song, &midi, &where);
+    {
+      std::lock_guard<std::mutex> chart_lock(g_mutex);
+      if (generation == g_generation) {
+        if (!found) {
+          REXLOG_INFO("chart strum: no chart found for {}: presses wait the chord window", song);
+        } else {
+          g_midi = std::move(midi);
+          REXLOG_INFO("chart strum: {} ({} bytes from {}, read in {:.1f} ms, off the game's "
+                      "thread)",
+                      song, g_midi.size(), where, double(Mono() - asked) / 1e6);
+          for (int pad = 0; pad < kPads; ++pad) {
+            if (g_pending[pad].set) ParsePlayerLocked(pad);
+          }
+        }
+      }
+    }
+    lock.lock();
+  }
+  return nullptr;
+}
+
+void AskLoader(const std::string& song, uint64_t generation) {
+  std::lock_guard<std::mutex> lock(g_loader.mutex);
+  if (!g_loader.started && !g_loader.start_failed) {
+    // Never detached (libnx has no pthread_detach): TbrbChartStop joins it.
+    if (pthread_create(&g_loader.thread, nullptr, LoaderMain, nullptr) == 0) {
+      g_loader.started = true;
+    } else {
+      g_loader.start_failed = true;
+      REXLOG_WARN("chart strum: no thread for the charts: auto strum without the chart");
+    }
+  }
+  if (!g_loader.started) return;
+  g_loader.song = song;
+  g_loader.generation = generation;
+  g_loader.asked_ns = Mono();
+  g_loader.work = true;
+  g_loader.wake.notify_one();
+}
+
+}  // namespace
+
+// The game closes (TbrbApp::OnShutdown): the chart thread ends.
+void TbrbChartStop() {
+  {
+    std::lock_guard<std::mutex> lock(g_loader.mutex);
+    if (!g_loader.started) return;
+    g_loader.stop = true;
+    g_loader.wake.notify_one();
+  }
+  pthread_join(g_loader.thread, nullptr);
+  g_loader.started = false;
+}
+
+// {printf tbrb chart_song SONG}: a song's screen opened. Only asks for the chart: the game's thread
+// goes on at once.
 void TbrbChartSong(const std::string& song) {
-  std::lock_guard<std::mutex> lock(g_mutex);
-  for (PadChart& p : g_pads) p = PadChart{};
-  g_song = song;
-  g_midi.clear();
+  uint64_t generation = 0;
+  {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (PadChart& p : g_pads) p = PadChart{};
+    for (PendingPlayer& w : g_pending) w = PendingPlayer{};
+    g_song = song;
+    g_midi.clear();
+    generation = ++g_generation;
+  }
   if (song.empty() || !REXCVAR_GET(tbrb_chart_strum)) return;
-  std::string where;
 #if defined(TBRB_PC_TEST)
   // PC test: a downloadable song's chart read as the song's would be (TBRB_TEST_CHART_SONG=NAME).
   if (const char* other = std::getenv("TBRB_TEST_CHART_SONG")) {
@@ -230,35 +376,17 @@ void TbrbChartSong(const std::string& song) {
                 "notes {}", other, found, midi.size(), from, parsed, gems.size());
   }
 #endif
-  const auto start = Mono();
-  if (!ReadFromArchive(song, &g_midi, &where) && !ReadFromPackages(song, &g_midi, &where)) {
-    g_midi.clear();
-    REXLOG_INFO("chart strum: no chart found for {}: presses wait the chord window", song);
-    return;
-  }
-  REXLOG_INFO("chart strum: {} ({} bytes from {}, {:.1f} ms)", song, g_midi.size(), where,
-              double(Mono() - start) / 1e6);
+  AskLoader(song, generation);
 }
 
-// {printf tbrb chart_player PAD PART DIFFICULTY}: a local player of that song.
+// {printf tbrb chart_player PAD PART DIFFICULTY}: a local player of that song. Its notes now if the
+// chart is in, else when it arrives.
 void TbrbChartPlayer(int pad, const std::string& part, const std::string& difficulty) {
   if (pad < 0 || pad >= kPads) return;
   std::lock_guard<std::mutex> lock(g_mutex);
-  PadChart& p = g_pads[pad];
-  p = PadChart{};
-  if (g_midi.empty() || (part != "guitar" && part != "bass")) return;
-  const int diff = tbrb::chart::DifficultyIndex(difficulty);
-  std::string error;
-  if (!tbrb::chart::Parse(g_midi.data(), g_midi.size(), part, diff, &p.gems, &error)) {
-    p.gems.clear();
-    REXLOG_INFO("chart strum: pad {} {} {}: {}", pad, part, difficulty, error);
-    return;
-  }
-  p.what = part + " " + difficulty;
-  size_t chords = 0;
-  for (const auto& g : p.gems) chords += __builtin_popcount(g.frets) > 1;
-  REXLOG_INFO("chart strum: pad {} plays {} {}: {} notes, {} chords", pad, g_song, p.what,
-              p.gems.size(), chords);
+  g_pending[pad] = PendingPlayer{true, part, difficulty};
+  g_pads[pad] = PadChart{};
+  if (!g_midi.empty()) ParsePlayerLocked(pad);
 }
 
 // {printf tbrb song 0}: the song's screen closed.
@@ -266,7 +394,9 @@ void TbrbChartSongEnd() {
   std::lock_guard<std::mutex> lock(g_mutex);
   LogLocked(true);
   for (PadChart& p : g_pads) p = PadChart{};
+  for (PendingPlayer& w : g_pending) w = PendingPlayer{};
   g_midi.clear();
+  ++g_generation;  // a chart still being read is for a song that has ended
 }
 
 // The note a new press of this pad is for (tbrb_strum.h's lookup), or none.
@@ -331,6 +461,30 @@ tbrb::strum::Target TbrbChartTarget(int pad, uint32_t frets) {
 }
 
 // A press of this pad was for no note and did not strum (tbrb_input.cpp).
+#if defined(TBRB_PC_TEST)
+// PC test (TBRB_TEST_USB_BOT): what a player who reads the chart holds at the song's time now: each
+// note's frets from halfway since the last one (at most 150 ms ahead), strummed on its time.
+bool TbrbChartTestPlayer(int pad, uint32_t* frets, bool* strum) {
+  *frets = 0;
+  *strum = false;
+  const double t = TbrbSongNowMs();
+  if (pad < 0 || pad >= kPads || t < 0.0) return false;
+  std::lock_guard<std::mutex> lock(g_mutex);
+  const auto& gems = g_pads[pad].gems;
+  for (size_t i = 0; i < gems.size(); ++i) {
+    const double prev = i ? gems[i - 1].ms : -1000.0;
+    const double next = i + 1 < gems.size() ? gems[i + 1].ms : gems[i].ms + 1000.0;
+    const double from = std::max((prev + gems[i].ms) / 2, gems[i].ms - 150.0);
+    const double to = std::max((gems[i].ms + next) / 2, next - 150.0);
+    if (t < from || t >= to) continue;
+    if (t < std::max<double>(gems[i].ms + 60, gems[i].end_ms)) *frets = gems[i].frets;
+    *strum = t >= gems[i].ms - 5 && t < std::min(gems[i].ms + 45.0, (gems[i].ms + next) / 2);
+    return true;
+  }
+  return false;
+}
+#endif
+
 void TbrbChartNoNote(int pad) {
   if (pad < 0 || pad >= kPads) return;
   std::lock_guard<std::mutex> lock(g_mutex);
@@ -369,6 +523,15 @@ void TbrbChartStrummed(int pad, const tbrb::strum::Out& out, uint8_t target_fret
 // offset between the song's time and the chart's.
 void TbrbChartJudged(bool miss, int pad) {
   std::lock_guard<std::mutex> lock(g_mutex);
+#if defined(TBRB_PC_TEST)
+  // Every judgement, whoever strummed (the test player strums without the smart strum).
+  static uint32_t all_hits = 0, all_misses = 0;
+  ++(miss ? all_misses : all_hits);
+  if (std::getenv("TBRB_TEST_USB_BOT")) {
+    REXLOG_INFO("robot player: the game judged a {} at {:.0f} ms ({} hits, {} misses so far)",
+                miss ? "miss" : "hit", TbrbSongNowMs(), all_hits, all_misses);
+  }
+#endif
   const uint64_t now = Mono();
   int best = -1;
   for (int k = 0; k < kPads; ++k) {

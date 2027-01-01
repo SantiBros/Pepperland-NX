@@ -52,6 +52,7 @@
 #include "tbrb_cores.h"
 #include "tbrb_debug_texts.h"
 #include "tbrb_perf.h"
+#include "tbrb_usb_instruments.h"
 #include "tbrb_ui_text.h"
 
 #ifdef __SWITCH__
@@ -133,7 +134,7 @@ enum class TabId {
 };
 
 // Sections drawn by the menu itself inside a group, before its settings.
-enum class Section { kNone, kLive, kCores, kStatusMonitor, kMic, kDlc, kDiscord, kCounters, kFullList };
+enum class Section { kNone, kLive, kCores, kStatusMonitor, kMic, kDlc, kDiscord, kCounters, kFullList, kInstruments };
 
 struct Group {
   TbrbText title;
@@ -249,6 +250,10 @@ const std::vector<Tab>& Tabs() {
              "Più giocatori"},
             Section::kNone,
             {"tbrb_instruments"}},
+           {{"Real guitars and drums", "Vraies guitares et batteries", "Echte Gitarren und Schlagzeuge",
+             "Guitarras y baterías reales", "Chitarre e batterie vere"},
+            Section::kInstruments,
+            {"tbrb_usb_instruments", "tbrb_usb_first_player", "tbrb_real_instruments"}},
            {{"Menus", "Menus", "Menüs", "Menús", "Menu"},
             Section::kNone,
             {"input_xbox_layout"}},
@@ -264,7 +269,7 @@ const std::vector<Tab>& Tabs() {
            {{"Downloadable content", "Contenu téléchargeable", "Zusatzinhalte",
              "Contenido descargable", "Contenuti scaricabili"},
             Section::kDlc,
-            {"tbrb_dlc_folder"}},
+            {"tbrb_dlc_folder", "tbrb_custom_songs_folder"}},
            {{"Discord", "Discord", "Discord", "Discord", "Discord"}, Section::kDiscord, {}},
            {{"Menus", "Menus", "Menüs", "Menús", "Menu"},
             Section::kNone,
@@ -340,7 +345,7 @@ const std::set<std::string>& InSettingsMenu() {
       "tbrb_controls", "tbrb_map_green", "tbrb_map_red", "tbrb_map_yellow", "tbrb_map_blue",
       "tbrb_map_orange", "tbrb_map_overdrive", "tbrb_auto_strum", "tbrb_whammy",
       "tbrb_drum_controls", "tbrb_rumble", "tbrb_rumble_strength", "tbrb_player_name",
-      "tbrb_update_check", "tbrb_discord", "tbrb_discord_icon", "tbrb_dlc", "tbrb_cpu_cores",
+      "tbrb_update_check", "tbrb_discord", "tbrb_discord_icon", "tbrb_dlc", "tbrb_custom_songs", "tbrb_cpu_cores",
       "tbrb_theater_sfx", "tbrb_theater_crowd", "tbrb_theater_awake", "tbrb_menu_back_b",
       "tbrb_chart_strum"};
   return names;
@@ -896,6 +901,15 @@ void DebugMenu::AddSection(std::vector<Row>& rows, Section section) {
         std::snprintf(line, sizeof(line), TbrbTr(kSkipped), s.c_str());
         rows.push_back({Kind::kInfo, line, kWarn});
       }
+      break;
+    }
+    case Section::kInstruments: {
+      static const TbrbText kNone = {"No instrument on USB.", "Aucun instrument USB.",
+                                     "Kein Instrument an USB.", "Ningún instrumento por USB.",
+                                     "Nessuno strumento USB."};
+      const auto found = TbrbUsbInstrumentLines();
+      if (found.empty()) rows.push_back({Kind::kInfo, TbrbTr(kNone)});
+      for (const std::string& line : found) rows.push_back({Kind::kInfo, "•  " + line, kGood});
       break;
     }
     case Section::kDiscord:

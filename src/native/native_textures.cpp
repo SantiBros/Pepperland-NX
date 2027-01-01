@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <functional>
@@ -482,6 +483,10 @@ struct StreamJob {
   bool ok = false;
 };
 
+REXCVAR_DEFINE_BOOL(tbrb_native_forget_overwritten, true, "TBRB/Debug",
+                    "Forget resolved pictures|Stops showing a picture the game drew into a texture "
+                    "once it has loaded something else into the same memory. Off only to compare");
+
 REXCVAR_DEFINE_UINT32(tbrb_native_max_anisotropy, 16, "TBRB/Picture",
                       "Texture filtering|Most anisotropic filtering any texture gets (1 off, up to "
                       "16): sharper floors and note highway at a slant, at some GPU cost")
@@ -564,6 +569,35 @@ struct TextureCache::Impl {
   std::unordered_set<uint32_t> depth_words_wanted;
 
   std::unordered_map<uint32_t, std::unique_ptr<ResolveDestination>> resolve_destinations;
+  std::vector<uint32_t> dropped_resolves;
+
+  // A fingerprint of a range of guest memory: a few lines near its start, where a smaller texture
+  // loaded into it would begin, and more spread over the rest.
+  uint64_t GuestMark(uint32_t address, uint32_t bytes) const {
+    constexpr uint32_t kLine = 64;
+    if (!bytes || uint64_t(address) + bytes > 0x20000000u) return 0;
+    const uint8_t* data = memory->TranslatePhysical<const uint8_t*>(address);
+    if (bytes <= kLine * 24) return XXH3_64bits(data, bytes);
+    uint64_t mark = bytes;
+    for (uint32_t offset = 0; offset + kLine <= bytes; offset = offset ? offset * 4 : 256) {
+      mark = XXH3_64bits_withSeed(data + offset, kLine, mark);
+    }
+    const uint32_t step = ((bytes - kLine) / 12) & ~(kLine - 1);
+    for (uint32_t i = 1; i <= 12; ++i) mark = XXH3_64bits_withSeed(data + i * step, kLine, mark);
+    return mark;
+  }
+
+  void RetireResolve(ResolveDestination& dest) {
+    std::vector<VkImageView> views;
+    if (dest.view) views.push_back(dest.view);
+    for (auto& [k, v] : dest.texture_views) views.push_back(v);
+    Retire(dest.image, dest.memory, std::move(views), frame);
+    for (auto& sized : dest.sized) {
+      std::vector<VkImageView> sized_views;
+      for (auto& [k, v] : sized->views) sized_views.push_back(v);
+      Retire(sized->image, sized->memory, std::move(sized_views), frame);
+    }
+  }
 
   // This frame's answers by the raw fetch constant, so a texture bound by many
   // draws is looked up once: the layout computation and the hashing are then
@@ -1029,7 +1063,16 @@ void TextureCache::BeginFrame(uint64_t frame, uint64_t completed_frame) {
       im.checked.clear();
     }
   }
+  // Pictures nobody asks for any more, in memory the game has since reused: their images go too.
+  if (frame % 60 == 0) {
+    std::vector<uint32_t> gone;
+    for (auto& [address, dest] : im.resolve_destinations) {
+      if (ResolveOverwritten(*dest)) gone.push_back(address);
+    }
+    for (uint32_t address : gone) DropResolveDestination(address, false);
+  }
   stats_.live_textures = im.textures.size();
+  stats_.live_resolves = im.resolve_destinations.size();
 }
 
 VkImageView TextureCache::GetResolveDestinationView2D(uint32_t address, uint32_t guest_swizzle,
@@ -1172,6 +1215,48 @@ const ResolveDestination* TextureCache::FindResolveDestination(uint32_t address)
   return it == impl_->resolve_destinations.end() ? nullptr : it->second.get();
 }
 
+void TextureCache::MarkResolved(ResolveDestination& dest, uint32_t guest_bytes) {
+  Impl& im = *impl_;
+  dest.guest_bytes = guest_bytes;
+  dest.guest_mark = im.GuestMark(dest.address & ~kDepthWordsTag, guest_bytes);
+  dest.guest_checked_frame = im.frame;
+}
+
+bool TextureCache::ResolveOverwritten(ResolveDestination& dest) {
+  Impl& im = *impl_;
+  if (!REXCVAR_GET(tbrb_native_forget_overwritten) || !dest.guest_bytes ||
+      dest.guest_checked_frame == im.frame) {
+    return false;
+  }
+  dest.guest_checked_frame = im.frame;
+  return im.GuestMark(dest.address & ~kDepthWordsTag, dest.guest_bytes) != dest.guest_mark;
+}
+
+void TextureCache::DropResolveDestination(uint32_t address, bool asked_for) {
+  Impl& im = *impl_;
+  auto it = im.resolve_destinations.find(address);
+  if (it == im.resolve_destinations.end()) return;
+  ResolveDestination& dest = *it->second;
+  static uint32_t logged = 0;
+  if (logged < 64) {
+    ++logged;
+    REXLOG_INFO("[native] {:08X}: the {}x{} picture resolved there {} frames ago is forgotten, the "
+                "game reused its memory{}",
+                address, dest.width, dest.height, im.frame - dest.last_written_frame,
+                asked_for ? " (and a draw was asking for the new texture)" : "");
+  }
+  im.RetireResolve(dest);
+  im.resolve_destinations.erase(it);
+  im.dropped_resolves.push_back(address);
+  im.memo.clear();
+  ++im.answers_epoch;
+  ++stats_.resolves_dropped;
+}
+
+std::vector<uint32_t> TextureCache::TakeDroppedResolves() {
+  return std::exchange(impl_->dropped_resolves, {});
+}
+
 ResolveDestination* TextureCache::BindBorrowedDepth(uint32_t address, uint32_t width,
                                                     uint32_t height, VkFormat format,
                                                     uint32_t host_swizzle, VkImage image,
@@ -1183,16 +1268,7 @@ ResolveDestination* TextureCache::BindBorrowedDepth(uint32_t address, uint32_t w
   auto it = im.resolve_destinations.find(address);
   if (it != im.resolve_destinations.end()) {
     // The address now has another owner: what was there is done (views included).
-    ResolveDestination& old = *it->second;
-    std::vector<VkImageView> views;
-    if (old.view) views.push_back(old.view);
-    for (auto& [k, v] : old.texture_views) views.push_back(v);
-    im.Retire(old.image, old.memory, std::move(views), im.frame);
-    for (auto& sized : old.sized) {
-      std::vector<VkImageView> sized_views;
-      for (auto& [k, v] : sized->views) sized_views.push_back(v);
-      im.Retire(sized->image, sized->memory, std::move(sized_views), im.frame);
-    }
+    im.RetireResolve(*it->second);
     im.resolve_destinations.erase(it);
   }
   auto dest = std::make_unique<ResolveDestination>();
@@ -1394,7 +1470,31 @@ VkImageView TextureCache::GetViewUncached(const xenos::xe_gpu_texture_fetch_t& f
     return null_view;
   }
 
-  // A texture a resolve wrote: the image, not the memory.
+  // A texture a resolve wrote: the image, not the memory, unless the game has loaded something else
+  // into that memory since. The images were once kept for good, so after a few songs a stage's
+  // textures landed on addresses an earlier screen had resolved to and showed that old picture.
+  for (uint32_t tag : {0u, kDepthWordsTag}) {
+    auto written = im.resolve_destinations.find((base_page << 12) | tag);
+#if defined(TBRB_PC_TEST)
+    // With the setting off, as 1.1.0 was: which draws get an old picture for a new texture.
+    if (!REXCVAR_GET(tbrb_native_forget_overwritten) && written != im.resolve_destinations.end() &&
+        written->second->guest_bytes && written->second->guest_checked_frame != im.frame) {
+      ResolveDestination& old = *written->second;
+      old.guest_checked_frame = im.frame;
+      static std::unordered_set<uint32_t> wrong;
+      if (im.GuestMark(old.address & ~kDepthWordsTag, old.guest_bytes) != old.guest_mark &&
+          wrong.insert(old.address).second) {
+        REXLOG_INFO("[native] old picture test: {:08X} ({}x{}, {} frames old) answered a texture of "
+                    "{}x{}, format {}",
+                    old.address, old.width, old.height, im.frame - old.last_written_frame,
+                    width_minus_1 + 1, height_minus_1 + 1, uint32_t(fetch.format));
+      }
+    }
+#endif
+    if (written != im.resolve_destinations.end() && ResolveOverwritten(*written->second)) {
+      DropResolveDestination((base_page << 12) | tag, true);
+    }
+  }
   if (fetch.dimension != xenos::DataDimension::k3D &&
       fetch.dimension != xenos::DataDimension::kCube &&
       dimension != xenos::FetchOpDimension::kCube) {
@@ -1429,6 +1529,19 @@ VkImageView TextureCache::GetViewUncached(const xenos::xe_gpu_texture_fetch_t& f
         for (auto& candidate : dest.sized) {
           if (candidate->width == fetch_width && candidate->height == fetch_height) {
             sized = candidate.get();
+          }
+        }
+        if (!sized && dest.sized.size() >= 4) {
+          // Full: the one not sampled for longest makes room, if nothing of this frame uses it.
+          auto oldest = std::min_element(dest.sized.begin(), dest.sized.end(),
+                                         [](const auto& a, const auto& b) {
+                                           return a->last_used_frame < b->last_used_frame;
+                                         });
+          if ((*oldest)->last_used_frame + 60 < im.frame) {
+            std::vector<VkImageView> views;
+            for (auto& [k, v] : (*oldest)->views) views.push_back(v);
+            im.Retire((*oldest)->image, (*oldest)->memory, std::move(views), im.frame);
+            dest.sized.erase(oldest);
           }
         }
         if (!sized && dest.sized.size() < 4) {
@@ -1486,6 +1599,7 @@ VkImageView TextureCache::GetViewUncached(const xenos::xe_gpu_texture_fetch_t& f
             dest.sized.push_back(std::move(created));
           }
         }
+        if (sized) sized->last_used_frame = im.frame;
         // Until the first resolve after it was made, the whole image (once).
         if (sized && sized->filled) {
           auto sv = sized->views.find(swizzle);
@@ -1621,14 +1735,39 @@ VkImageView TextureCache::GetViewUncached(const xenos::xe_gpu_texture_fetch_t& f
                                     stats_.hash_bytes) * 0x9E3779B97F4A7C15ull;
     }
     texture_hash = content;
+#if defined(TBRB_PC_TEST)
+    // $TBRB_TEST_VERIFY_TEXTURES: every texture hashed in full at every look, against what the check
+    // said; one still wrong after 20 looks is an old picture on the screen.
+    static const bool verify = std::getenv("TBRB_TEST_VERIFY_TEXTURES") != nullptr;
+    if (verify && base_size) {
+      struct Wrong { uint64_t said = 0, first = 0; uint32_t looks = 0; };
+      static std::unordered_map<uint64_t, Wrong> wrong;
+      static uint32_t stuck = 0;
+      uint64_t none = 0;
+      const uint64_t said = checked.base.Check(base_data, base_size, im.frame, key_hash, none);
+      Wrong& w = wrong[key_hash];
+      const uint64_t real = XXH3_64bits(base_data, base_size);
+      if (real == said) {
+        w = {};
+      } else if (++w.looks == 1) {
+        w.first = im.frame;
+      } else if (w.looks == 20) {
+        ++stuck;
+        REXLOG_INFO("[native] texture test: {:08X} {}x{} format {} still the old picture after 20 looks "
+                    "in {} frames ({} so far)",
+                    base_page << 12, width_minus_1 + 1, height_minus_1 + 1, uint32_t(format),
+                    im.frame - w.first, stuck);
+      }
+    }
+#endif
     checked.frame = im.frame;
     checked.texture_hash = texture_hash;
   }
   const uint64_t valid_until =
       linear_r8_video_plane
           ? im.frame
-          : std::min(base_size ? checked.base.TrustedUntil(im.frame, key_hash) : UINT64_MAX,
-                     mip_size ? checked.mips.TrustedUntil(im.frame, key_hash >> 8) : UINT64_MAX);
+          : std::min(base_size ? checked.base.TrustedUntil(im.frame) : UINT64_MAX,
+                     mip_size ? checked.mips.TrustedUntil(im.frame) : UINT64_MAX);
 
   Texture* texture = nullptr;
   bool reuse_image = false;

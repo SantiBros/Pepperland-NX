@@ -22,6 +22,7 @@
 #include <deque>
 #include <cmath>
 #include <map>
+#include <set>
 #include <mutex>
 #include <unordered_set>
 #include <atomic>
@@ -286,6 +287,8 @@ double TbrbNativeGpuMs() {
   if (!at || ProfileNowMs() - at > 30000) return -1.0;
   return g_profile_gpu_ms.load(std::memory_order_relaxed);
 }
+
+bool TbrbInSong();  // tbrb_world_rate.cpp
 
 namespace tbrb::native {
 
@@ -874,6 +877,8 @@ struct Renderer::Impl {
   std::chrono::steady_clock::time_point last_pipeline_time;
   size_t driver_cache_saved_size = 0;
   std::atomic<bool> driver_cache_writing{false};
+  std::atomic<bool> driver_cache_unfinished{false};
+  std::atomic<bool> cache_writer_stopping{false};
   /*
    * The cache files (driver pipeline cache, prewarm list) are written by one thread of their own,
    * started on the first save: the renderer thread only hands it the request. Until 0.0.25 the
@@ -954,6 +959,7 @@ struct Renderer::Impl {
     // Last real content hash, and how many checks in a row found it changed.
     uint64_t content = 0;
     uint32_t changes = 0;
+    uint64_t recheck = 0;  // a range that keeps changing is not read before this frame
     ChangeDetector detector;
   };
   // This frame's hash of a vertex or index range. Data the game rewrites
@@ -965,10 +971,11 @@ struct Renderer::Impl {
   uint64_t RangeHash(VertexHash& known, const uint8_t* data, uint32_t bytes, uint32_t address) {
     if (known.frame == frame) return known.hash;
     known.frame = frame;
-    if (known.changes >= 4 && (frame & 15)) {
+    if (known.changes >= 4 && frame < known.recheck) {
       known.hash = (frame + 1) * 0xD1B54A32D192ED03ull ^ (uint64_t(address) << 20) ^ bytes;
       return known.hash;
     }
+    known.recheck = frame + 16;
     uint64_t content = known.detector.Check(data, bytes, frame, address >> 4, vertex_hash_bytes);
     known.changes = content != known.content ? std::min(known.changes + 1, 8u) : 0;
     known.content = content;
@@ -2644,6 +2651,7 @@ void Renderer::Impl::Shutdown() {
     {
       std::lock_guard<std::mutex> lock(cache_writer_mutex);
       cache_writer_stop = true;
+      cache_writer_stopping = true;
     }
     cache_writer_cv.notify_all();
     cache_writer.join();
@@ -6156,13 +6164,49 @@ void Renderer::Impl::Resolve() {
         rex::graphics::FormatInfo::Get(xenos::TextureFormat(dest_info.copy_dest_format));
     const uint32_t bytes = dest_format_info ? dest_format_info->bits_per_pixel >> 3 : 4;
     const uint32_t bpp_log2 = bytes ? rex::log2_floor(bytes) : 2;
-    const DestInside inside = FindDestinationInside(dest_address, bpp_log2);
+    for (uint32_t dropped : textures.TakeDroppedResolves()) {
+      if (dest_layouts.erase(dropped)) dest_inside_cache.clear();
+    }
+    DestInside inside = FindDestinationInside(dest_address, bpp_log2);
+    if (inside.parent) {
+      // Only a piece of that same texture, resolved right after the rest of it: same pitch and
+      // height, and the picture it belongs to still being made. The layouts of earlier screens stay
+      // known, and a new song's textures often sit in the memory they had: taken for pieces of the
+      // old picture, their resolves went into it and the new textures were never made.
+      const DestLayout& parent_layout = dest_layouts[inside.parent];
+      const auto* parent = textures.FindResolveDestination(inside.parent);
+      if (!parent || parent->last_written_frame + 60 < frame ||
+          parent_layout.pitch != dest_pitch.copy_dest_pitch ||
+          parent_layout.height != dest_pitch.copy_dest_height) {
+        static uint32_t apart_logged = 0;
+        if (apart_logged < 32) {
+          ++apart_logged;
+          REXLOG_INFO("[native] resolve into {:08X} (pitch {} height {}) is over an old picture at "
+                      "{:08X} (pitch {} height {}), not a piece of it",
+                      dest_address, uint32_t(dest_pitch.copy_dest_pitch),
+                      uint32_t(dest_pitch.copy_dest_height), inside.parent, parent_layout.pitch,
+                      parent_layout.height);
+        }
+        dest_layouts.erase(inside.parent);
+        dest_inside_cache.clear();
+        inside = {};
+      }
+    }
     if (inside.parent) {
       static uint32_t inside_logged = 0;
-      if (inside_logged < 4) {
-        ++inside_logged;
-        REXLOG_INFO("[native] resolve into {:08X} is {},{} inside {:08X}: copied there",
-                    dest_address, inside.dx, inside.dy, inside.parent);
+      if (inside_logged < 64) {
+        static std::set<uint64_t> seen;
+        const auto* parent = textures.FindResolveDestination(inside.parent);
+        const uint64_t age = parent ? frame - parent->last_written_frame : ~uint64_t(0);
+        if (seen.insert((uint64_t(inside.parent) << 32 | dest_address) ^ (age > 2)).second) {
+          ++inside_logged;
+          const DestLayout& pl = dest_layouts[inside.parent];
+          REXLOG_INFO("[native] resolve into {:08X} is {},{} inside {:08X}: copied there (pitch {} "
+                      "height {}, parent pitch {} height {}, written {} frames ago, {}x{})",
+                      dest_address, inside.dx, inside.dy, inside.parent,
+                      uint32_t(dest_pitch.copy_dest_pitch), uint32_t(dest_pitch.copy_dest_height),
+                      pl.pitch, pl.height, int64_t(age), width, height);
+        }
       }
       dest_address = inside.parent;
       dst_x += inside.dx;
@@ -6176,6 +6220,16 @@ void Renderer::Impl::Resolve() {
         dest_inside_cache.clear();
       }
     }
+  }
+  // The guest memory this resolve stands for: whole rows of 32x32 tiles down to its last line, and
+  // never past it (what follows may be another allocation).
+  uint32_t dest_guest_bytes = 0;
+  if (copy && !dest_info.copy_dest_array) {
+    const uint32_t pitch = r.Get<reg::RB_COPY_DEST_PITCH>().copy_dest_pitch;
+    const rex::graphics::FormatInfo* info =
+        rex::graphics::FormatInfo::Get(xenos::TextureFormat(dest_info.copy_dest_format));
+    const uint32_t bytes = is_depth ? 4 : (info ? info->bits_per_pixel >> 3 : 0);
+    dest_guest_bytes = rex::align(pitch, 32u) * ((uint32_t(dst_y) + height) & ~31u) * bytes;
   }
   uint32_t dest_width = std::min(uint32_t(dst_x) + width, 8192u);
   uint32_t dest_height = std::min(uint32_t(dst_y) + height, 8192u);
@@ -6203,6 +6257,9 @@ void Renderer::Impl::Resolve() {
         !textures.WantsDepthWords(dest_base & 0x1FFFFFFF) &&
         HandOffDepthImage(source, dest_base & 0x1FFFFFFF)) {
       handed_off = true;
+      if (auto* handed = textures.GetResolve(dest_base & 0x1FFFFFFF)) {
+        textures.MarkResolved(*handed, dest_guest_bytes);
+      }
       static bool handoff_logged = false;
       if (!handoff_logged) {
         handoff_logged = true;
@@ -6386,6 +6443,7 @@ void Renderer::Impl::Resolve() {
               dfn().vkCmdCopyBufferToImage(c, depth_scratch, words->image,
                                            VK_IMAGE_LAYOUT_GENERAL, 1, &out);
               textures.CopyToSized(*words, c);
+              textures.MarkResolved(*words, dest_guest_bytes);
             }
           }
         } else {
@@ -6419,6 +6477,7 @@ void Renderer::Impl::Resolve() {
                              VK_IMAGE_LAYOUT_GENERAL, 1, &region);
       }
       textures.CopyToSized(*dest, c);
+      textures.MarkResolved(*dest, dest_guest_bytes);
 #if defined(TBRB_PC_TEST)
       DumpResolveImage(c, dest->image, is_depth ? VK_FORMAT_R32_SFLOAT : dest->format, dst_x, dst_y,
                        width, height, is_depth,
@@ -7070,15 +7129,20 @@ void Renderer::Impl::Swap(rex::ui::Presenter* presenter, uint32_t frontbuffer, u
   at_last_swap.textures_uploaded = textures.stats().uploads;
   // Save the driver's pipeline cache once new pipelines stop appearing for a
   // while, off this thread: the file is tens of megabytes on the SD card.
-  if (!driver_cache_path.empty() && stats().pipelines_created != pipelines_at_last_save &&
+  // Never during a song: a console log had the game's own reads wait for that write, 6 of its 8
+  // freezes inside songs and one of 2.4 s. It is saved back in the menus.
+  const bool in_song = TbrbInSong();
+  if (!in_song && !driver_cache_path.empty() &&
+      (stats().pipelines_created != pipelines_at_last_save || driver_cache_unfinished.load()) &&
       now - last_pipeline_time > std::chrono::seconds(5) && !driver_cache_writing.load()) {
+    driver_cache_unfinished = false;
     SavePrewarmManifest();
     SaveDriverCache();
   }
   // F2.5: o jogo compila pipelines durante uma tela inteira e o cache do driver espera a calmaria;
   // o arquivo de prewarm é pequeno (dezenas de KB) e pode ser gravado a cada 10 s, para uma saída
   // sem Shutdown (o capture encerra o processo) não perder o que foi compilado.
-  if (!prewarm_path.empty() && !prewarm_writing.load() &&
+  if (!in_song && !prewarm_path.empty() && !prewarm_writing.load() &&
       prewarm_entry_count.load(std::memory_order_relaxed) != prewarm_saved_count &&
       now - last_prewarm_save > std::chrono::seconds(10)) {
     SavePrewarmManifest();
@@ -7088,6 +7152,9 @@ void Renderer::Impl::Swap(rex::ui::Presenter* presenter, uint32_t frontbuffer, u
   stats().textures_created = textures.stats().created;
   stats().textures_streamed = textures.stats().streamed;
   stats().textures_pending = textures.stats().pending;
+  stats().textures_live = textures.stats().live_textures;
+  stats().resolves_live = textures.stats().live_resolves;
+  stats().resolves_dropped = textures.stats().resolves_dropped;
   stats().textures_replaced = textures.stats().replaced;
   stats().frame_upload_wait_ns = frame_upload_wait_ns;
   stats().frame_fence_wait_ns = frame_fence_wait_ns;
@@ -7521,6 +7588,7 @@ void Renderer::Impl::PostCacheWork(std::optional<std::vector<uint8_t>> manifest,
     if (driver) cache_writer_driver_wanted = true;
     if (!cache_writer.joinable()) {
       cache_writer_stop = false;
+      cache_writer_stopping = false;
       cache_writer = std::thread([this] { CacheWriterMain(); });
     }
   }
@@ -7665,9 +7733,29 @@ void Renderer::Impl::WriteDriverCacheNow() {
   if (FILE* file = rex::filesystem::OpenFile(temporary, "wb")) {
     const uint64_t header[] = {kDriverCacheMagic, uint64_t(cache_version_), uint64_t(data.size()),
                                XXH3_64bits(data.data(), data.size())};
-    written = fwrite(header, sizeof(header), 1, file) == 1 &&
-              fwrite(data.data(), data.size(), 1, file) == 1;
+    written = fwrite(header, sizeof(header), 1, file) == 1;
+    // In pieces with a rest after each, so what the game loads in the menus gets its turn; given up
+    // if a song starts, and done again after it.
+    constexpr size_t kPiece = 256 * 1024;
+    for (size_t at = 0; written && at < data.size(); at += kPiece) {
+      if (TbrbInSong()) {
+        written = false;
+        driver_cache_unfinished = true;
+        break;
+      }
+      const size_t n = std::min(kPiece, data.size() - at);
+      written = fwrite(data.data() + at, n, 1, file) == 1;
+      if (!cache_writer_stopping.load(std::memory_order_relaxed)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(8));
+      }
+    }
     if (fclose(file) != 0) written = false;
+    if (driver_cache_unfinished) {
+      std::error_code error;
+      std::filesystem::remove(temporary, error);
+      REXLOG_INFO("[native] Driver pipeline cache: a song started, saved after it instead");
+      return;
+    }
     if (written) {
       std::error_code error;
       std::filesystem::remove(driver_cache_path, error);

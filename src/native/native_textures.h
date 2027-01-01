@@ -68,6 +68,12 @@ struct ResolveDestination {
   // Views as textures (2D arrays), by host swizzle; bit 31 set for plain 2D.
   std::unordered_map<uint32_t, VkImageView> texture_views;
   uint64_t last_written_frame = 0;
+  // The guest memory under the resolve, and a fingerprint of it taken when the resolve was made. A
+  // resolve here never writes guest memory, so if the fingerprint changes the game has put other
+  // data there: the memory was given to something else and this image must not answer for it.
+  uint32_t guest_bytes = 0;
+  uint64_t guest_mark = 0;
+  uint64_t guest_checked_frame = 0;
   // Copies of the top-left corner at the sizes the game samples this address
   // as, where that differs from the image. Texture coordinates span the whole
   // image, so sampling the image itself scaled the content: the blur the game
@@ -83,6 +89,7 @@ struct ResolveDestination {
     // Plain 2D view for the compute copy into it (null: copied by transfer).
     VkImageView storage_view = VK_NULL_HANDLE;
     bool filled = false;
+    uint64_t last_used_frame = 0;
   };
   std::vector<std::unique_ptr<Sized>> sized;
 };
@@ -101,6 +108,9 @@ struct TextureCacheStats {
   uint64_t pending = 0;
   // Textures whose content changed after a draw of this frame had used them.
   uint64_t replaced = 0;
+  // Resolve destinations forgotten because the game reused their memory.
+  uint64_t resolves_dropped = 0;
+  uint64_t live_resolves = 0;
   // F4.1: VkSamplers created. The cache keeps them for the whole session, so this stays at the
   // number of distinct sampler states seen, not one per draw.
   uint64_t samplers_created = 0;
@@ -155,6 +165,17 @@ class TextureCache {
                                             VkFormat format, uint32_t host_swizzle,
                                             VkCommandBuffer commands);
   const ResolveDestination* FindResolveDestination(uint32_t address) const;
+  ResolveDestination* GetResolve(uint32_t address) {
+    return const_cast<ResolveDestination*>(FindResolveDestination(address));
+  }
+  // A resolve covering `guest_bytes` of guest memory was just written into dest.
+  void MarkResolved(ResolveDestination& dest, uint32_t guest_bytes);
+  // Whether the game has written other data over a resolve destination's memory since it was made.
+  bool ResolveOverwritten(ResolveDestination& dest);
+  // Forgets the image a resolve left at this address (asked_for: a texture fetch found it).
+  void DropResolveDestination(uint32_t address, bool asked_for);
+  // Addresses dropped since the last call (the renderer keeps their layouts).
+  std::vector<uint32_t> TakeDroppedResolves();
   // F3.3: makes the depth image the resolve destination at this address, taking ownership of it and
   // of its memory (nothing is copied; the render target that gave it up gets another image). The
   // destination holds the image in GENERAL, as render targets do. Null if the image cannot be viewed.

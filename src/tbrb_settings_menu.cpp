@@ -114,6 +114,8 @@ REXCVAR_DEFINE_BOOL(tbrb_switch_prompts, true, "TBRB/Controls",
                     "guitar's coloured frets. Off: as on the Xbox 360")
     .lifecycle(rex::cvar::Lifecycle::kRequiresRestart);
 REXCVAR_DECLARE(std::string, tbrb_drum_controls);
+REXCVAR_DECLARE(std::string, tbrb_real_instruments);
+REXCVAR_DECLARE(bool, tbrb_custom_songs);
 REXCVAR_DECLARE(bool, tbrb_discord);
 REXCVAR_DECLARE(std::string, tbrb_discord_icon);
 REXCVAR_DECLARE(double, tbrb_display_saturation);
@@ -568,17 +570,25 @@ struct Actions {
 // "gamepad" is the vocalist's controller (the game offers vocals when a microphone is connected).
 const char* const kInstruments[] = {"guitar", "bass", "drums", "gamepad"};
 
+// 1.2.0: after them, the same played on a Guitar Hero Wii instrument (tbrb_real_instruments). USB
+// instruments need no choice: they are found when they are plugged in.
 int InstrumentCurrent() {
   const std::string v = REXCVAR_GET(tbrb_instruments);
+  const std::string wii = REXCVAR_GET(tbrb_real_instruments);
+  if (wii != "on" && wii != "off" && !wii.empty()) return -1;  // per player, set in tbrb.toml
   for (int k = 0; k < 4; ++k) {
-    if (v == kInstruments[k]) return k;
+    if (v == kInstruments[k]) return wii == "on" && k < 3 ? k + 4 : k;
   }
   return -1;  // several instruments, set in tbrb.toml
 }
 
 int InstrumentSelect(size_t choice) {
-  REXCVAR_SET(tbrb_instruments, std::string(kInstruments[choice]));
-  SaveSettings({{"tbrb_instruments", TomlString(kInstruments[choice])}});
+  const bool wii = choice >= 4;
+  const char* name = kInstruments[wii ? choice - 4 : choice];
+  REXCVAR_SET(tbrb_real_instruments, std::string(wii ? "on" : "off"));
+  REXCVAR_SET(tbrb_instruments, std::string(name));
+  SaveSettings({{"tbrb_instruments", TomlString(name)},
+                {"tbrb_real_instruments", TomlString(wii ? "on" : "off")}});
   TbrbInstrumentsChanged();  // the port's mapping now, and a replug so the game reads the new type
   return kNow;
 }
@@ -631,12 +641,18 @@ int DiscordIconSelect(size_t choice) {
   return kNow;  // tbrb_discord.cpp writes the file again within 2 s
 }
 
-int DlcCurrent() { return REXCVAR_GET(tbrb_dlc) ? 0 : 1; }
+int DlcCurrent() {
+  const bool official = REXCVAR_GET(tbrb_dlc), custom = REXCVAR_GET(tbrb_custom_songs);
+  return official ? (custom ? 0 : 1) : (custom ? 2 : 3);
+}
 
 int DlcSelect(size_t choice) {
-  REXCVAR_SET(tbrb_dlc, choice == 0);
-  SaveSettings({{"tbrb_dlc", choice == 0 ? "true" : "false"}});
-  return kNextStart;  // the packages are handed to the game before it starts
+  const bool official = choice < 2, custom = choice == 0 || choice == 2;
+  REXCVAR_SET(tbrb_dlc, official);
+  REXCVAR_SET(tbrb_custom_songs, custom);
+  SaveSettings({{"tbrb_dlc", official ? "true" : "false"},
+                {"tbrb_custom_songs", custom ? "true" : "false"}});
+  return kNextStart;  // the packages are registered as the game starts
 }
 
 // Theater Mode's gameplay sounds and crowd: read when THEATER MODE is chosen in the main menu.

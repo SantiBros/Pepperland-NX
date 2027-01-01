@@ -40,39 +40,59 @@ class ChangeDetector {
   static constexpr uint64_t kTrustedEvery = 8;
 
   // Returns the content hash of [data, data + size), hashing it all only when
-  // needed. `stagger` spreads the full hashes over frames.
+  // needed. `stagger` spreads the checks over frames.
+  //
+  // When the next look is due is kept as a frame number. It was once taken from
+  // the frame count itself ("this frame plus the stagger is a multiple of 8"):
+  // for data looked up only every second frame, as a stage's is while the game
+  // draws the stage every second frame, half of the ranges never met such a
+  // frame, and once trusted they were never looked at again. The next song's
+  // stage, loaded into the same memory, was drawn with the last one's pictures
+  // and shapes for as long as it lasted, a few more after each song.
+
   // The last frame, from `frame` on, whose Check is certain to return the hash
   // it returned for `frame` without looking at the data: `frame` itself
   // unless the content is trusted.
-  uint64_t TrustedUntil(uint64_t frame, uint64_t stagger) const {
-    if (unchanged_ < TrustedChecks()) return frame;
-    return frame + (kTrustedEvery - (frame + stagger) % kTrustedEvery) - 1;
+  uint64_t TrustedUntil(uint64_t frame) const {
+    return next_look_ > frame ? next_look_ - 1 : frame;
   }
 
   uint64_t Check(const uint8_t* data, size_t size, uint64_t frame, uint64_t stagger,
                  uint64_t& bytes_hashed) {
-    const uint32_t trusted_checks = TrustedChecks();
-    if (unchanged_ >= trusted_checks && (frame + stagger) % kTrustedEvery) {
+    if (checked_ && frame < next_look_ && frame >= last_frame_) {
+      last_frame_ = frame;
       return hash_;
     }
-    uint64_t sample = Sample(data, size);
-    if (unchanged_ >= StableChecks() && sample == sample_ && (frame + stagger) % kFullEvery) {
-      if (unchanged_ < trusted_checks) {
-        ++unchanged_;
+    const bool returned = checked_ && frame > last_frame_ + kFullEvery;
+    last_frame_ = frame;
+    const uint64_t sample = Sample(data, size);
+    if (checked_ && unchanged_ >= StableChecks() && sample == sample_) {
+      // Back after a while, as when the camera cuts: many ranges at once, so
+      // their full hashes are spread over the next frames.
+      if (returned) next_full_ = frame + 1 + stagger % kFullEvery;
+      if (frame < next_full_) {
+        if (unchanged_ < TrustedChecks()) {
+          ++unchanged_;
+          if (unchanged_ >= TrustedChecks()) next_look_ = frame + 1 + stagger % kTrustedEvery;
+        } else {
+          next_look_ = frame + kTrustedEvery;
+        }
+        bytes_hashed += kSamples * kSampleBytes;
+        return hash_;
       }
-      bytes_hashed += kSamples * kSampleBytes;
-      return hash_;
     }
-    uint64_t hash = XXH3_64bits(data, size);
+    const uint64_t hash = XXH3_64bits(data, size);
     bytes_hashed += size;
     if (hash == hash_ && checked_) {
-      if (unchanged_ < trusted_checks) {
-        ++unchanged_;
-      }
+      if (unchanged_ < TrustedChecks()) ++unchanged_;
     } else {
       if (checked_ && changes_ < 0xFFFF) ++changes_;
       unchanged_ = 0;
     }
+    // The first full hash once stable is spread too: what loads together would
+    // otherwise be hashed in full together from then on.
+    next_full_ = frame + (unchanged_ == StableChecks() ? 1 + stagger % kFullEvery : kFullEvery);
+    next_look_ = unchanged_ >= TrustedChecks() ? frame + kTrustedEvery : 0;
     hash_ = hash;
     sample_ = sample;
     checked_ = true;
@@ -119,6 +139,9 @@ class ChangeDetector {
   uint64_t sample_ = 0;
   uint32_t unchanged_ = 0;
   uint32_t changes_ = 0;
+  uint64_t last_frame_ = 0;
+  uint64_t next_look_ = 0;  // trusted: not even sampled before this frame
+  uint64_t next_full_ = 0;  // sampled only before this frame
   bool checked_ = false;
 };
 

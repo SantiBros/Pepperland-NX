@@ -13,6 +13,7 @@ INSTALL
   3. Downloadable content, if you have it: the DLC packages from your Xbox 360 (the 42-character files
      in Content/0000000000000000/454108B1/00000002/, or that whole 454108B1 folder) go in
      switch/tbrb-nx/dlc/.
+     Custom songs (packages for the Xbox 360 game) go in switch/tbrb-nx/CustomSongs/.
   4. Hold R while starting any game, and choose Pepperland NX in the Homebrew Menu (not from the Album:
      it doesn't have enough memory).
 
@@ -29,6 +30,16 @@ The instrument (SETTINGS > CONTROLS > Instrument) changes at once, without resta
 DRUMS (SETTINGS > CONTROLS > Instrument: Drums)
   Triggers layout: ZL red, L (or Y) yellow, R (or X) blue, ZR (or A) green, B or D-pad down kick.
   Letters layout: A green, B red, X blue, Y yellow, any shoulder button kick.
+
+REAL GUITARS AND DRUMS (Guitar Hero and Rock Band)
+  By USB, in the dock or with a USB-C OTG adapter: Xbox 360 instruments (their USB cable, or the Xbox
+  360 wireless receiver), PS3 ones and Rock Band's Wii ones (with the USB dongle each came with). Plug
+  it in and play; nothing to set. Wireless Xbox 360 instruments don't use Bluetooth: they need the
+  receiver.
+  By Bluetooth: Guitar Hero's Wii guitars and drums, on a Wii Remote paired through MissionControl with
+  the change in the port's repository (tools/missioncontrol). SETTINGS > CONTROLS > Instrument: Wii
+  Guitar, Wii Guitar (Bass) or Wii Drums.
+  Tested with simulated instruments only, not real ones yet: please report how yours works.
 
 VOCALS (SETTINGS > CONTROLS > Instrument: Vocals)
   Plug a headset with a microphone into the 3.5 mm jack. Bluetooth headsets (AirPods...) can't be used
@@ -65,8 +76,8 @@ FOUR CPU CORES
   From the Homebrew Menu a homebrew gets three CPU cores. Start the game from a Sphaira forwarder
   installed with "CPU Cores: 4" (or with Sphaira's CPU Cores launch option set to 4) and the port runs
   its audio and shader work on the fourth core, leaving cores 0-2 to the game. SETTINGS > SYSTEM >
-  CPU Cores: 4 (default) or 3 (core 3 left to the system). Applies at the next start. New in 1.1.0 and
-  not tested on a console yet: if the sound crackles with four cores, choose 3.
+  CPU Cores: 4 (default) or 3 (core 3 left to the system). Applies at the next start. If the sound
+  crackles with four cores, choose 3.
 
 CLOCKS
   The port never changes the console's clocks. For smooth songs, set a clock tool (sys-clk, hoc-clk)
@@ -95,6 +106,8 @@ INSTALACIÓN
   3. El contenido descargable, si lo tienes: los paquetes DLC de tu Xbox 360 (los archivos de 42
      caracteres de Content/0000000000000000/454108B1/00000002/, o toda esa carpeta 454108B1) van en
      switch/tbrb-nx/dlc/.
+     Las canciones personalizadas (paquetes para el juego de Xbox 360) van en
+     switch/tbrb-nx/CustomSongs/.
   4. Mantén R al abrir cualquier juego y elige Pepperland NX en el Homebrew Menu (no desde el Álbum: ahí
      no hay memoria suficiente).
 
@@ -110,6 +123,16 @@ El instrumento (AJUSTES > CONTROLES > Instrumento) cambia al momento, sin reinic
 BATERÍA (AJUSTES > CONTROLES > Instrumento: Batería)
   Esquema Gatillos: ZL rojo, L (o Y) amarillo, R (o X) azul, ZR (o A) verde, B o cruceta abajo pedal.
   Esquema Letras: A verde, B rojo, X azul, Y amarillo, cualquier botón superior pedal.
+
+GUITARRAS Y BATERÍAS REALES (Guitar Hero y Rock Band)
+  Por USB, en el dock o con un adaptador USB-C OTG: los instrumentos de Xbox 360 (con su cable USB o el
+  receptor inalámbrico de Xbox 360), los de PS3 y los de Rock Band de Wii (con el receptor USB que traía
+  cada uno). Conéctalo y toca; no hay nada que ajustar. Los inalámbricos de Xbox 360 no usan Bluetooth:
+  necesitan el receptor.
+  Por Bluetooth: las guitarras y baterías de Guitar Hero de Wii, en un mando de Wii emparejado con
+  MissionControl y el cambio del repositorio del port (tools/missioncontrol). AJUSTES > CONTROLES >
+  Instrumento: Guitarra de Wii, Guitarra de Wii (bajo) o Batería de Wii.
+  Probado solo con instrumentos simulados, todavía no con reales: cuéntanos cómo va el tuyo.
 
 VOZ (AJUSTES > CONTROLES > Instrumento: Voz)
   Conecta unos auriculares con micrófono al conector de 3,5 mm. Los auriculares Bluetooth (AirPods...)

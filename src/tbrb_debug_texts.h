@@ -911,6 +911,67 @@ inline const TbrbSettingText kTbrbSettingTexts[] = {
       "Wo die DLC-Pakete liegen. Leer: der Ordner dlc neben tbrb.nro.",
       "Dónde están los paquetes DLC. Vacío: la carpeta dlc junto a tbrb.nro.",
       "Dove sono i pacchetti DLC. Vuoto: la cartella dlc accanto a tbrb.nro."}},
+    {"tbrb_custom_songs",
+     {"Custom songs", "Chansons personnalisées", "Eigene Songs", "Canciones personalizadas",
+      "Brani personalizzati"},
+     {"Loads the custom song packages copied to the CustomSongs folder (switch/tbrb-nx/CustomSongs/).",
+      "Charge les packs de chansons personnalisées copiés dans le dossier CustomSongs "
+      "(switch/tbrb-nx/CustomSongs/).",
+      "Lädt die in den Ordner CustomSongs (switch/tbrb-nx/CustomSongs/) kopierten Pakete mit eigenen "
+      "Songs.",
+      "Carga los paquetes de canciones personalizadas copiados en la carpeta CustomSongs "
+      "(switch/tbrb-nx/CustomSongs/).",
+      "Carica i pacchetti di brani personalizzati copiati nella cartella CustomSongs "
+      "(switch/tbrb-nx/CustomSongs/)."}},
+    {"tbrb_custom_songs_folder",
+     {"Custom songs folder", "Dossier des chansons personnalisées", "Ordner für eigene Songs",
+      "Carpeta de canciones personalizadas", "Cartella dei brani personalizzati"},
+     {"Where the custom song packages are. Empty: the CustomSongs folder next to tbrb.nro.",
+      "Emplacement des packs de chansons personnalisées. Vide : le dossier CustomSongs à côté de "
+      "tbrb.nro.",
+      "Wo die Pakete mit eigenen Songs liegen. Leer: der Ordner CustomSongs neben tbrb.nro.",
+      "Dónde están los paquetes de canciones personalizadas. Vacío: la carpeta CustomSongs junto a "
+      "tbrb.nro.",
+      "Dove sono i pacchetti dei brani personalizzati. Vuoto: la cartella CustomSongs accanto a "
+      "tbrb.nro."}},
+    {"tbrb_real_instruments",
+     {"Wii instruments by player", "Instruments Wii par joueur", "Wii-Instrumente je Spieler",
+      "Instrumentos de Wii por jugador", "Strumenti Wii per giocatore"},
+     {"\"on\" or \"off\" for each player, separated by commas: on for a Guitar Hero Wii guitar or drum "
+      "kit on a Wii Remote (needs MissionControl). Missing entries repeat the last one.",
+      "« on » ou « off » pour chaque joueur, séparés par des virgules : on pour une guitare ou une "
+      "batterie Guitar Hero Wii sur une Wiimote (il faut MissionControl). Les entrées manquantes "
+      "répètent la dernière.",
+      "\"on\" oder \"off\" für jeden Spieler, durch Kommas getrennt: on für eine Guitar-Hero-Gitarre "
+      "oder ein Schlagzeug der Wii an einer Wii-Fernbedienung (braucht MissionControl). Fehlende "
+      "Einträge wiederholen den letzten.",
+      "\"on\" u \"off\" para cada jugador, separados por comas: on para una guitarra o batería de "
+      "Guitar Hero de Wii en un mando de Wii (necesita MissionControl). Las que falten repiten la "
+      "última.",
+      "\"on\" o \"off\" per ogni giocatore, separati da virgole: on per una chitarra o batteria "
+      "Guitar Hero per Wii su un telecomando Wii (serve MissionControl). Le voci mancanti ripetono "
+      "l'ultima."}},
+    {"tbrb_usb_instruments",
+     {"USB instruments", "Instruments USB", "USB-Instrumente", "Instrumentos USB", "Strumenti USB"},
+     {"Guitar Hero and Rock Band guitars and drums over USB: Xbox 360 (cable or wireless receiver), "
+      "PS3 and Rock Band Wii (with their USB dongles).",
+      "Guitares et batteries Guitar Hero et Rock Band en USB : Xbox 360 (câble ou récepteur sans "
+      "fil), PS3 et Rock Band Wii (avec leurs récepteurs USB).",
+      "Gitarren und Schlagzeuge von Guitar Hero und Rock Band über USB: Xbox 360 (Kabel oder "
+      "Funkempfänger), PS3 und Rock Band Wii (mit ihren USB-Empfängern).",
+      "Guitarras y baterías de Guitar Hero y Rock Band por USB: Xbox 360 (cable o receptor "
+      "inalámbrico), PS3 y Rock Band Wii (con sus receptores USB).",
+      "Chitarre e batterie Guitar Hero e Rock Band via USB: Xbox 360 (cavo o ricevitore wireless), "
+      "PS3 e Rock Band Wii (con i loro ricevitori USB)."}},
+    {"tbrb_usb_first_player",
+     {"First USB instrument plays for player", "Le premier instrument USB joue pour le joueur",
+      "Erstes USB-Instrument spielt für Spieler", "El primer instrumento USB toca para el jugador",
+      "Il primo strumento USB suona per il giocatore"},
+     {"The next USB instrument plays for the next player.",
+      "L'instrument USB suivant joue pour le joueur suivant.",
+      "Das nächste USB-Instrument spielt für den nächsten Spieler.",
+      "El siguiente instrumento USB toca para el jugador siguiente.",
+      "Lo strumento USB successivo suona per il giocatore successivo."}},
     {"tbrb_discord",
      {"Discord status", "Statut Discord", "Discord-Status", "Estado de Discord",
       "Stato di Discord"},

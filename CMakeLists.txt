@@ -64,6 +64,7 @@ add_executable(tbrb
     src/tbrb_theater.cpp
     src/tbrb_discord.cpp
     src/tbrb_mic.cpp
+    src/tbrb_usb_instruments.cpp
     src/tbrb_perf.cpp
     src/tbrb_cores.cpp
     src/native/tbrb_native_system.cpp

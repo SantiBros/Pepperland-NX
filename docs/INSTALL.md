@@ -1,6 +1,57 @@
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.1.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.2.0
 
 English below, español más abajo.
+
+## What changed in 1.2.0
+
+How it was checked: on the PC build of the port, with the game, by its logs and the game's own
+judgements, and with the check programs in `tools/checks`. **Nothing in 1.2.0 has been played on a
+console, and no real instrument was at hand.** Each item says what is left to see.
+
+- **Real guitars and drums.** The table of what connects how is in the README ("Real guitars and drums").
+  - Over USB the port reads the instruments itself (usb:hs), decodes each family's own report and gives
+    the game what an Xbox 360 guitar or Rock Band kit sends. A second instrument plays for the next
+    player. A controller that is not an instrument is left alone. `tbrb_usb_instruments`,
+    `tbrb_usb_first_player`.
+  - Over Bluetooth, Guitar Hero's Wii instruments come through MissionControl, which needs the change
+    in `tools/missioncontrol`, and SETTINGS > CONTROLS > Instrument set to the Wii one.
+  - Not possible: Xbox 360 wireless instruments without the Xbox 360 receiver, Rock Band's Wii ones
+    without their dongle (neither uses Bluetooth), and microphones over Bluetooth (the Switch only
+    sends sound to a headset).
+  - Checked: a simulated player sent each instrument's raw reports, from the song's chart, and the game
+    judged the notes. Guitar on Easy: Xbox 360 wired and wireless, Guitar Hero PS3, Rock Band PS3/Wii
+    and Guitar Hero Wii, no miss in 144 to 435 judged hits each. On Expert, with chords and all five
+    frets: 1 to 3 misses in about 680. Drums: 1 to 3 misses in about 370. `instrument_check.cpp`
+    decodes known and damaged reports. Left to see: the real instruments, their whammy and tilt, and
+    sys-con next to them.
+- **Custom songs in `CustomSongs`**, read apart from `dlc`; those already in `dlc` keep working.
+  Damaged packages, ones for another game and repeated ones are skipped, with the reason in the debug
+  menu's Game tab. Checked with 40 packages in `dlc` and 30 in `CustomSongs`, six of them damaged on
+  purpose.
+- **Downloadable songs that did not start.** 1.1.0 looked for the song's chart in every package, on the
+  game's own thread, as the song began. Packages are now indexed as the port starts and the chart is
+  read on another thread.
+- **Pictures of an earlier song on later ones.** Two causes, both of which added up song after song:
+  - The renderer looks at known textures and shapes only now and then, and chose those frames by the
+    frame number. While the game draws the stage every second frame, half of them never fell on such a
+    frame: a new song's stage in the same memory was drawn with the old one's. `hash_check.cpp` shows
+    it: noticed never in half of the cases before, within 16 looks in every case now. A run
+    of the game with the earlier check also caught a stage texture stuck that way.
+  - Pictures the game had drawn into a texture were kept for good, and with them the layout that says
+    where a picture belongs. They are now forgotten when the game puts something else in their memory
+    (17 in a setlist of seven songs).
+- **The song list opens sooner with downloads installed.** Opening or listing a package waited a fixed
+  100 ms in the runtime, about five times per package, and the game goes through them all twice. The
+  1.1.0 console logs show that half second per package too. With 70 packages on the PC build: about two
+  minutes before, ten seconds now.
+- **A crash or frozen controls** in the menus and while loading. When the game let go of a content list
+  the runtime took it for an event, wrote over it, and later closed whatever object had that number by
+  then: once, the event of a lock, and the controller thread crashed on leaving the lock. The game makes
+  such lists for its downloads again and again, so more songs meant more risk. The right object is
+  now released, and the game's own locks cannot be closed.
+- **Freezes in songs.** In a 1.1.0 console log, 6 of the 8 freezes inside songs, one of 2.4 seconds, came
+  while the 35 MB shader cache was being written to the SD card. It is now written only outside songs, in
+  small pieces. Left to see: the next console log.
 
 ## What changed in 1.1.0
 
@@ -861,7 +912,55 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ---
 
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.1.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.2.0
+
+## Cambios en la 1.2.0
+
+Cómo se comprobó: en la versión para PC del port, con el juego, por sus logs y lo que el propio juego
+dio por bueno, y con los programas de `tools/checks`. **Nada de la 1.2.0 se ha jugado en una consola, y no
+había ningún instrumento real a mano.** Cada punto dice lo que falta por ver.
+
+- **Guitarras y baterías reales.** La tabla de cómo se conecta cada una está en el README ("Guitarras y
+  baterías reales").
+  - Por USB el port lee los instrumentos él mismo (usb:hs), entiende los datos de cada familia y le da
+    al juego lo que envía una guitarra de Xbox 360 o una batería de Rock Band. El segundo instrumento
+    toca para el jugador siguiente. Un mando que no es un instrumento se deja en paz.
+    `tbrb_usb_instruments`, `tbrb_usb_first_player`.
+  - Por Bluetooth, los instrumentos de Guitar Hero de Wii llegan por MissionControl, que necesita el
+    cambio de `tools/missioncontrol`, y con AJUSTES > CONTROLES > Instrumento en el de Wii.
+  - No es posible: los inalámbricos de Xbox 360 sin su receptor, los de Rock Band de Wii sin el suyo
+    (ninguno usa Bluetooth), ni los micrófonos por Bluetooth (la Switch solo envía sonido).
+  - Comprobado: un jugador simulado envió los datos de cada instrumento según la partitura y el juego
+    juzgó las notas. Guitarra en Fácil: Xbox 360 con cable e inalámbrica, Guitar Hero de PS3, Rock Band
+    de PS3/Wii y Guitar Hero de Wii, ningún fallo en 144 a 435 aciertos cada una. En Experto, con
+    acordes y los cinco trastes: de 1 a 3 fallos en unas 680. Batería: de 1 a 3 fallos en unas 370.
+    Falta ver: los instrumentos reales, su palanca y su inclinación, y sys-con a su lado.
+- **Canciones personalizadas en `CustomSongs`**, leída aparte de `dlc`; las que ya estén en `dlc` siguen
+  funcionando. Los paquetes dañados, de otro juego o repetidos se omiten, con el motivo en la pestaña
+  Juego del menú de depuración. Comprobado con 40 paquetes en `dlc` y 30 en `CustomSongs`, seis de
+  ellos dañados a propósito.
+- **Canciones descargables que no empezaban.** La 1.1.0 buscaba la partitura en todos los paquetes, en
+  el propio hilo del juego, al empezar la canción. Ahora los paquetes se indexan al iniciar y la
+  partitura se lee en otro hilo.
+- **Imágenes de una canción anterior en las siguientes.** Dos causas, que se acumulaban canción a canción:
+  - El renderizador mira las texturas y formas conocidas solo de vez en cuando, y elegía esos momentos
+    por el número de fotograma. Cuando el juego dibuja el escenario uno de cada dos fotogramas, a la
+    mitad nunca le tocaba: el escenario nuevo, en la misma memoria, se dibujaba con el viejo.
+    `hash_check.cpp` lo muestra: antes la mitad de los casos no se notaban nunca; ahora, todos en 16
+    miradas como mucho. El juego, con la comprobación anterior, también mostró una textura atascada así.
+  - Las imágenes que el juego dibuja en una textura se guardaban para siempre. Ahora se olvidan cuando el
+    juego pone otra cosa en su memoria (17 en una lista de siete canciones).
+- **La lista de canciones se abre antes con contenido instalado.** Abrir o listar un paquete esperaba 100
+  ms fijos, unas cinco veces por paquete, y el juego los recorre todos dos veces. Los logs de consola de
+  la 1.1.0 muestran ese medio segundo por paquete. Con 70 paquetes en la versión de PC: antes unos dos
+  minutos, ahora diez segundos.
+- **Un cierre o los controles bloqueados** en los menús y al cargar. Cuando el juego soltaba una lista de
+  contenido, se tomaba por otra cosa y más tarde se cerraba el objeto que tuviera ese número: una vez,
+  el de un candado del juego, y el hilo de los mandos se cayó. El juego crea esas listas una y otra vez
+  para sus descargas, así que más canciones eran más riesgo. Ahora se suelta el objeto correcto.
+- **Congelaciones en las canciones.** En un log de consola de la 1.1.0, 6 de las 8 congelaciones dentro de
+  canciones, una de 2,4 segundos, ocurrieron mientras se guardaban los 35 MB de la caché de shaders en la
+  SD. Ahora se guarda solo fuera de las canciones, a trozos pequeños. Falta ver: el próximo log de consola.
 
 ## Cambios en la 1.1.0
 

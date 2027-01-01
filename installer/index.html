@@ -241,13 +241,13 @@ footer .heart { color: #ff6b8b; }
     <ol class="steps en">
       <li>Extract <code>Pepperland-NX-SD.zip</code> to the root of your SD card (merge it with the <code>switch</code> folder there). It makes <code>switch/tbrb-nx/</code>.</li>
       <li>Copy your game into <code>switch/tbrb-nx/game/</code>: the extracted files (<code>default.xex</code> and the <code>gen</code> folder), the disc image (all its parts, if it is split) or the Games on Demand folder. Once is enough: updates don't need it again.</li>
-      <li><b>Downloadable content</b>, if you have it: copy the DLC packages from your Xbox 360 into <code>switch/tbrb-nx/dlc/</code> (the zip makes the folder): the 42-character files from <code>Content/0000000000000000/454108B1/00000002/</code>, or that whole <code>454108B1</code> folder. Their songs show up in the song list.</li>
+      <li><b>Downloadable content</b>, if you have it: copy the DLC packages from your Xbox 360 into <code>switch/tbrb-nx/dlc/</code> (the zip makes the folder): the 42-character files from <code>Content/0000000000000000/454108B1/00000002/</code>, or that whole <code>454108B1</code> folder. Their songs show up in the song list. <b>Custom songs</b> (packages for the Xbox 360 game) go in <code>switch/tbrb-nx/CustomSongs/</code>.</li>
       <li>On the Switch, hold <b>R</b> while starting any game, then choose <b>Pepperland NX</b> in the Homebrew Menu (not from the Album: it doesn't have enough memory). The first time a venue appears it can stutter once while its shaders are made; they are saved for next time.</li>
     </ol>
     <ol class="steps es">
       <li>Descomprime <code>Pepperland-NX-SD.zip</code> en la raíz de tu tarjeta SD (combínalo con la carpeta <code>switch</code> que ya tenga). Crea <code>switch/tbrb-nx/</code>.</li>
       <li>Copia tu juego en <code>switch/tbrb-nx/game/</code>: los archivos extraídos (<code>default.xex</code> y la carpeta <code>gen</code>), la imagen de disco (todas sus partes, si está dividida) o la carpeta Games on Demand. Basta una vez: las actualizaciones no la necesitan de nuevo.</li>
-      <li><b>Contenido descargable</b>, si lo tienes: copia los paquetes DLC de tu Xbox 360 en <code>switch/tbrb-nx/dlc/</code> (el zip crea la carpeta): los archivos de 42 caracteres de <code>Content/0000000000000000/454108B1/00000002/</code>, o toda esa carpeta <code>454108B1</code>. Sus canciones aparecen en la lista de canciones.</li>
+      <li><b>Contenido descargable</b>, si lo tienes: copia los paquetes DLC de tu Xbox 360 en <code>switch/tbrb-nx/dlc/</code> (el zip crea la carpeta): los archivos de 42 caracteres de <code>Content/0000000000000000/454108B1/00000002/</code>, o toda esa carpeta <code>454108B1</code>. Sus canciones aparecen en la lista de canciones. Las <b>canciones personalizadas</b> (paquetes para el juego de Xbox 360) van en <code>switch/tbrb-nx/CustomSongs/</code>.</li>
       <li>En la Switch, mantén <b>R</b> mientras abres cualquier juego y elige <b>Pepperland NX</b> en el Homebrew Menu (no desde el Álbum: ahí no hay memoria suficiente). La primera vez que aparece un escenario puede dar un tirón mientras se crean sus shaders; se guardan para la próxima vez.</li>
     </ol>
     <p class="note en">The .nro you get is made from your copy of the game: keep it for yourself, never share or upload it.</p>
@@ -681,7 +681,7 @@ makeBtn.addEventListener('click', async () => {
     if ((icon === 'game-icon' || icon === 'game-art') && !has(icon)) fail('Your game\'s own icon and art were not found: choose another icon.', 'No se encontraron el icono y el arte de tu juego: elige otro icono.');
     nro = withIcon(nro, drawIcon[icon] ? await canvasJpeg(drawIcon[icon]) : await fetchBytes('icons/' + icon + '.jpg'));
     const text = async (name) => { try { return await fetchBytes(v.path + name); } catch (e) { return null; } };
-    const entries = [{ name: 'switch/' }, { name: 'switch/tbrb-nx/' }, { name: 'switch/tbrb-nx/dlc/' }, { name: 'switch/tbrb-nx/tbrb.nro', data: nro }];
+    const entries = [{ name: 'switch/' }, { name: 'switch/tbrb-nx/' }, { name: 'switch/tbrb-nx/dlc/' }, { name: 'switch/tbrb-nx/CustomSongs/' }, { name: 'switch/tbrb-nx/tbrb.nro', data: nro }];
     for (const [name, to] of [['README.txt', 'README.txt'], ['LICENSES.txt', 'LICENSES.txt'], ['tbrb.toml', 'tbrb.toml']]) {
       if (to === 'tbrb.toml' && document.getElementById('update').checked) continue;
       const data = await text(name);

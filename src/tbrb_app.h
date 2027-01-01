@@ -77,6 +77,9 @@ void TbrbDebugMenuInstall(rex::ui::ImGuiDrawer* drawer, const std::filesystem::p
 void TbrbDebugMenuFonts(ImFontAtlas* atlas);
 // src/tbrb_rumble.cpp: ends HD Rumble's worker thread.
 void TbrbRumbleStop();
+void TbrbUsbInstrumentsStart();
+void TbrbUsbInstrumentsStop();
+void TbrbChartStop();
 
 class TbrbApp : public rex::ReXApp {
  public:
@@ -113,6 +116,7 @@ class TbrbApp : public rex::ReXApp {
     TbrbDlcRegister(runtime());
     TbrbDiscordStart();
     TbrbLogInstrumentConfig();
+    TbrbUsbInstrumentsStart();
     TbrbSpinConfigure();
     TbrbDiagStart();
     SetGuestFrameStats([this] { return SampleFrames(); });
@@ -173,6 +177,8 @@ class TbrbApp : public rex::ReXApp {
     TbrbDiscordStop();
     TbrbMicStop();
     TbrbRumbleStop();
+    TbrbUsbInstrumentsStop();
+    TbrbChartStop();
     TbrbDiagStop();
     tbrb::apm::Restore();
   }

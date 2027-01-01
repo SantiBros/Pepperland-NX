@@ -3,6 +3,35 @@
 The full notes of the recent versions, with what was measured and what was not, are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
+## 1.2.0
+
+- Real guitars and drums. Over USB (the dock, or a USB-C OTG adapter in handheld): Guitar Hero and Rock
+  Band instruments of the Xbox 360 (their USB cable, or the Xbox 360 wireless receiver), of the PS3, and
+  Rock Band's Wii ones (each with its own USB dongle). Nothing to set: they are recognized when plugged
+  in, next to any controller in use (tbrb_usb_instruments, tbrb_usb_first_player). Over Bluetooth:
+  Guitar Hero's Wii guitars and drums on a Wii Remote, through MissionControl with the change in
+  tools/missioncontrol; SETTINGS > CONTROLS > Instrument: Wii Guitar, Wii Guitar (Bass), Wii Drums
+  (tbrb_real_instruments). Xbox 360 wireless instruments and Rock Band's Wii ones do not use Bluetooth,
+  so they need their USB receiver. Tested with simulated instruments, not with real ones.
+- Custom songs in a folder of their own: switch/tbrb-nx/CustomSongs/, read apart from dlc/. Custom
+  songs already in dlc/ keep working. SETTINGS > SYSTEM > Downloadable Content: On, Official Only,
+  Custom Songs Only or Off (tbrb_custom_songs, tbrb_custom_songs_folder).
+- Fixed: downloadable songs in the list that did not start. 1.1.0 searched every package for the song's
+  chart on the game's own thread as the song began; packages are now indexed at the start and the
+  chart is read on a thread of its own.
+- Fixed: pictures of earlier songs left on later ones. The check that notices new data in memory
+  already known could miss it for good when the stage was drawn every second frame, so the old
+  song's textures and shapes stayed; and pictures the game had drawn into textures were kept for ever
+  even after their memory held something else.
+- Fixed: a crash or frozen controls in the menus and while loading. Letting go of a content list closed
+  another object of the game (a lock's event) by mistake, more often the more songs were installed.
+- Fixed: freezes in the middle of songs while the shader cache, 35 MB, was written to the SD card. It is
+  now written only in the menus, a little at a time.
+- The song list opens sooner with downloads installed: each package waited half a second, twice, for no
+  reason. With 70 packages that was about two minutes on the PC build, now ten seconds.
+- Packages that are damaged or not for this game are skipped, with the reason in the debug menu and the
+  log, and game folders that cannot work say why instead of failing later.
+
 ## 1.1.0
 
 - Downloadable content: the songs bought for the game on the Xbox 360. Copy each DLC package (the

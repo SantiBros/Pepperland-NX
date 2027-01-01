@@ -621,7 +621,7 @@ index 01dfc4a9..f591dfc1 100644
  };
  
 diff --git a/include/rex/filesystem/devices/stfs_container_device.h b/include/rex/filesystem/devices/stfs_container_device.h
-index f33d46c3..5294b4aa 100644
+index f33d46c3..a83c5142 100644
 --- a/include/rex/filesystem/devices/stfs_container_device.h
 +++ b/include/rex/filesystem/devices/stfs_container_device.h
 @@ -15,10 +15,12 @@
@@ -648,7 +648,21 @@ index f33d46c3..5294b4aa 100644
    const std::string& name() const override { return name_; }
    uint32_t attributes() const override { return 0; }
    uint32_t component_name_max_length() const override { return 40; }
-@@ -126,6 +132,8 @@ class StfsContainerDevice : public Device {
+@@ -55,6 +61,13 @@ class StfsContainerDevice : public Device {
+   // or has an invalid magic.
+   static std::unique_ptr<StfsHeader> ReadPackageHeader(const std::filesystem::path& file_path);
+ 
++  // pepperland-nx (1.2.0): a package mounted for the game's downloadable content. The game keeps
++  // every song it has played mounted until it closes, so with a large collection the open files
++  // would only grow; such a package's file is kept open only while it is being read, with at most
++  // a few of them open at once (the one read least recently is closed first, and opened again when
++  // it is read). Set before Initialize. Single-file packages only.
++  void set_evictable(bool evictable) { evictable_ = evictable; }
++
+   uint32_t total_allocation_units() const override {
+     if (header_.metadata.volume_type == XContentVolumeType::kStfs) {
+       return header_.metadata.volume_descriptor.stfs.total_block_count;
+@@ -126,6 +139,8 @@ class StfsContainerDevice : public Device {
    std::filesystem::path host_path_;
  
    std::map<size_t, FILE*> files_;
@@ -657,6 +671,15 @@ index f33d46c3..5294b4aa 100644
    size_t files_total_size_;
  
    size_t svod_base_offset_;
+@@ -137,6 +152,8 @@ class StfsContainerDevice : public Device {
+   uint32_t block_step[2];
+ 
+   std::unordered_map<size_t, StfsHashTable> cached_hash_tables_;
++  bool evictable_ = false;
++  bool in_handle_cache_ = false;
+ };
+ 
+ }  // namespace rex::filesystem
 diff --git a/include/rex/filesystem/devices/stfs_xbox.h b/include/rex/filesystem/devices/stfs_xbox.h
 index 7d4e3663..64a559bf 100644
 --- a/include/rex/filesystem/devices/stfs_xbox.h
@@ -755,10 +778,10 @@ index 00000000..89acdc2b
 +}  // namespace rex::filesystem
 diff --git a/include/rex/filesystem/game_source.h b/include/rex/filesystem/game_source.h
 new file mode 100644
-index 00000000..a6d82bd0
+index 00000000..b94381bd
 --- /dev/null
 +++ b/include/rex/filesystem/game_source.h
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,58 @@
 +/**
 + * @file        rex/filesystem/game_source.h
 + * @brief       Where the game's files are: an extracted folder, a disc image or a Games on Demand
@@ -796,6 +819,10 @@ index 00000000..a6d82bd0
 +  std::filesystem::path path;
 +  // Disc image parts in order (one entry when the image is not split).
 +  std::vector<std::filesystem::path> parts;
++
++  // Files that looked like the game but are not (a disc image that is no Xbox 360 disc, a split one
++  // with a part missing), with the reason, for the message to the player.
++  std::vector<std::string> rejected;
 +
 +  const char* KindName() const;
 +  std::string Describe() const;
@@ -2467,7 +2494,7 @@ index 1f524802..464f2bc3 100644
    ui::ImGuiDrawer* imgui_drawer() const { return imgui_drawer_.get(); }
    ui::ImmediateDrawer* immediate_drawer() const { return immediate_drawer_.get(); }
 diff --git a/include/rex/system/xam/content_manager.h b/include/rex/system/xam/content_manager.h
-index 949d1850..37320a56 100644
+index 949d1850..4324ad55 100644
 --- a/include/rex/system/xam/content_manager.h
 +++ b/include/rex/system/xam/content_manager.h
 @@ -12,6 +12,7 @@
@@ -2503,7 +2530,7 @@ index 949d1850..37320a56 100644
  };
  
  class ContentManager {
-@@ -182,7 +192,23 @@ class ContentManager {
+@@ -182,7 +192,24 @@ class ContentManager {
    // and writes a .header file for XAM enumeration.
    X_RESULT InstallContent(const std::filesystem::path& package_path);
  
@@ -2518,7 +2545,8 @@ index 949d1850..37320a56 100644
 +    uint32_t license_mask = 0;
 +    std::string display_name;  // English, UTF-8, for the log
 +  };
-+  bool RegisterExternalPackage(const std::filesystem::path& path, std::string* why);
++  bool RegisterExternalPackage(const std::filesystem::path& path, std::string* why = nullptr,
++                               uint32_t as_title = 0);
 +  std::vector<ExternalPackage> external_packages() const;
 +
   private:
@@ -2527,7 +2555,7 @@ index 949d1850..37320a56 100644
    std::filesystem::path ResolvePackageRoot(uint64_t xuid, XContentType content_type,
                                             uint32_t title_id = -1);
    std::filesystem::path ResolvePackagePath(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data);
-@@ -203,6 +229,8 @@ class ContentManager {
+@@ -203,6 +230,8 @@ class ContentManager {
    rex::thread::global_critical_region global_critical_region_;
    std::unordered_map<string::string_key_case, ContentPackage*, string::string_key_case::Hash>
        open_packages_;
@@ -10666,10 +10694,153 @@ index 4c57a185..bf3f0b64 100644
      return X_STATUS_ACCESS_DENIED;
    }
 diff --git a/src/filesystem/devices/stfs_container_device.cpp b/src/filesystem/devices/stfs_container_device.cpp
-index 70625202..98db6af3 100644
+index 70625202..405a53d4 100644
 --- a/src/filesystem/devices/stfs_container_device.cpp
 +++ b/src/filesystem/devices/stfs_container_device.cpp
-@@ -123,6 +123,9 @@ StfsContainerDevice::Error StfsContainerDevice::OpenFiles() {
+@@ -13,6 +13,8 @@
+ #include <rex/filesystem/devices/stfs_container_entry.h>
+ 
+ #include <algorithm>
++#include <memory>
++#include <mutex>
+ #include <queue>
+ #include <vector>
+ 
+@@ -22,6 +24,82 @@
+ 
+ namespace rex::filesystem {
+ 
++namespace {
++// pepperland-nx (1.2.0): the open files of the evictable (downloadable content) packages. At most
++// kMaxOpenPackages are open at once; the least recently read one is closed when another is needed.
++// A read in progress holds its own reference, so closing never pulls a file from under it.
++constexpr size_t kMaxOpenPackages = 16;
++struct PackageHandleCache {
++  struct Slot {
++    const StfsContainerDevice* owner;
++    std::filesystem::path path;
++    std::shared_ptr<ImageReader> reader;
++    uint64_t last_use = 0;
++  };
++  std::mutex mutex;
++  std::vector<Slot> slots;
++  uint64_t clock = 0;
++  size_t open = 0;
++  uint64_t reopened = 0, closed = 0;
++};
++PackageHandleCache& HandleCache() {
++  static auto* cache = new PackageHandleCache();  // never destroyed: devices may outlive statics
++  return *cache;
++}
++
++void CacheAdd(const StfsContainerDevice* owner, const std::filesystem::path& path,
++              std::unique_ptr<ImageReader> reader) {
++  auto& c = HandleCache();
++  std::lock_guard<std::mutex> lock(c.mutex);
++  c.slots.push_back({owner, path, std::shared_ptr<ImageReader>(std::move(reader)), ++c.clock});
++  ++c.open;
++}
++
++void CacheRemove(const StfsContainerDevice* owner) {
++  auto& c = HandleCache();
++  std::lock_guard<std::mutex> lock(c.mutex);
++  for (size_t i = 0; i < c.slots.size(); ++i) {
++    if (c.slots[i].owner != owner) continue;
++    if (c.slots[i].reader) --c.open;
++    c.slots.erase(c.slots.begin() + i);
++    return;
++  }
++}
++
++std::shared_ptr<ImageReader> CacheAcquire(const StfsContainerDevice* owner) {
++  auto& c = HandleCache();
++  std::lock_guard<std::mutex> lock(c.mutex);
++  PackageHandleCache::Slot* slot = nullptr;
++  for (auto& s : c.slots) {
++    if (s.owner == owner) slot = &s;
++  }
++  if (!slot) return nullptr;
++  if (!slot->reader) {
++    while (c.open >= kMaxOpenPackages) {
++      PackageHandleCache::Slot* oldest = nullptr;
++      for (auto& s : c.slots) {
++        if (s.reader && s.reader.use_count() == 1 && (!oldest || s.last_use < oldest->last_use)) {
++          oldest = &s;
++        }
++      }
++      if (!oldest) break;  // all of them are being read: one more, for now
++      oldest->reader.reset();
++      --c.open;
++      ++c.closed;
++    }
++    slot->reader = std::shared_ptr<ImageReader>(ImageReader::Open({slot->path}));
++    if (!slot->reader) {
++      REXFS_ERROR("STFS: could not open {} again", rex::path_to_utf8(slot->path));
++      return nullptr;
++    }
++    ++c.open;
++    ++c.reopened;
++  }
++  slot->last_use = ++c.clock;
++  return slot->reader;
++}
++}  // namespace
++
+ StfsContainerDevice::StfsContainerDevice(const std::string_view mount_path,
+                                          const std::filesystem::path& host_path)
+     : Device(mount_path),
+@@ -35,6 +113,7 @@ StfsContainerDevice::StfsContainerDevice(const std::string_view mount_path,
+       block_step{0, 0} {}
+ 
+ StfsContainerDevice::~StfsContainerDevice() {
++  if (in_handle_cache_) CacheRemove(this);
+   CloseFiles();
+ }
+ 
+@@ -86,17 +165,40 @@ bool StfsContainerDevice::Initialize() {
+     return false;
+   }
+ 
++  Error result = Error::kErrorFileMismatch;
+   switch (header_.metadata.volume_type) {
+     case XContentVolumeType::kStfs:
+-      return ReadSTFS() == Error::kSuccess;
++      result = ReadSTFS();
+       break;
+     case XContentVolumeType::kSvod:
+-      return ReadSVOD() == Error::kSuccess;
++      result = ReadSVOD();
++      break;
+     default:
+       REXFS_ERROR("Unknown XContent volume type: {}",
+                   rex::byte_swap(uint32_t(header_.metadata.volume_type.value)));
+       return false;
+   }
++  if (result != Error::kSuccess) {
++    REXFS_ERROR("STFS container {} could not be read ({})", rex::path_to_utf8(host_path_),
++                static_cast<int>(result));
++    return false;
++  }
++  // pepperland-nx (1.2.0): the listing is read; from here every read goes through the readers
++  // (positioned reads), so the C library's handles are closed: one open file per package, not two.
++  for (auto it = files_.begin(); it != files_.end();) {
++    if (readers_.count(it->first)) {
++      fclose(it->second);
++      it = files_.erase(it);
++    } else {
++      ++it;
++    }
++  }
++  if (evictable_ && files_.empty() && readers_.size() == 1 && readers_.count(0)) {
++    CacheAdd(this, host_path_, std::move(readers_[0]));
++    readers_.clear();
++    in_handle_cache_ = true;
++  }
++  return true;
+ }
+ 
+ StfsContainerDevice::Error StfsContainerDevice::OpenFiles() {
+@@ -123,6 +225,9 @@ StfsContainerDevice::Error StfsContainerDevice::OpenFiles() {
    if (header_.metadata.data_file_count <= 1) {
      REXFS_INFO("STFS container is a single file.");
      files_.emplace(std::make_pair(0, header_file));
@@ -10679,7 +10850,7 @@ index 70625202..98db6af3 100644
      return Error::kSuccess;
    }
  
-@@ -163,12 +166,31 @@ StfsContainerDevice::Error StfsContainerDevice::OpenFiles() {
+@@ -163,12 +268,35 @@ StfsContainerDevice::Error StfsContainerDevice::OpenFiles() {
      files_total_size_ += rex::filesystem::Tell(file);
      // no need to seek back, any reads from this file will seek first anyway
      files_.emplace(std::make_pair(i, file));
@@ -10693,6 +10864,10 @@ index 70625202..98db6af3 100644
  
 +size_t StfsContainerDevice::ReadData(size_t file_index, uint64_t offset, void* buffer,
 +                                     size_t length) {
++  if (in_handle_cache_ && file_index == 0) {
++    auto shared = CacheAcquire(this);
++    return shared ? shared->ReadAt(offset, buffer, length) : 0;
++  }
 +  auto reader = readers_.find(file_index);
 +  if (reader != readers_.end()) {
 +    return reader->second->ReadAt(offset, buffer, length);
@@ -10711,6 +10886,166 @@ index 70625202..98db6af3 100644
    for (auto& file : files_) {
      fclose(file.second);
    }
+@@ -549,9 +677,18 @@ StfsContainerDevice::Error StfsContainerDevice::ReadSTFS() {
+   StfsDirectoryBlock directory;
+ 
+   auto& descriptor = header_.metadata.volume_descriptor.stfs;
++  const uint32_t total_blocks = descriptor.total_block_count;
++  // pepperland-nx (1.2.0): the end of the data the package really has. A package cut short (an
++  // incomplete copy) is refused here, as damaged, instead of reading zeros later.
++  const uint64_t host_size = files_total_size_;
+   uint32_t table_block_index = descriptor.file_table_block_number();
+   size_t n = 0;
+   for (n = 0; n < descriptor.file_table_block_count; n++) {
++    if (table_block_index >= total_blocks) {
++      REXFS_ERROR("STFS file table block {} is past the package's {} blocks", table_block_index,
++                  total_blocks);
++      return Error::kErrorDamagedFile;
++    }
+     auto offset = BlockToOffsetSTFS(table_block_index);
+     rex::filesystem::Seek(file, offset, SEEK_SET);
+ 
+@@ -571,12 +708,18 @@ StfsContainerDevice::Error StfsContainerDevice::ReadSTFS() {
+       StfsContainerEntry* parent_entry = nullptr;
+       if (dir_entry.directory_index == 0xFFFF) {
+         parent_entry = root_entry;
+-      } else {
++      } else if (dir_entry.directory_index < all_entries.size() &&
++                 (all_entries[dir_entry.directory_index]->attributes() &
++                  kFileAttributeDirectory)) {
+         parent_entry = all_entries[dir_entry.directory_index];
++      } else {
++        REXFS_ERROR("STFS entry {} names a parent ({}) that is not a folder before it", m,
++                    uint16_t(dir_entry.directory_index));
++        return Error::kErrorDamagedFile;
+       }
+ 
+-      std::string name(reinterpret_cast<const char*>(dir_entry.name),
+-                       dir_entry.flags.name_length & 0x3F);
++      const size_t name_length = std::min<size_t>(dir_entry.flags.name_length & 0x3F, 40);
++      std::string name(reinterpret_cast<const char*>(dir_entry.name), name_length);
+       auto entry = StfsContainerEntry::Create(this, parent_entry, name, &files_);
+ 
+       if (dir_entry.flags.directory) {
+@@ -596,40 +739,70 @@ StfsContainerDevice::Error StfsContainerDevice::ReadSTFS() {
+ 
+       all_entries.push_back(entry.get());
+ 
+-      // Fill in all block records.
+-      // It's easier to do this now and just look them up later, at the cost
+-      // of some memory. Nasty chain walk.
+-      // TODO(benvanik): optimize if flags.contiguous is set.
++      // pepperland-nx (1.2.0): the file's data as runs of physically consecutive blocks. A
++      // contiguous file (the flag every Xbox 360 tool sets for files written in one piece, as
++      // downloadable songs are) needs no hash table at all: its blocks follow each other, and a run
++      // only breaks where the package keeps a hash table. Before, each 4 KB block was its own
++      // record, found through the hash tables: a song's audio was ~5,000 records, walked on every
++      // read, and every mount read all its hash tables. Only a file in pieces still walks the chain.
+       if (entry->attributes() & system::X_FILE_ATTRIBUTE_NORMAL) {
+-        uint32_t block_index = dir_entry.start_block_number();
++        const uint32_t needed = uint32_t((uint64_t(dir_entry.length) + kBlockSize - 1) / kBlockSize);
++        auto add_block = [&](uint32_t block_index, size_t block_size) {
++          const size_t offset = BlockToOffsetSTFS(block_index);
++          auto& list = entry->block_list_;
++          if (!list.empty() && list.back().offset + list.back().length == offset) {
++            list.back().length += block_size;
++          } else {
++            list.push_back({0, offset, block_size});
++          }
++        };
+         size_t remaining_size = dir_entry.length;
+-        while (remaining_size && block_index != kEndOfChain) {
+-          size_t block_size = std::min(static_cast<size_t>(kBlockSize), remaining_size);
+-          size_t offset = BlockToOffsetSTFS(block_index);
+-          entry->block_list_.push_back({0, offset, block_size});
+-          remaining_size -= block_size;
+-          auto block_hash = GetBlockHash(block_index);
+-          block_index = block_hash->level0_next_block();
++        uint32_t walked = 0;
++        if (dir_entry.flags.contiguous) {
++          const uint32_t first = dir_entry.start_block_number();
++          if (needed && (first >= total_blocks || needed > total_blocks - first)) {
++            REXFS_ERROR("STFS file {}: blocks {}+{} are past the package's {} blocks", name, first,
++                        needed, total_blocks);
++            return Error::kErrorDamagedFile;
++          }
++          for (uint32_t k = 0; k < needed; ++k) {
++            const size_t block_size = std::min(static_cast<size_t>(kBlockSize), remaining_size);
++            add_block(first + k, block_size);
++            remaining_size -= block_size;
++          }
++          walked = needed;
++        } else {
++          uint32_t block_index = dir_entry.start_block_number();
++          while (remaining_size && block_index != kEndOfChain) {
++            if (block_index >= total_blocks || walked > needed) {
++              REXFS_ERROR("STFS file {}: its block chain leaves the package (block {})", name,
++                          block_index);
++              return Error::kErrorDamagedFile;
++            }
++            const size_t block_size = std::min(static_cast<size_t>(kBlockSize), remaining_size);
++            add_block(block_index, block_size);
++            remaining_size -= block_size;
++            ++walked;
++            auto block_hash = GetBlockHash(block_index);
++            if (!block_hash) return Error::kErrorReadError;
++            block_index = block_hash->level0_next_block();
++          }
+         }
+ 
+         if (remaining_size) {
+-          // Loop above must have exited prematurely, bad hash tables?
+-          REXFS_WARN(
+-              "STFS file {} only found {} bytes for file, expected {} ({} "
+-              "bytes missing)",
+-              name, dir_entry.length.get() - remaining_size, dir_entry.length.get(),
+-              remaining_size);
+-          assert_always();
++          REXFS_WARN("STFS file {} only found {} bytes for file, expected {} ({} bytes missing)",
++                     name, dir_entry.length.get() - remaining_size, dir_entry.length.get(),
++                     remaining_size);
++          return Error::kErrorDamagedFile;
+         }
+-
+-        // Check that the number of blocks retrieved from hash entries matches
+-        // the block count read from the file entry
+-        if (entry->block_list_.size() != dir_entry.allocated_data_blocks()) {
+-          REXFS_WARN(
+-              "STFS failed to read correct block-chain for entry {}, read {} "
+-              "blocks, expected {}",
+-              entry->name_, entry->block_list_.size(), dir_entry.allocated_data_blocks());
+-          assert_always();
++        if (!entry->block_list_.empty()) {
++          const auto& last = entry->block_list_.back();
++          if (uint64_t(last.offset) + last.length > host_size) {
++            REXFS_ERROR("STFS file {} ends at 0x{:X}, past the end of the package (0x{:X}): an "
++                        "incomplete copy?",
++                        name, uint64_t(last.offset) + last.length, host_size);
++            return Error::kErrorTooSmall;
++          }
+         }
+       }
+ 
+@@ -637,6 +810,7 @@ StfsContainerDevice::Error StfsContainerDevice::ReadSTFS() {
+     }
+ 
+     auto block_hash = GetBlockHash(table_block_index);
++    if (!block_hash) return Error::kErrorReadError;
+     table_block_index = block_hash->level0_next_block();
+     if (table_block_index == kEndOfChain) {
+       break;
+@@ -646,9 +820,10 @@ StfsContainerDevice::Error StfsContainerDevice::ReadSTFS() {
+   if (n + 1 != descriptor.file_table_block_count) {
+     REXFS_WARN("STFS read {} file table blocks, but STFS headers expected {}!", n + 1,
+                descriptor.file_table_block_count);
+-    assert_always();
+   }
+ 
++  // The hash tables were only needed for the listing and for files in pieces.
++  cached_hash_tables_.clear();
+   return Error::kSuccess;
+ }
+ 
 diff --git a/src/filesystem/devices/stfs_container_file.cpp b/src/filesystem/devices/stfs_container_file.cpp
 index 0dd13f30..659fbad5 100644
 --- a/src/filesystem/devices/stfs_container_file.cpp
@@ -10829,10 +11164,10 @@ index 00000000..919968aa
 +}  // namespace rex::filesystem
 diff --git a/src/filesystem/game_source.cpp b/src/filesystem/game_source.cpp
 new file mode 100644
-index 00000000..91a2d2bf
+index 00000000..a7df2d5a
 --- /dev/null
 +++ b/src/filesystem/game_source.cpp
-@@ -0,0 +1,277 @@
+@@ -0,0 +1,317 @@
 +/**
 + * @file        rex/filesystem/game_source.cpp
 + * @brief       FindGameSource / CreateGameDevice / ReadGameFile
@@ -10855,6 +11190,7 @@ index 00000000..91a2d2bf
 +#include <rex/filesystem/devices/host_path_device.h>
 +#include <rex/filesystem/devices/stfs_container_device.h>
 +#include <rex/filesystem/entry.h>
++#include <rex/filesystem/image_reader.h>
 +#include <rex/filesystem/file.h>
 +#include <rex/logging.h>
 +#include <rex/system/xtypes.h>
@@ -10886,6 +11222,11 @@ index 00000000..91a2d2bf
 +  std::vector<fs::path> out;
 +  std::error_code ec;
 +  for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
++    // Hidden files are never the game. A Mac leaves a "._name" file next to every file it copies to
++    // an SD card: "._game.iso.001" has a disc image's name, sorts before the real one, and was
++    // taken for it ("That folder does not contain the game", issue #3).
++    const std::string name = it->path().filename().string();
++    if (!name.empty() && name[0] == '.') continue;
 +    out.push_back(it->path());
 +  }
 +  std::sort(out.begin(), out.end());
@@ -10915,6 +11256,24 @@ index 00000000..91a2d2bf
 +  return true;
 +}
 +
++// Whether these parts are an Xbox 360 disc: the disc's own mark, where DiscImageDevice looks for it.
++bool IsDiscImage(const std::vector<fs::path>& parts, std::string* why) {
++  auto reader = ImageReader::Open(parts);
++  if (!reader) {
++    *why = "could not be opened, or a part is empty";
++    return false;
++  }
++  for (uint64_t offset : {0x00000000ull, 0x0000FB20ull, 0x00020600ull, 0x02080000ull, 0x0FD90000ull}) {
++    char magic[20];
++    if (reader->ReadExact(offset + 32 * 2048, magic, sizeof(magic)) &&
++        std::memcmp(magic, "MICROSOFT*XBOX*MEDIA", sizeof(magic)) == 0) {
++      return true;
++    }
++  }
++  *why = fmt::format("not an Xbox 360 disc image, or damaged ({} MB)", reader->size() >> 20);
++  return false;
++}
++
 +// The disc image in dir: a whole one, or the first complete set of numbered parts.
 +bool FindImageIn(const fs::path& dir, GameSource* out) {
 +  std::map<std::string, std::map<int, fs::path>> split;
@@ -10922,6 +11281,12 @@ index 00000000..91a2d2bf
 +    if (!IsFile(p)) continue;
 +    const std::string name = Lower(p.filename().string());
 +    if (HasImageExtension(name)) {
++      std::string why;
++      if (!IsDiscImage({p}, &why)) {
++        REXFS_WARN("game source: {}: {}", p.string(), why);
++        out->rejected.push_back(p.filename().string() + ": " + why);
++        continue;
++      }
 +      out->kind = GameSource::Kind::kDiscImage;
 +      out->path = p;
 +      out->parts = {p};
@@ -10934,7 +11299,10 @@ index 00000000..91a2d2bf
 +  for (auto& [base, parts] : split) {
 +    // Numbered from 0 or from 1, with no gap.
 +    int expect = parts.begin()->first;
-+    if (expect > 1) continue;
++    if (expect > 1) {
++      out->rejected.push_back(base + ": its first part is missing");
++      continue;
++    }
 +    std::vector<fs::path> ordered;
 +    for (auto& [number, path] : parts) {
 +      if (number != expect++) break;
@@ -10943,6 +11311,13 @@ index 00000000..91a2d2bf
 +    if (ordered.size() != parts.size()) {
 +      REXFS_WARN("game source: {} parts of {} found, but numbered with a gap; not used",
 +                 parts.size(), base);
++      out->rejected.push_back(base + ": a part is missing (the numbers have a gap)");
++      continue;
++    }
++    std::string why;
++    if (!IsDiscImage(ordered, &why)) {
++      REXFS_WARN("game source: {}: {}", ordered.front().string(), why);
++      out->rejected.push_back(base + ": " + why);
 +      continue;
 +    }
 +    out->kind = GameSource::Kind::kDiscImage;
@@ -20519,7 +20894,7 @@ index 00000000..6ee56afe
 +
 +}  // namespace rex::input::nx
 diff --git a/src/kernel/xam/xam_content.cpp b/src/kernel/xam/xam_content.cpp
-index 1fb1e16a..7d14de65 100644
+index 1fb1e16a..f63fe48a 100644
 --- a/src/kernel/xam/xam_content.cpp
 +++ b/src/kernel/xam/xam_content.cpp
 @@ -90,6 +90,13 @@ u32 XamContentCreateEnumerator_entry(u32 user_index, u32 device_id, u32 content_
@@ -20551,7 +20926,18 @@ index 1fb1e16a..7d14de65 100644
      if (license_mask_ptr && XSUCCEEDED(result)) {
        *license_mask_ptr = content_license;
      }
-@@ -282,6 +297,10 @@ u32 XamContentClose_entry(mapped_string root_name, mapped_void overlapped_ptr) {
+@@ -233,7 +248,9 @@ u32 xeXamContentCreate(u32 user_index, mapped_string root_name, mapped_void cont
+     uint32_t extended_error, length;
+     return run(extended_error, length);
+   } else {
+-    REX_KERNEL_STATE()->CompleteOverlappedDeferredEx(run, overlapped_ptr.guest_address());
++    REX_KERNEL_STATE()->CompleteOverlappedDeferredEx(run, overlapped_ptr.guest_address(), nullptr,
++                                                      nullptr,
++                                                      KernelState::kOverlappedContentDelayMs);
+     return X_ERROR_IO_PENDING;
+   }
+ }
+@@ -282,6 +299,10 @@ u32 XamContentClose_entry(mapped_string root_name, mapped_void overlapped_ptr) {
    // Closes a previously opened root from XamContentCreate*.
    auto result = REX_KERNEL_STATE()->content_manager()->CloseContent(root_name.value());
  
@@ -20906,10 +21292,18 @@ index 754fa138..708d41b2 100644
 +
  }  // namespace rex::system
 diff --git a/src/system/kernel_state.cpp b/src/system/kernel_state.cpp
-index 697399cd..7d3eb551 100644
+index 697399cd..9b889ff7 100644
 --- a/src/system/kernel_state.cpp
 +++ b/src/system/kernel_state.cpp
-@@ -1146,6 +1146,9 @@ void KernelState::CompleteOverlappedEx(uint32_t overlapped_ptr, X_RESULT result,
+@@ -45,7 +45,6 @@
+ 
+ namespace rex::system {
+ 
+-constexpr uint32_t kDeferredOverlappedDelayMillis = 100;
+ 
+ // This is a global object initialized with the XboxkrnlModule.
+ // It references the current kernel state object that all kernel methods should
+@@ -1146,6 +1145,9 @@ void KernelState::CompleteOverlappedEx(uint32_t overlapped_ptr, X_RESULT result,
      auto ev = object_table()->LookupObject<XEvent>(event_handle);
      assert_not_null(ev);
      if (ev) {
@@ -20919,7 +21313,13 @@ index 697399cd..7d3eb551 100644
        ev->Set(0, false);
      }
    }
-@@ -1220,6 +1223,27 @@ void KernelState::CompleteOverlappedDeferredEx(
+@@ -1215,21 +1217,41 @@ void KernelState::CompleteOverlappedDeferred(std::function<X_RESULT()> completio
+ 
+ void KernelState::CompleteOverlappedDeferredEx(
+     std::function<X_RESULT(uint32_t&, uint32_t&)> completion_callback, uint32_t overlapped_ptr,
+-    std::function<void()> pre_callback, std::function<void()> post_callback) {
++    std::function<void()> pre_callback, std::function<void()> post_callback, uint32_t delay_ms) {
+   REXSYS_DEBUG("CompleteOverlappedDeferredEx: queuing for overlapped {:08X}", overlapped_ptr);
    auto ptr = memory()->TranslateVirtual(overlapped_ptr);
    XOverlappedSetResult(ptr, X_ERROR_IO_PENDING);
    XOverlappedSetContext(ptr, XThread::GetCurrentThreadHandle());
@@ -20946,7 +21346,20 @@ index 697399cd..7d3eb551 100644
 +  }
    auto global_lock = global_critical_region_.Acquire();
    dispatch_queue_.push_back(
-       [this, completion_callback, overlapped_ptr, pre_callback, post_callback]() {
+-      [this, completion_callback, overlapped_ptr, pre_callback, post_callback]() {
++      [this, completion_callback, overlapped_ptr, pre_callback, post_callback, delay_ms]() {
+         REXSYS_DEBUG("Deferred overlapped {:08X}: running pre_callback", overlapped_ptr);
+         if (pre_callback) {
+           pre_callback();
+         }
+-        REXSYS_DEBUG("Deferred overlapped {:08X}: sleeping {}ms", overlapped_ptr,
+-                     kDeferredOverlappedDelayMillis);
+-        rex::thread::Sleep(std::chrono::milliseconds(kDeferredOverlappedDelayMillis));
++        REXSYS_DEBUG("Deferred overlapped {:08X}: sleeping {}ms", overlapped_ptr, delay_ms);
++        rex::thread::Sleep(std::chrono::milliseconds(delay_ms));
+         uint32_t extended_error, length;
+         REXSYS_DEBUG("Deferred overlapped {:08X}: running completion", overlapped_ptr);
+         auto result = completion_callback(extended_error, length);
 diff --git a/src/system/mmio_handler.cpp b/src/system/mmio_handler.cpp
 index 2b930058..1fa8f8b5 100644
 --- a/src/system/mmio_handler.cpp
@@ -21042,7 +21455,7 @@ index c10694c8..57525bd5 100644
    // Register symbolic links for game: and D:
    file_system_->RegisterSymbolicLink("game:", mount_path);
 diff --git a/src/system/xam/content_manager.cpp b/src/system/xam/content_manager.cpp
-index bd6c7973..b0fce162 100644
+index bd6c7973..b6bfdde1 100644
 --- a/src/system/xam/content_manager.cpp
 +++ b/src/system/xam/content_manager.cpp
 @@ -9,6 +9,7 @@
@@ -21061,7 +21474,7 @@ index bd6c7973..b0fce162 100644
  #include <rex/filesystem/devices/host_path_device.h>
  #include <rex/filesystem/devices/stfs_container_device.h>
  #include <rex/string.h>
-@@ -53,6 +55,25 @@ ContentPackage::ContentPackage(KernelState* kernel_state, const std::string_view
+@@ -53,6 +55,26 @@ ContentPackage::ContentPackage(KernelState* kernel_state, const std::string_view
    fs->RegisterSymbolicLink(root_name_ + ":", device_path_);
  }
  
@@ -21075,6 +21488,7 @@ index bd6c7973..b0fce162 100644
 +
 +  auto fs = kernel_state_->file_system();
 +  auto device = std::make_unique<rex::filesystem::StfsContainerDevice>(device_path_, stfs_file);
++  device->set_evictable(true);  // pepperland-nx (1.2.0): one of many, kept mounted by the game
 +  mounted_ = device->Initialize();
 +  if (!mounted_) {
 +    REXSYS_WARN("DLC: could not mount {} (damaged or incomplete package?)",
@@ -21087,7 +21501,7 @@ index bd6c7973..b0fce162 100644
  ContentPackage::~ContentPackage() {
    auto fs = kernel_state_->file_system();
    fs->UnregisterSymbolicLink(root_name_ + ":");
-@@ -170,13 +191,95 @@ std::vector<XCONTENT_AGGREGATE_DATA> ContentManager::ListContent(uint32_t device
+@@ -170,13 +192,101 @@ std::vector<XCONTENT_AGGREGATE_DATA> ContentManager::ListContent(uint32_t device
      }
    }
  
@@ -21110,7 +21524,8 @@ index bd6c7973..b0fce162 100644
    return result;
  }
  
-+bool ContentManager::RegisterExternalPackage(const std::filesystem::path& path, std::string* why) {
++bool ContentManager::RegisterExternalPackage(const std::filesystem::path& path, std::string* why,
++                                             uint32_t as_title) {
 +  auto set_why = [&](std::string text) {
 +    if (why) *why = std::move(text);
 +    return false;
@@ -21126,6 +21541,9 @@ index bd6c7973..b0fce162 100644
 +  ext.data.device_id = static_cast<uint32_t>(DummyDeviceId::HDD);
 +  ext.data.content_type = XContentType::kMarketplaceContent;
 +  ext.data.title_id = header->metadata.execution_info.title_id;
++  // pepperland-nx (1.2.0): a custom song made for this game carries the generic title FFFE07D1
++  // (what the customs tools write for a modded console); it is listed to the game as its own.
++  if (as_title) ext.data.title_id = as_title;
 +  ext.data.xuid = 0;
 +  ext.data.set_file_name(rex::path_to_utf8(path.filename()));
 +  std::u16string display = header->metadata.display_name(rex::system::XLanguage::kEnglish);
@@ -21137,6 +21555,8 @@ index bd6c7973..b0fce162 100644
 +      ext.license_mask |= header->header.licenses[i].license_bits;
 +    }
 +  }
++  // A custom package may have no license entry at all: it is the player's own, licensed to them.
++  if (as_title && ext.license_mask == 0) ext.license_mask = 0xFFFFFFFF;
 +  if (rex::path_to_utf8(path.filename()).size() > 42) {
 +    return set_why("file name longer than 42 characters (an Xbox content name has at most 42)");
 +  }
@@ -21183,7 +21603,7 @@ index bd6c7973..b0fce162 100644
      return nullptr;
    }
    auto package = std::make_unique<ContentPackage>(kernel_state_, root_name, data, package_path);
-@@ -185,7 +288,7 @@ std::unique_ptr<ContentPackage> ContentManager::ResolvePackage(
+@@ -185,7 +295,7 @@ std::unique_ptr<ContentPackage> ContentManager::ResolvePackage(
  
  bool ContentManager::ContentExists(uint64_t xuid, const XCONTENT_AGGREGATE_DATA& data) {
    auto path = ResolvePackagePath(xuid, data);
@@ -21192,7 +21612,7 @@ index bd6c7973..b0fce162 100644
  }
  
  X_RESULT ContentManager::WriteContentHeaderFile(uint64_t xuid, XCONTENT_AGGREGATE_DATA data,
-@@ -295,13 +398,18 @@ X_RESULT ContentManager::OpenContent(const std::string_view root_name, uint64_t
+@@ -295,21 +405,34 @@ X_RESULT ContentManager::OpenContent(const std::string_view root_name, uint64_t
    }
  
    auto package_path = ResolvePackagePath(xuid, data);
@@ -21215,7 +21635,33 @@ index bd6c7973..b0fce162 100644
    content_license = package->GetPackageLicense();
  
    {
-@@ -373,6 +481,9 @@ X_RESULT ContentManager::DeleteContent(uint64_t xuid, const XCONTENT_AGGREGATE_D
+     auto global_lock = global_critical_region_.Acquire();
+     if (open_packages_.count(string::string_key_case(root_name))) {
++      REXSYS_WARN("content: '{}' opened twice ({}), the second one refused", root_name,
++                  data.file_name());
+       return X_ERROR_ALREADY_EXISTS;
+     }
+     open_packages_.insert({string::string_key_case::create(root_name), package.release()});
++    // pepperland-nx (1.2.0): every mount of downloadable content in the log, with how many are
++    // open, for the song that does not start.
++    if (external) {
++      REXSYS_INFO("content: open '{}' {} ({} open)", root_name, data.file_name(),
++                  open_packages_.size());
++    }
+   }
+   return X_ERROR_SUCCESS;
+ }
+@@ -324,6 +447,9 @@ X_RESULT ContentManager::CloseContent(const std::string_view root_name) {
+       return X_ERROR_FILE_NOT_FOUND;
+     }
+     package = DetachPackage(it);
++    if (FindExternal(package->GetPackageContentData())) {
++      REXSYS_INFO("content: close '{}' ({} open)", root_name, open_packages_.size());
++    }
+   }
+   delete package;
+   return X_ERROR_SUCCESS;
+@@ -373,6 +499,9 @@ X_RESULT ContentManager::DeleteContent(uint64_t xuid, const XCONTENT_AGGREGATE_D
    }
  
    auto package_path = ResolvePackagePath(xuid, data);
@@ -21225,7 +21671,7 @@ index bd6c7973..b0fce162 100644
    std::error_code ec;
    auto dir_removed = std::filesystem::remove_all(package_path, ec);
    if (ec) {
-@@ -442,7 +553,7 @@ X_RESULT ContentManager::UnmountAndDeleteContent(uint64_t xuid,
+@@ -442,7 +571,7 @@ X_RESULT ContentManager::UnmountAndDeleteContent(uint64_t xuid,
  
  std::filesystem::path ContentManager::ResolveGameUserContentPath() {
    auto title_id = fmt::format("{:08X}", kernel_state_->title_id());
@@ -21607,10 +22053,19 @@ index 76cc8776..4e5caa58 100644
 +
  }  // namespace rex::memory
 diff --git a/src/system/xobject.cpp b/src/system/xobject.cpp
-index d358f399..5555adcd 100644
+index d358f399..b57775a6 100644
 --- a/src/system/xobject.cpp
 +++ b/src/system/xobject.cpp
-@@ -27,8 +27,90 @@
+@@ -9,6 +9,8 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <atomic>
++#include <unordered_map>
+ #include <vector>
+ 
+ #include <rex/chrono/clock.h>
+@@ -27,8 +29,90 @@
  #include <rex/system/xsymboliclink.h>
  #include <rex/system/xthread.h>
  
@@ -21701,7 +22156,35 @@ index d358f399..5555adcd 100644
  XObject::XObject(Type type) : kernel_state_(nullptr), pointer_ref_count_(1), type_(type) {
    handles_.reserve(10);
  }
-@@ -213,7 +295,13 @@ X_STATUS XObject::Wait(uint32_t wait_reason, uint32_t processor_mode, uint32_t a
+@@ -47,7 +131,27 @@ XObject::XObject(KernelState* kernel_state, Type type)
+   }
+ }
+ 
++namespace {
++// Guest structure -> its object, under the global critical region.
++std::unordered_map<uint32_t, XObject*>& GuestObjects() {
++  static auto* objects = new std::unordered_map<uint32_t, XObject*>();  // outlives every object
++  return *objects;
++}
++}  // namespace
++
++object_ref<XObject> XObject::FromGuestObject(uint32_t guest_ptr) {
++  auto global_lock = rex::thread::global_critical_region::AcquireDirect();
++  auto it = GuestObjects().find(guest_ptr);
++  if (it == GuestObjects().end() || it->second->handles_.empty()) return nullptr;
++  return retain_object(it->second);
++}
++
+ XObject::~XObject() {
++  if (guest_object_ptr_) {
++    auto global_lock = rex::thread::global_critical_region::AcquireDirect();
++    auto it = GuestObjects().find(guest_object_ptr_);
++    if (it != GuestObjects().end() && it->second == this) GuestObjects().erase(it);
++  }
+   // TODO: these are being asserted true... find out why
+   // assert_true(handles_.empty());
+   // assert_zero(pointer_ref_count_);
+@@ -213,7 +317,13 @@ X_STATUS XObject::Wait(uint32_t wait_reason, uint32_t processor_mode, uint32_t a
                                  : std::chrono::milliseconds::max();
  
    XThread::CheckTitleTermination();
@@ -21715,7 +22198,7 @@ index d358f399..5555adcd 100644
    XThread::CheckTitleTermination();
    switch (result) {
      case rex::thread::WaitResult::kSuccess:
-@@ -223,7 +311,11 @@ X_STATUS XObject::Wait(uint32_t wait_reason, uint32_t processor_mode, uint32_t a
+@@ -223,7 +333,11 @@ X_STATUS XObject::Wait(uint32_t wait_reason, uint32_t processor_mode, uint32_t a
        // Or X_STATUS_ALERTED?
        return X_STATUS_USER_APC;
      case rex::thread::WaitResult::kTimeout:
@@ -21727,7 +22210,7 @@ index d358f399..5555adcd 100644
        return X_STATUS_TIMEOUT;
      default:
      case rex::thread::WaitResult::kAbandoned:
-@@ -250,7 +342,11 @@ X_STATUS XObject::SignalAndWait(XObject* signal_object, XObject* wait_object, ui
+@@ -250,7 +364,11 @@ X_STATUS XObject::SignalAndWait(XObject* signal_object, XObject* wait_object, ui
        // Or X_STATUS_ALERTED?
        return X_STATUS_USER_APC;
      case rex::thread::WaitResult::kTimeout:
@@ -21739,7 +22222,7 @@ index d358f399..5555adcd 100644
        return X_STATUS_TIMEOUT;
      default:
      case rex::thread::WaitResult::kAbandoned:
-@@ -274,8 +370,14 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
+@@ -274,8 +392,14 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
  
    XThread::CheckTitleTermination();
    if (wait_type) {
@@ -21754,7 +22237,7 @@ index d358f399..5555adcd 100644
      XThread::CheckTitleTermination();
      switch (result.first) {
        case rex::thread::WaitResult::kSuccess:
-@@ -286,7 +388,11 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
+@@ -286,7 +410,11 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
          // Or X_STATUS_ALERTED?
          return X_STATUS_USER_APC;
        case rex::thread::WaitResult::kTimeout:
@@ -21766,7 +22249,7 @@ index d358f399..5555adcd 100644
          return X_STATUS_TIMEOUT;
        default:
        case rex::thread::WaitResult::kAbandoned:
-@@ -295,8 +401,14 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
+@@ -295,8 +423,14 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
          return X_STATUS_UNSUCCESSFUL;
      }
    } else {
@@ -21781,7 +22264,7 @@ index d358f399..5555adcd 100644
      XThread::CheckTitleTermination();
      switch (result) {
        case rex::thread::WaitResult::kSuccess:
-@@ -309,7 +421,11 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
+@@ -309,7 +443,11 @@ X_STATUS XObject::WaitMultiple(uint32_t count, XObject** objects, uint32_t wait_
          // Or X_STATUS_ALERTED?
          return X_STATUS_USER_APC;
        case rex::thread::WaitResult::kTimeout:
@@ -21793,6 +22276,52 @@ index d358f399..5555adcd 100644
          return X_STATUS_TIMEOUT;
        default:
        case rex::thread::WaitResult::kAbandoned:
+@@ -365,6 +503,7 @@ void XObject::SetNativePointer(uint32_t native_ptr, bool uninitialized) {
+   StashHandle(header, handle());
+ 
+   guest_object_ptr_ = native_ptr;
++  GuestObjects()[native_ptr] = this;
+ }
+ 
+ object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state, void* native_ptr,
+@@ -393,10 +532,25 @@ object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state, void* na
+     // TODO: assert if the type of the object != as_type
+     uint32_t handle = header->wait_list_blink;
+     auto object = kernel_state->object_table()->LookupObject<XObject>(handle);
+-
+-    // TODO(benvanik): assert nothing has been changed in the struct.
+-    return object;
+-  } else {
++    // The handle in the struct must still name an object of the struct's kind. It did not once: a
++    // game closed a socket twice, the second close took the event of a critical section that had
++    // been given the socket's handle in between, the next socket took that handle, and leaving the
++    // critical section "set" the socket, a crash. The table no longer lets go of these objects
++    // (ObjectTable::ReleaseHandle); if one is gone or is something else all the same, a new one is
++    // made rather than used.
++    const auto kind = object ? object->type() : XObject::Type::Undefined;
++    const bool right = (as_type == 0 || as_type == 1)   ? kind == XObject::Type::Event
++                       : as_type == 2                   ? kind == XObject::Type::Mutant
++                       : as_type == 5                   ? kind == XObject::Type::Semaphore
++                                                        : true;
++    if (right) return object;
++    static std::atomic<uint32_t> logged{0};
++    if (logged.fetch_add(1) < 16) {
++      REXSYS_WARN("GetNativeObject: handle {:08X} of a kernel object of type {} names {}; made again",
++                  handle, as_type, object ? "another kind of object" : "nothing");
++    }
++  }
++  {
+     // First use, create new.
+     // https://www.nirsoft.net/kernel_struct/vista/KOBJECTS.html
+     XObject* object = nullptr;
+@@ -443,6 +597,7 @@ object_ref<XObject> XObject::GetNativeObject(KernelState* kernel_state, void* na
+     // Stash pointer in struct.
+     // FIXME: This assumes the object contains a dispatch header (some don't!)
+     StashHandle(header, object->handle());
++    object->native_dispatch_ = true;
+ 
+     return object_ref<XObject>(object);
+   }
 diff --git a/src/system/xthread.cpp b/src/system/xthread.cpp
 index 77bce256..d49addbf 100644
 --- a/src/system/xthread.cpp
@@ -27228,3 +27757,139 @@ index 00000000..ef965e65
 +}
 +}// namespace picosha2
 +#endif  // PICOSHA2_H
+diff --git a/include/rex/system/xobject.h b/include/rex/system/xobject.h
+index 0a43f07e..df5ca9f0 100644
+--- a/include/rex/system/xobject.h
++++ b/include/rex/system/xobject.h
+@@ -161,6 +161,15 @@ class XObject {
+   const std::string& name() const { return name_; }
+   uint32_t guest_object() const { return guest_object_ptr_; }
+ 
++  // Made by GetNativeObject for a kernel object the game keeps in its own memory (an event inside a
++  // critical section, for one). The game never had a handle to it, so none of its closes can be
++  // meant for this object.
++  bool is_native_dispatch() const { return native_dispatch_; }
++
++  // The object whose guest structure is at this address, whatever that structure is (an enumerator's
++  // has no dispatch header, so GetNativeObject cannot tell it), or null.
++  static object_ref<XObject> FromGuestObject(uint32_t guest_ptr);
++
+   // Has this object been created for use by the host?
+   // Host objects are persisted through reloads/etc.
+   bool is_host_object() const { return host_object_; }
+@@ -243,6 +252,7 @@ class XObject {
+   // Guest pointer for kernel object. Remember: X_OBJECT_HEADER precedes this
+   // if we allocated it!
+   uint32_t guest_object_ptr_ = 0;
++  bool native_dispatch_ = false;
+   bool allocated_guest_object_ = false;
+ };
+ 
+diff --git a/src/kernel/xboxkrnl/xboxkrnl_ob.cpp b/src/kernel/xboxkrnl/xboxkrnl_ob.cpp
+index 5709e6d0..4161e73f 100644
+--- a/src/kernel/xboxkrnl/xboxkrnl_ob.cpp
++++ b/src/kernel/xboxkrnl/xboxkrnl_ob.cpp
+@@ -161,8 +161,22 @@ u32 ObDereferenceObject_entry(u32 native_ptr) {
+     return 0;
+   }
+ 
+-  auto object = XObject::GetNativeObject<XObject>(
+-      REX_KERNEL_STATE(), REX_KERNEL_MEMORY()->TranslateVirtual(native_ptr));
++  // Objects with a structure of their own, first: an enumerator's (XamGetPrivateEnumStructureFromHandle)
++  // has no dispatch header. Taken for one, its fields were an "event" never seen before: an event was
++  // made for it, its handle written over the enumerator's fields, and the event closed. The next
++  // dereference of that enumerator closed whatever had the handle by then: in The Beatles: Rock
++  // Band, which enumerates its downloads again and again, the event of a critical section, after
++  // which the thread that left it crashed; and no enumerator was ever freed.
++  if (auto object = XObject::FromGuestObject(native_ptr)) {
++    object->ReleaseHandle();
++    return 0;
++  }
++  // Else only an object already known by its header: nothing is made just to be let go.
++  auto* header = REX_KERNEL_MEMORY()->TranslateVirtual<X_DISPATCH_HEADER*>(native_ptr);
++  if (!header || header->wait_list_flink != kXObjSignature) {
++    return 0;
++  }
++  auto object = XObject::GetNativeObject<XObject>(REX_KERNEL_STATE(), header);
+   if (object) {
+     object->ReleaseHandle();
+   }
+diff --git a/src/system/util/object_table.cpp b/src/system/util/object_table.cpp
+index 6fbabd2c..84803546 100644
+--- a/src/system/util/object_table.cpp
++++ b/src/system/util/object_table.cpp
+@@ -16,6 +16,7 @@
+ #include <rex/stream.h>
+ #include <rex/system/util/object_table.h>
+ #include <rex/system/xobject.h>
++#include <rex/system/thread_state.h>
+ #include <rex/system/xthread.h>
+ 
+ namespace rex::system::util {
+@@ -51,6 +52,9 @@ X_STATUS ObjectTable::FindFreeSlot(uint32_t* out_slot) {
+     ObjectTableEntry& entry = table_[slot];
+     if (!entry.object) {
+       *out_slot = slot;
++      // The next one after this: handing out the lowest free slot gave a handle just closed to the
++      // next object at once, so a game's second close of an old handle hit whatever had it now.
++      last_free_entry_ = slot + 1 < table_capacity_ ? slot + 1 : 1;
+       return X_STATUS_SUCCESS;
+     }
+     scan_count++;
+@@ -165,6 +169,22 @@ X_STATUS ObjectTable::ReleaseHandle(X_HANDLE handle) {
+     return X_STATUS_INVALID_HANDLE;
+   }
+ 
++  if (!entry->object) {
++    return X_STATUS_SUCCESS;  // closed already
++  }
++  if (entry->handle_ref_count == 1 && entry->object->is_native_dispatch()) {
++    static uint32_t logged = 0;
++    if (logged < 16) {
++      ++logged;
++      auto* thread = XThread::GetCurrentThread();
++      auto* context = thread && thread->thread_state() ? thread->thread_state()->context() : nullptr;
++      REXSYS_WARN("ReleaseHandle: {:08X} is a kernel object in the game's memory, kept (released from "
++                  "{:08X}, thread {:08X})",
++                  handle, context ? uint32_t(context->lr) : 0u, thread ? thread->handle() : 0u);
++    }
++    return X_STATUS_SUCCESS;
++  }
++
+   if (--entry->handle_ref_count == 0) {
+     // No more references. Remove it from the table.
+     return RemoveHandle(handle);
+diff --git a/include/rex/system/kernel_state.h b/include/rex/system/kernel_state.h
+index 9b9cf9eb..2ec78242 100644
+--- a/include/rex/system/kernel_state.h
++++ b/include/rex/system/kernel_state.h
+@@ -319,7 +319,14 @@ class KernelState {
+                                   std::function<void()> post_callback = nullptr);
+   void CompleteOverlappedDeferredEx(
+       std::function<X_RESULT(uint32_t&, uint32_t&)> completion_callback, uint32_t overlapped_ptr,
+-      std::function<void()> pre_callback = nullptr, std::function<void()> post_callback = nullptr);
++      std::function<void()> pre_callback = nullptr, std::function<void()> post_callback = nullptr,
++      uint32_t delay_ms = kOverlappedDelayMs);
++  // How long a deferred operation waits before it runs. 100 ms suits what the player answers
++  // (dialogs); opening and listing content takes its own time and waits only long enough for the
++  // caller to have returned: The Beatles: Rock Band makes about ten of those for each download
++  // package before its song list, half a second each way for every one installed.
++  static constexpr uint32_t kOverlappedDelayMs = 100;
++  static constexpr uint32_t kOverlappedContentDelayMs = 2;
+ 
+   bool Save(stream::ByteStream* stream);
+   bool Restore(stream::ByteStream* stream);
+diff --git a/src/kernel/xam/xam_enum.cpp b/src/kernel/xam/xam_enum.cpp
+index 9dcab94e..ba383ae1 100644
+--- a/src/kernel/xam/xam_enum.cpp
++++ b/src/kernel/xam/xam_enum.cpp
+@@ -63,7 +63,8 @@ uint32_t xeXamEnumerate(uint32_t handle, uint32_t flags, mapped_void buffer_ptr,
+     return result;
+   } else if (overlapped_ptr) {
+     assert_true(!items_returned);
+-    REX_KERNEL_STATE()->CompleteOverlappedDeferredEx(run, overlapped_ptr);
++    REX_KERNEL_STATE()->CompleteOverlappedDeferredEx(run, overlapped_ptr, nullptr, nullptr,
++                                                      KernelState::kOverlappedContentDelayMs);
+     return X_ERROR_IO_PENDING;
+   } else {
+     assert_always();

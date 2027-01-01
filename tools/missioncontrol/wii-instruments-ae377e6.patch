@@ -1,0 +1,201 @@
+diff --git a/mc_mitm/source/controllers/wii_controller.cpp b/mc_mitm/source/controllers/wii_controller.cpp
+index ac8f4d1..76d6a87 100644
+--- a/mc_mitm/source/controllers/wii_controller.cpp
++++ b/mc_mitm/source/controllers/wii_controller.cpp
+@@ -233,6 +233,10 @@ namespace ams::controller {
+                 this->MapWiiUProControllerExtension(ext); break;
+             case WiiExtensionController_TaTaCon:
+                 this->MapTaTaConExtension(ext); break;
++            case WiiExtensionController_Guitar:
++                this->MapGuitarExtension(ext); break;
++            case WiiExtensionController_Drums:
++                this->MapDrumsExtension(ext); break;
+             case WiiExtensionController_BalanceBoard:
+                 this->MapBalanceBoardExtension(ext); break;
+             case WiiExtensionController_MotionPlus:
+@@ -342,6 +346,56 @@ namespace ams::controller {
+         m_buttons = button_state;
+     }
+ 
++    // Frets on the face buttons (and L), strum bar on the d-pad, whammy bar on the right stick.
++    void WiiController::MapGuitarExtension(const u8 ext[]) {
++        auto extension_data = reinterpret_cast<const WiiGuitarExtensionData *>(ext);
++
++        m_left_stick.SetValues(
++            static_cast<u16>(LeftStickScaleFactor * (extension_data->stick_x - 0x20) + SwitchAnalogStick::CenterValue) & SwitchAnalogStick::MaximumValue,
++            static_cast<u16>(LeftStickScaleFactor * (extension_data->stick_y - 0x20) + SwitchAnalogStick::CenterValue) & SwitchAnalogStick::MaximumValue
++        );
++
++        // The bar rests at about 0x10 and reaches about 0x1a.
++        const float whammy = std::clamp((static_cast<int>(extension_data->whammy) - 0x10) / 10.0f, 0.0f, 1.0f);
++        m_right_stick.SetValues(
++            static_cast<u16>(SwitchAnalogStick::CenterValue + whammy * (SwitchAnalogStick::MaximumValue - SwitchAnalogStick::CenterValue)),
++            SwitchAnalogStick::CenterValue
++        );
++
++        SwitchButtons button_state = m_buttons;
++        button_state.SetIf(SwitchButton::A,     !extension_data->green);
++        button_state.SetIf(SwitchButton::B,     !extension_data->red);
++        button_state.Assign(SwitchButton::Y,    !extension_data->yellow);
++        button_state.Assign(SwitchButton::X,    !extension_data->blue);
++        button_state.Assign(SwitchButton::L,    !extension_data->orange);
++        button_state.SetIf(SwitchButton::Up,    !extension_data->strum_up);
++        button_state.SetIf(SwitchButton::Down,  !extension_data->strum_down);
++        button_state.SetIf(SwitchButton::Minus, !extension_data->minus);
++        button_state.SetIf(SwitchButton::Plus,  !extension_data->plus);
++        m_buttons = button_state;
++    }
++
++    // Pads on the face buttons by colour, kick pedal on L, orange cymbal on R.
++    void WiiController::MapDrumsExtension(const u8 ext[]) {
++        auto extension_data = reinterpret_cast<const WiiDrumsExtensionData *>(ext);
++
++        m_left_stick.SetValues(
++            static_cast<u16>(LeftStickScaleFactor * (extension_data->stick_x - 0x20) + SwitchAnalogStick::CenterValue) & SwitchAnalogStick::MaximumValue,
++            static_cast<u16>(LeftStickScaleFactor * (extension_data->stick_y - 0x20) + SwitchAnalogStick::CenterValue) & SwitchAnalogStick::MaximumValue
++        );
++
++        SwitchButtons button_state = m_buttons;
++        button_state.SetIf(SwitchButton::A,     !extension_data->green);
++        button_state.SetIf(SwitchButton::B,     !extension_data->red);
++        button_state.Assign(SwitchButton::Y,    !extension_data->yellow);
++        button_state.Assign(SwitchButton::X,    !extension_data->blue);
++        button_state.Assign(SwitchButton::L,    !extension_data->kick);
++        button_state.Assign(SwitchButton::R,    !extension_data->orange);
++        button_state.SetIf(SwitchButton::Minus, !extension_data->minus);
++        button_state.SetIf(SwitchButton::Plus,  !extension_data->plus);
++        m_buttons = button_state;
++    }
++
+     void WiiController::MapBalanceBoardExtension(const u8 ext[]) {
+         auto extension = reinterpret_cast<const BalanceBoardExtensionData *>(ext);
+ 
+@@ -486,6 +540,8 @@ namespace ams::controller {
+                         case WiiExtensionController_Nunchuck:
+                         case WiiExtensionController_ClassicPro:
+                         case WiiExtensionController_TaTaCon:
++                        case WiiExtensionController_Guitar:
++                        case WiiExtensionController_Drums:
+                             m_orientation = WiiControllerOrientation_Vertical;
+                             R_TRY(this->SetReportMode(0x35));
+                             break;
+@@ -527,6 +583,13 @@ namespace ams::controller {
+                             // Set appropriate passthrough MotionPlus mode
+                             if (extension == WiiExtensionController_Nunchuck) {
+                                 R_TRY(this->ActivateMotionPlusNunchuckPassthrough());
++                            } else if ((extension == WiiExtensionController_Guitar) || (extension == WiiExtensionController_Drums)) {
++                                // Leave MotionPlus off, passthrough would alter the instrument's data
++                                m_extension = extension;
++                                m_orientation = WiiControllerOrientation_Vertical;
++                                m_mp_state_changing = false;
++                                R_TRY(this->SetReportMode(0x35));
++                                R_SUCCEED();
+                             } else {
+                                 R_TRY(this->ActivateMotionPlusClassicPassthrough());
+                             }
+@@ -598,6 +661,18 @@ namespace ams::controller {
+                     return WiiExtensionController_TaTaCon;
+                 case 0xA4200402:
+                     return WiiExtensionController_BalanceBoard;
++                case 0xA4200103: {
++                    // Guitars and drums share these bytes, the first byte of the full identifier tells them apart
++                    u8 variant = 0xff;
++                    if (R_FAILED(this->ReadMemory(0x04a400fa, 1, &variant))) {
++                        return WiiExtensionController_Unrecognised;
++                    }
++                    switch (variant) {
++                        case 0x00: return WiiExtensionController_Guitar;
++                        case 0x01: return WiiExtensionController_Drums;
++                        default:   return WiiExtensionController_Unrecognised;
++                    }
++                }
+                 default:
+                     return WiiExtensionController_Unrecognised;
+             }
+diff --git a/mc_mitm/source/controllers/wii_controller.hpp b/mc_mitm/source/controllers/wii_controller.hpp
+index f557c62..55a00b8 100644
+--- a/mc_mitm/source/controllers/wii_controller.hpp
++++ b/mc_mitm/source/controllers/wii_controller.hpp
+@@ -40,6 +40,8 @@ namespace ams::controller {
+         WiiExtensionController_MotionPlusClassicControllerPassthrough,
+         WiiExtensionController_TaTaCon,
+         WiiExtensionController_BalanceBoard,
++        WiiExtensionController_Guitar,
++        WiiExtensionController_Drums,
+         WiiExtensionController_Unrecognised,
+     };
+ 
+@@ -292,6 +294,64 @@ namespace ams::controller {
+         u8          : 0;
+     } PACKED;
+ 
++    // Guitar Hero (Wii) guitars. All buttons are 0 when pressed.
++    struct WiiGuitarExtensionData {
++        u8 stick_x    : 6;
++        u8            : 2;
++
++        u8 stick_y    : 6;
++        u8            : 2;
++
++        u8 touchbar   : 5;
++        u8            : 3;
++
++        u8 whammy     : 5;
++        u8            : 3;
++
++        u8            : 2;
++        u8 plus       : 1;
++        u8            : 1;
++        u8 minus      : 1;
++        u8            : 1;
++        u8 strum_down : 1;
++        u8            : 1;
++
++        u8 strum_up   : 1;
++        u8            : 2;
++        u8 yellow     : 1;
++        u8 green      : 1;
++        u8 blue       : 1;
++        u8 red        : 1;
++        u8 orange     : 1;
++    } PACKED;
++    static_assert(sizeof(WiiGuitarExtensionData) == 6);
++
++    // Guitar Hero World Tour (Wii) drums. All pads and buttons are 0 when hit.
++    struct WiiDrumsExtensionData {
++        u8 stick_x    : 6;
++        u8            : 2;
++
++        u8 stick_y    : 6;
++        u8            : 2;
++
++        u8 velocity[2];
++
++        u8            : 2;
++        u8 plus       : 1;
++        u8            : 1;
++        u8 minus      : 1;
++        u8            : 3;
++
++        u8            : 2;
++        u8 kick       : 1;
++        u8 blue       : 1;
++        u8 green      : 1;
++        u8 yellow     : 1;
++        u8 red        : 1;
++        u8 orange     : 1;
++    } PACKED;
++    static_assert(sizeof(WiiDrumsExtensionData) == 6);
++
+     struct BalanceBoardExtensionData {
+         u16 top_right;
+         u16 bottom_right;
+@@ -524,6 +584,8 @@ namespace ams::controller {
+             void MapClassicControllerExtension(const u8 ext[]);
+             void MapWiiUProControllerExtension(const u8 ext[]);
+             void MapTaTaConExtension(const u8 ext[]);
++            void MapGuitarExtension(const u8 ext[]);
++            void MapDrumsExtension(const u8 ext[]);
+             void MapBalanceBoardExtension(const u8 ext[]);
+             void MapMotionPlusExtension(const u8 ext[]);
+             void MapNunchuckExtensionPassthroughMode(const u8 ext[]);

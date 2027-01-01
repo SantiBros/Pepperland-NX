@@ -713,11 +713,13 @@ class NativeGraphicsSystem final : public rex::system::IGraphicsSystem {
           (s.vertex_bytes_copied - reported_render_.vertex_bytes_copied) >> 20);
       REXLOG_INFO(
           "[native] textures: {} made now, {} streamed in, {} replaced after use, {} lookups "
-          "answered empty (streaming or not handled)",
+          "answered empty (streaming or not handled); held: {} textures, {} resolved pictures ({} "
+          "forgotten so far)",
           s.textures_created - reported_render_.textures_created,
           s.textures_streamed - reported_render_.textures_streamed,
           s.textures_replaced - reported_render_.textures_replaced,
-          s.textures_pending - reported_render_.textures_pending);
+          s.textures_pending - reported_render_.textures_pending, s.textures_live,
+          s.resolves_live, s.resolves_dropped);
       {
         std::string uploads = renderer_.TakeTextureUploadReport();
         if (!uploads.empty()) {

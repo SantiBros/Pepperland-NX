@@ -13,6 +13,20 @@ tbrb_renderer = "native"
 # moment and plugged in again as the new instrument.
 tbrb_instruments = "guitar"
 
+# Real instruments over USB (dock, or a USB-C OTG adapter in handheld): Guitar Hero and Rock Band
+# guitars and drums of the Xbox 360 (USB cable or the Xbox 360 wireless receiver), of the PS3 and Rock
+# Band's Wii ones (with the USB dongle each came with). Nothing to choose: the port sees which it is,
+# and it plays as its player's instrument while it is plugged in. tbrb_usb_first_player: the player
+# the first one plays for (1-4); the next ones take the players after it.
+tbrb_usb_instruments = true
+tbrb_usb_first_player = 1
+
+# Guitar Hero instruments of the Wii, wireless: they plug into a Wii Remote, and the Wii Remote pairs
+# with the console through MissionControl, with the change in tools/missioncontrol. "on" for each
+# player who holds one, "off" for the others, separated by commas. SETTINGS > CONTROLS > Instrument
+# sets it for every player (Wii Guitar, Wii Guitar (Bass), Wii Drums).
+tbrb_real_instruments = "off"
+
 # Microphone for vocals. "auto": the Switch's audio input is the game's USB microphone: a headset
 # with a microphone on the 3.5 mm jack, or another input the system lists (a USB microphone in the
 # dock, if the system offers it to applications). The game sees a microphone while the input gives
@@ -77,6 +91,14 @@ tbrb_menu_opacity = 92
 # Also in SETTINGS > SYSTEM > Downloadable Content. Applies at the next start.
 tbrb_dlc = true
 tbrb_dlc_folder = ""
+
+# Custom songs: packages made by players for the Xbox 360 game go in their own folder, CustomSongs,
+# next to tbrb.nro (switch/tbrb-nx/CustomSongs/, folders inside it are fine). Both folders are read
+# each time the game starts, one apart from the other; custom songs in the dlc folder keep working.
+# tbrb_custom_songs_folder: another folder. Also in SETTINGS > SYSTEM > Downloadable Content (On,
+# Official Only, Custom Songs Only, Off). Applies at the next start.
+tbrb_custom_songs = true
+tbrb_custom_songs_folder = ""
 
 # Discord status with Switch Discord Activity (a homebrew background module): Discord shows "The
 # Beatles: Rock Band" and whether you are in the menus or playing a song, instead of "Homebrew". It

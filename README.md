@@ -136,6 +136,10 @@ your own copy of the game, unlock the port with it in your browser (on your phon
   the note plays), whammy on the right stick, or strum with the D-pad yourself. In 1.1.0 Auto Strum follows the song's
   chart: each press plays its note on time, a chord when all its frets are down, long notes stay held, and nothing
   plays that you didn't press.
+- **Real guitars and drums** *(new in 1.2.0)*. Guitar Hero and Rock Band instruments of the Xbox 360, the PS3 and the
+  Wii: see [Real guitars and drums](#instruments) for which connect how.
+- **Custom songs** *(new in 1.2.0)*. Packages made for the Xbox 360 game go in their own `CustomSongs` folder, read apart
+  from the official songs in `dlc`; **SETTINGS > SYSTEM > Downloadable Content** chooses either or both.
 - **Change instrument at once** *(new in 1.1.0)*. Guitar, bass, drums or vocals in **SETTINGS > CONTROLS >
   Instrument** works as soon as you choose it, without restarting the game.
 - **Drums and vocals** *(new in 1.1.0)*. Drums on buttons, as the PS3 game's controller mods play them (pads on the
@@ -226,7 +230,8 @@ your own copy of the game, unlock the port with it in your browser (on your phon
    | Games on Demand | the `454108B1` folder (`454108B1/00007000/…`) |
 
    Downloadable content, if you have it, goes in `switch/tbrb-nx/dlc/`: the DLC packages from your Xbox 360 (the
-   42-character files in `Content/0000000000000000/454108B1/00000002/`, or that whole `454108B1` folder).
+   42-character files in `Content/0000000000000000/454108B1/00000002/`, or that whole `454108B1` folder). Custom songs
+   (packages for the Xbox 360 game) go in `switch/tbrb-nx/CustomSongs/`; ones already in `dlc/` keep working.
 
 4. **Play.** Hold **R** while you start any game to open the Homebrew Menu, then choose **Pepperland NX**. Not from the
    Album: it doesn't have enough memory. For the fourth CPU core, start it from a Sphaira forwarder instead: see
@@ -338,6 +343,28 @@ and any shoulder button the kick.
 microphone into the 3.5 mm jack; the controller moves in the menus. Bluetooth headsets (AirPods and the like) can't be used as a microphone: the Switch's
 Bluetooth carries no microphone audio. Other inputs the system offers to applications, such as a USB microphone in
 the dock, are used if it lists them (untested).
+
+<a id="instruments"></a>
+
+### Real guitars and drums
+
+| Instrument | How it connects | What it needs |
+| --- | --- | --- |
+| Xbox 360 guitars and drums, wired | USB | The dock, or a USB-C OTG adapter in handheld |
+| Xbox 360 guitars and drums, wireless | USB, with the Xbox 360 wireless receiver | The receiver. They use Microsoft's own radio, not Bluetooth, so a Switch can't pair with them |
+| PS3 guitars and drums | USB, with the dongle each came with | The dongle |
+| Rock Band guitars and drums for Wii | USB, with the dongle each came with | The dongle. These aren't Bluetooth either |
+| Guitar Hero guitars and World Tour drums for Wii | **Bluetooth**, plugged into a Wii Remote | [MissionControl](https://github.com/ndeadly/MissionControl) with the change in [`tools/missioncontrol`](tools/missioncontrol) |
+
+**Over USB** there is nothing to set: plug it in, before or during the game, and it plays for player 1 next to that
+player's controller (the next instrument for player 2). Strum with the bar; Auto Strum doesn't touch it. The debug menu's
+Controls tab shows what is connected. If sys-con is installed it may take the Xbox 360 devices first; turn it off for them.
+
+**Over Bluetooth**, pair the Wii Remote, then choose **SETTINGS > CONTROLS > Instrument: Wii Guitar**, **Wii Guitar (Bass)** or
+**Wii Drums**.
+
+These were tested with simulated instruments sending the real ones' reports, not with the instruments themselves.
+Microphones over Bluetooth remain impossible: the Switch only sends sound to Bluetooth headsets.
 
 ## Settings
 
@@ -496,7 +523,13 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Status
 
-1.1.0 adds DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status, a new debug menu, the main thread
+1.2.0 adds real guitars and drums and a folder for custom songs, and fixes songs that did not start, scenery left from
+earlier songs, a crash in the menus and while loading, and freezes in songs. It was checked on a PC build of the same
+port: the instruments with simulated ones playing whole passages through the game (guitar on Easy and Expert, and drums),
+and the pictures and loading with setlists of up to seven songs and with 70 packages installed. **It has not been played on
+a console, or with a real instrument, yet.** If something goes wrong, please open an issue with the newest log.
+
+1.1.0 added DLC, Switch button prompts, drums, vocals, Theater Mode, Discord status, a new debug menu, the main thread
 first and the use of a fourth CPU core, and fixes buttons not read in songs and settings lost after a restart. Its
 changes were checked on a PC build of the same port. A test build was then played on a Switch Lite: four cores, DLC and
 Theater Mode worked there, and the crash it found in SETTINGS > CONTROLS and Theater Mode's extra sounds are fixed in
@@ -541,14 +574,16 @@ Updates**. See [Updating](#updating).
 
 **Can I share my `tbrb.nro`?** No: it is made from your copy of the game. Point people to the installer page.
 
-**Can I use a guitar controller?** The port is made for the Switch's own controllers (Joy-Con and the Pro Controller);
-other controllers are untested.
+**Can I use a guitar controller?** Yes, since 1.2.0: see [Real guitars and drums](#instruments). They were tested as
+simulated instruments, not real ones, so reports are welcome.
 
 **Can I sing with AirPods or another Bluetooth headset?** No. The Switch's Bluetooth sends sound to them but has no
 microphone audio from them, for any game, and a homebrew can't add it. Use a headset with a microphone on the 3.5 mm
 jack.
 
 **Where do the DLC songs go?** In `switch/tbrb-nx/dlc/`, as the packages from your Xbox 360. They are read as they are.
+Custom songs go in `switch/tbrb-nx/CustomSongs/`. A package that is skipped is listed with the reason in the debug menu's
+Game tab.
 
 **Does it use all four CPU cores?** When it is started with four: from a Sphaira forwarder installed with CPU Cores: 4
 (see [Four CPU cores](#four-cores)). From the Homebrew Menu every homebrew gets three.
