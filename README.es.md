@@ -257,8 +257,9 @@ instrumento es, cómo lo conectaste y qué Switch tienes, y adjunta el archivo m
 - **Canciones personalizadas** *(nuevo en la 1.2.0)*. Los paquetes hechos para el juego de Xbox 360 van en su propia
   carpeta, `CustomSongs`, leída aparte de las canciones oficiales de `dlc`; **AJUSTES > SISTEMA > Contenido
   descargable** elige unas, otras o ambas.
-- **Cambia de instrumento al momento** *(nuevo en la 1.1.0)*. Guitarra, bajo, batería o voz en **AJUSTES > CONTROLES >
-  Instrumento** funciona en cuanto lo eliges, sin reiniciar el juego.
+- **Cambia de instrumento al momento** *(nuevo en la 1.1.0)*. El instrumento de cada jugador (1-4) en **AJUSTES >
+  CONTROLES > Instrumentos** funciona en cuanto lo eliges, sin reiniciar el juego; en la sala de grupo, mantener
+  pulsado Menos (0,5 s) abre la misma lista.
 - **Batería y voz** *(nuevo en la 1.1.0)*. La batería con botones, como la tocan los mods de mando del juego de PS3
   (parches en los gatillos y botones superiores, el pedal en B), o con las letras. Canta con unos auriculares con
   micrófono en el conector de 3,5 mm: la entrada de audio de la Switch es el micrófono USB del juego, con la detección
@@ -463,11 +464,11 @@ quieras, o elige cómo funciona el Rasgueo automático en **AJUSTES > CONTROLES*
 
 Si calibraste el retardo con la versión de prueba de la 1.1.0, vuelve a calibrar.
 
-**Batería** (AJUSTES > CONTROLES > Instrumento: Batería): con el esquema **Gatillos** (por defecto), ZL rojo, L (o Y)
+**Batería** (AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Batería): con el esquema **Gatillos** (por defecto), ZL rojo, L (o Y)
 amarillo, R (o X) azul, ZR (o A) verde, y B o cruceta abajo el pedal; con **Letras**, A verde, B rojo, X azul,
 Y amarillo y cualquier botón superior el pedal.
 
-**Voz** (AJUSTES > CONTROLES > Instrumento: Voz, y AJUSTES > SONIDO > Micrófono): conecta unos auriculares con micrófono al conector de 3,5 mm; el mando
+**Voz** (AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Voz, y AJUSTES > SONIDO > Micrófono): conecta unos auriculares con micrófono al conector de 3,5 mm; el mando
 se mueve por los menús. Los auriculares Bluetooth (AirPods y similares) no se pueden usar como micrófono: el Bluetooth
 de la Switch no lleva el audio de un micrófono. Otras entradas que el sistema ofrezca a las aplicaciones, como un
 micrófono USB en el dock, se usan si las lista (sin probar).
@@ -489,8 +490,8 @@ siguiente instrumento, para el jugador 2). Rasguea con la barra; el Rasgueo auto
 del menú de depuración muestra lo que hay conectado. Si tienes sys-con instalado, puede quedarse antes con los
 dispositivos de Xbox 360: desactívalo para ellos.
 
-**Por Bluetooth**, empareja el mando de Wii y elige **AJUSTES > CONTROLES > Instrumento: Guitarra de Wii**, **Guitarra de Wii
-(bajo)** o **Batería de Wii**.
+**Por Bluetooth**, empareja el mando de Wii y elige **AJUSTES > CONTROLES > Instrumentos > Jugador 1-4: Guitarra de
+Wii**, **Guitarra de Wii (bajo)** o **Batería de Wii**.
 
 **Ninguno se ha probado todavía con el instrumento real**, solo con simulados en un PC. Si tienes uno,
 [tu prueba ayudaría mucho](#probado). Los
@@ -507,7 +508,7 @@ que caben en el menú del juego:
 | **Imagen** | **Brillo**; **Color** (natural, vivo o muy vivo); **Nitidez** (no, baja, media o alta); **Botones en pantalla** (Switch o Xbox 360) |
 | **Sonido** | **Volumen**; **Micrófono** (auriculares/USB o no) |
 | **Idioma** | Auto (el de la Switch) o inglés, francés, alemán, español, italiano |
-| **Controles** | **Instrumento** (guitarra, bajo, batería o voz, y la guitarra, el bajo y la batería de Wii para [MissionControl](#instrumentos); al momento); **Botones**; **Asignar botones**; **Rasgueo automático** (Inteligente, Simple o No, mira [Controles](#controles)); **Barra de vibrato** (stick derecho, stick izquierdo o no); **Botones de batería**; **Vibración** (no, o del 20 % al 100 %, 40 % por defecto; al elegirla da una vibración corta con la nueva intensidad) |
+| **Controles** | **Instrumentos** (cada uno de los Jugadores 1-4: guitarra, bajo, batería o voz, y la guitarra, el bajo y la batería de Wii para [MissionControl](#instrumentos); al momento; en la sala de grupo, mantener Menos abre la misma lista); **Botones**; **Asignar botones**; **Rasgueo automático** (Inteligente, Simple o No, mira [Controles](#controles)); **Barra de vibrato** (stick derecho, stick izquierdo o no); **Botones de batería**; **Vibración** (no, o del 20 % al 100 %, 40 % por defecto; al elegirla da una vibración corta con la nueva intensidad) |
 | **Sistema** | **Nombre del jugador**; **Actualizaciones** y **Buscar al iniciar** (si el juego busca una versión nueva al arrancar); **Estado en Discord**; **Imagen de Discord**; **Contenido descargable**; **B para volver** (B es "atrás" en los menús; con No, solo Y) |
 | **Modo Cine** | **Sonidos del juego** y **Sonido del público** (sí o no, los dos en no por defecto: si el Modo Cine reproduce los sonidos del juego y el público del escenario como en Juego rápido; se aplican al elegir MODO CINE); **Pantalla siempre encendida** (sí por defecto: la Switch no atenúa la pantalla ni se duerme mientras suena una canción) |
 

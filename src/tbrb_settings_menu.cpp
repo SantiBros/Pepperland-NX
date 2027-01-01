@@ -20,6 +20,8 @@
 //   {printf tbrb capture_poll}           0 while waiting, 1 once a button was taken (it is then
 //                                        set and saved: the layout becomes "custom"), 2 if the
 //                                        current one was kept (+, or 20 s)
+//   {printf tbrb lobby 1|0}              the band lobby opened or left: there Minus held opens
+//                                        the per-player instruments instead of No Fail
 // Any other use of printf runs the game's own function. Arguments are evaluated with the game's own
 // evaluator (sub_823A51E8), as its functions do.
 //
@@ -140,8 +142,11 @@ void TbrbCaptureStart(bool overdrive);
 int TbrbCapturePoll(std::string* button);
 void TbrbSetInSong(bool on);
 void TbrbSetSongMenu(bool on);
+void TbrbSetLobby(bool on);  // tbrb_input.cpp
 void TbrbTheaterSet(bool on);
 void TbrbInstrumentsChanged();  // tbrb_input.cpp
+std::array<std::string, 4> TbrbInstrumentsByPlayer();  // tbrb_input.cpp
+bool TbrbRealInstrument(uint32_t slot);  // tbrb_input.cpp
 void TbrbTheaterAwakeChanged();  // tbrb_theater.cpp
 // tbrb_song_chart.cpp
 void TbrbChartInstall(rex::Runtime* runtime);
@@ -563,7 +568,7 @@ struct Actions {
   bool label_shows_value;
 };
 
-// 1.1.0: the instrument every controller plays (tbrb_instruments; since the console test it changes
+// 1.1.0: each controller's instrument (tbrb_instruments; since the console test it changes
 // at once: the port's mapping, and each changed controller shown to the game as unplugged for a
 // moment and plugged in again, so the game reads its new type, tbrb_input.cpp), the drums' buttons,
 // the Discord status and the downloadable content.
@@ -572,24 +577,45 @@ const char* const kInstruments[] = {"guitar", "bass", "drums", "gamepad"};
 
 // 1.2.0: after them, the same played on a Guitar Hero Wii instrument (tbrb_real_instruments). USB
 // instruments need no choice: they are found when they are plugged in.
-int InstrumentCurrent() {
-  const std::string v = REXCVAR_GET(tbrb_instruments);
-  const std::string wii = REXCVAR_GET(tbrb_real_instruments);
-  if (wii != "on" && wii != "off" && !wii.empty()) return -1;  // per player, set in tbrb.toml
+int InstrumentChoice(const std::string& instrument, bool wii) {
   for (int k = 0; k < 4; ++k) {
-    if (v == kInstruments[k]) return wii == "on" && k < 3 ? k + 4 : k;
+    if (instrument == kInstruments[k]) return wii && k < 3 ? k + 4 : k;
   }
-  return -1;  // several instruments, set in tbrb.toml
+  return -1;
 }
 
-int InstrumentSelect(size_t choice) {
-  const bool wii = choice >= 4;
-  const char* name = kInstruments[wii ? choice - 4 : choice];
-  REXCVAR_SET(tbrb_real_instruments, std::string(wii ? "on" : "off"));
-  REXCVAR_SET(tbrb_instruments, std::string(name));
-  SaveSettings({{"tbrb_instruments", TomlString(name)},
-                {"tbrb_real_instruments", TomlString(wii ? "on" : "off")}});
+void SaveInstruments(const std::array<std::string, 4>& instruments,
+                     const std::array<bool, 4>& wii) {
+  std::string spec, reals;
+  for (size_t i = 0; i < instruments.size(); ++i) {
+    if (i) {
+      spec += ',';
+      reals += ',';
+    }
+    spec += instruments[i];
+    reals += wii[i] ? "on" : "off";
+  }
+  REXCVAR_SET(tbrb_instruments, spec);
+  REXCVAR_SET(tbrb_real_instruments, reals);
+  SaveSettings({{"tbrb_instruments", TomlString(spec)},
+                {"tbrb_real_instruments", TomlString(reals)}});
   TbrbInstrumentsChanged();  // the port's mapping now, and a replug so the game reads the new type
+}
+
+template <size_t Player>
+int PlayerInstrumentCurrent() {
+  return InstrumentChoice(TbrbInstrumentsByPlayer()[Player], TbrbRealInstrument(Player));
+}
+
+template <size_t Player>
+int PlayerInstrumentSelect(size_t choice) {
+  auto instruments = TbrbInstrumentsByPlayer();
+  std::array<bool, 4> wii = {};
+  for (size_t i = 0; i < wii.size(); ++i) wii[i] = TbrbRealInstrument(i);
+  const bool wii_choice = choice >= 4;
+  instruments[Player] = kInstruments[wii_choice ? choice - 4 : choice];
+  wii[Player] = wii_choice;
+  SaveInstruments(instruments, wii);
   return kNow;
 }
 
@@ -693,7 +719,10 @@ const Actions kActions[] = {
     {"tbrb_strum", StrumCurrent, StrumSelect, true},
     {"tbrb_rumble", RumbleCurrent, RumbleSelect, true},
     {"tbrb_update_check", UpdateCheckCurrent, UpdateCheckSelect, true},
-    {"tbrb_instrument", InstrumentCurrent, InstrumentSelect, true},
+    {"tbrb_instrument_player_1", PlayerInstrumentCurrent<0>, PlayerInstrumentSelect<0>, true},
+    {"tbrb_instrument_player_2", PlayerInstrumentCurrent<1>, PlayerInstrumentSelect<1>, true},
+    {"tbrb_instrument_player_3", PlayerInstrumentCurrent<2>, PlayerInstrumentSelect<2>, true},
+    {"tbrb_instrument_player_4", PlayerInstrumentCurrent<3>, PlayerInstrumentSelect<3>, true},
     {"tbrb_drum_layout", DrumLayoutCurrent, DrumLayoutSelect, true},
     {"tbrb_mic", MicCurrent, MicSelect, true},
     {"tbrb_discord", DiscordCurrent, DiscordSelect, true},
@@ -834,6 +863,10 @@ int Command(PPCContext& ctx, uint8_t* base, uint32_t nodes, int size) {
   }
   if (command == "song_menu") {  // {printf tbrb song_menu 1|0}: a menu over the song, or back to it
     TbrbSetSongMenu(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
+    return 0;
+  }
+  if (command == "lobby") {  // {printf tbrb lobby 1|0}: the band lobby is the current screen
+    TbrbSetLobby(size > 3 && EvaluatedInt(ctx, base, nodes + 24, 0) != 0);
     return 0;
   }
   // The song's chart for the auto strum (tbrb_song_chart.cpp): {printf tbrb chart_song SONG} and

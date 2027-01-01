@@ -3,6 +3,13 @@
 The full notes of the recent versions, with what was measured and what was not, are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
+## Unreleased
+
+- Instruments per player. SETTINGS > CONTROLS > Instruments chooses each of Players 1-4's instrument
+  (guitar, bass, drums, vocals, or the 1.2.0 Wii guitar, Wii Guitar (Bass) and Wii Drums options),
+  saving tbrb_instruments and tbrb_real_instruments per player; changes apply at once. In the band
+  lobby, holding Minus (0.5 s) opens the same list; a short press still toggles No Fail.
+
 ## 1.2.0
 
 - Real guitars and drums. Over USB (the dock, or a USB-C OTG adapter in handheld): Guitar Hero and Rock

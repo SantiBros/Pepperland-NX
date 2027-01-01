@@ -449,11 +449,11 @@ choose how Auto Strum works in **SETTINGS > CONTROLS**:
 
 If you calibrated the delay with 1.1.0's test build, calibrate again.
 
-**Drums** (SETTINGS > CONTROLS > Instrument: Drums): with the default **Triggers** layout, ZL red, L (or Y) yellow,
+**Drums** (SETTINGS > CONTROLS > Instruments > Player 1-4: Drums): with the default **Triggers** layout, ZL red, L (or Y) yellow,
 R (or X) blue, ZR (or A) green, and B or D-pad down the kick pedal; with **Letters**, A green, B red, X blue, Y yellow
 and any shoulder button the kick.
 
-**Vocals** (SETTINGS > CONTROLS > Instrument: Vocals, and SETTINGS > SOUND > Microphone): plug a headset with a
+**Vocals** (SETTINGS > CONTROLS > Instruments > Player 1-4: Vocals, and SETTINGS > SOUND > Microphone): plug a headset with a
 microphone into the 3.5 mm jack; the controller moves in the menus. Bluetooth headsets (AirPods and the like) can't be used as a microphone: the Switch's
 Bluetooth carries no microphone audio. Other inputs the system offers to applications, such as a USB microphone in
 the dock, are used if it lists them (untested).
@@ -474,8 +474,8 @@ the dock, are used if it lists them (untested).
 player's controller (the next instrument for player 2). Strum with the bar; Auto Strum doesn't touch it. The debug menu's
 Controls tab shows what is connected. If sys-con is installed it may take the Xbox 360 devices first; turn it off for them.
 
-**Over Bluetooth**, pair the Wii Remote, then choose **SETTINGS > CONTROLS > Instrument: Wii Guitar**, **Wii Guitar (Bass)** or
-**Wii Drums**.
+**Over Bluetooth**, pair the Wii Remote, then choose **SETTINGS > CONTROLS > Instruments > Player 1-4: Wii Guitar**,
+**Wii Guitar (Bass)** or **Wii Drums**.
 
 **None of these has been tested with the real instrument yet**, only with simulated ones on a PC. If you have one,
 [your test would help a lot](#tested).
@@ -492,7 +492,7 @@ game's menu has room for:
 | **Picture** | **Brightness**; **Color** (natural, vivid or very vivid); **Sharpness** (off, low, medium or high); **Button Prompts** (Switch or Xbox 360) |
 | **Sound** | **Volume**; **Microphone** (headset/USB or off) |
 | **Language** | Auto (the Switch's) or English, French, German, Spanish, Italian |
-| **Controls** | **Instrument** (guitar, bass, drums or vocals, and the Wii guitar, bass and drums for [MissionControl](#instruments); at once); **Layout**; **Button Mapping**; **Auto Strum** (Smart, Simple or Off, see [Controls](#controls)); **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
+| **Controls** | **Instruments** (each of Players 1-4: guitar, bass, drums or vocals, and the Wii guitar, bass and drums for [MissionControl](#instruments); at once; in the band lobby, holding Minus opens the same list); **Layout**; **Button Mapping**; **Auto Strum** (Smart, Simple or Off, see [Controls](#controls)); **Whammy Bar** (right stick, left stick or off); **Drums Layout**; **Vibration** (off, or 20 % to 100 %, 40 % by default; choosing it gives a short buzz at the new strength) |
 | **System** | **Player Name**; **Updates** and **Automatic Updates** (whether the game looks for a newer version when it starts); **Discord Status**; **Discord Picture**; **Downloadable Content**; **B Goes Back** (B is "back" in menus; off: only Y) |
 | **Theater Mode** | **Gameplay Sounds** and **Crowd Sounds** (on or off, both off by default: whether Theater Mode plays the gameplay sounds and the venue's crowd as Quickplay does; they apply when THEATER MODE is chosen); **Keep Screen On** (on by default: the Switch doesn't dim the screen or sleep while a song plays) |
 

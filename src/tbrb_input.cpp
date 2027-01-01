@@ -225,20 +225,34 @@ bool Unplugged(uint32_t slot) {
 std::array<std::atomic<uint8_t>, kMaxUsers> g_sub_types;
 std::atomic<bool> g_sub_types_ready{false};
 
-void ParseInstruments(bool replug = false) {
-  const std::string spec = REXCVAR_GET(tbrb_instruments);
+// The four controllers' instrument names from tbrb_instruments: a missing entry repeats the last
+// one ("gamepad", which keeps the controller's own type, when empty). Also read by the Settings
+// menu (TbrbInstrumentsByPlayer).
+std::array<std::string, kMaxUsers> InstrumentNames(std::string_view spec) {
   std::string_view rest = spec;
-  uint8_t last = kKeep;
-  uint8_t t[kMaxUsers] = {};
+  std::string last = "gamepad";
+  std::array<std::string, kMaxUsers> names;
   for (uint32_t i = 0; i < kMaxUsers; ++i) {
     if (!rest.empty()) {
       const size_t comma = rest.find(',');
       std::string_view item = rest.substr(0, comma);
       while (!item.empty() && item.front() == ' ') item.remove_prefix(1);
       while (!item.empty() && item.back() == ' ') item.remove_suffix(1);
-      last = SubTypeFor(item);
+      last = item.empty() ? "gamepad" : std::string(item);
       rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
     }
+    names[i] = last;
+  }
+  return names;
+}
+
+void ParseInstruments(bool replug = false) {
+  const std::string spec = REXCVAR_GET(tbrb_instruments);
+  const auto names = InstrumentNames(spec);
+  uint8_t last = kKeep;
+  uint8_t t[kMaxUsers] = {};
+  for (uint32_t i = 0; i < kMaxUsers; ++i) {
+    if (i == 0 || names[i] != names[i - 1]) last = SubTypeFor(names[i]);
     t[i] = last;
     const uint8_t was = g_sub_types[i].exchange(last, std::memory_order_relaxed);
     if (replug && was != last) g_replug_until[i].store(NowNs() + kReplugNs, std::memory_order_relaxed);
@@ -877,8 +891,17 @@ int TbrbCapturePoll(std::string* button) {
   return g_capture.result;
 }
 
-// SETTINGS > CONTROLS > Instrument chose another one (tbrb_settings_menu.cpp).
+// SETTINGS > CONTROLS > Instruments changed one or more controllers (tbrb_settings_menu.cpp).
 void TbrbInstrumentsChanged() { ParseInstruments(/*replug=*/true); }
+
+// The Settings menu's per-player instrument rows (tbrb_settings_menu.cpp).
+std::array<std::string, kMaxUsers> TbrbInstrumentsByPlayer() {
+  return InstrumentNames(REXCVAR_GET(tbrb_instruments));
+}
+
+// Whether this player holds a Wii instrument (tbrb_real_instruments), for the menu's row
+// (tbrb_settings_menu.cpp). The Wii instruments are the ones on a Wii Remote (tbrb_input.cpp).
+bool TbrbRealInstrument(uint32_t slot) { return RealInstrument(slot); }
 
 void TbrbLogInstrumentConfig() {
   ParseInstruments();
@@ -1034,6 +1057,73 @@ uint16_t TestPadXbox(uint8_t* lt, uint8_t* rt) {
 }  // namespace
 #endif
 
+// The band lobby (tbrb_menu_patch.cpp's script calls {printf tbrb lobby 1|0} as it opens and
+// leaves): Minus there is the game's No Fail toggle and, held, the per-player instruments' shortcut.
+std::atomic<bool> g_in_lobby{false};
+void TbrbSetLobby(bool on) { g_in_lobby.store(on, std::memory_order_relaxed); }
+
+// A held Minus in the band lobby opens the per-player instruments instead of toggling No Fail.
+// The lobby's script opens them on X (ShellOption) for a plain gamepad and the guitars, and on LB
+// (Option) for drums, whose button map has no ShellOption; Minus is Back, which the game toggles
+// No Fail on. Hide Back while it is held: a short press sends the Back tap when the button goes
+// up (the No Fail toggle as before); held long enough it sends one short open button instead (no
+// Back, so No Fail stays as it was).
+constexpr uint64_t kLobbyHoldNs = 500000000ull;
+constexpr uint64_t kLobbyPulseNs = 50000000ull;
+struct LobbyMinus {
+  uint64_t held_ns = 0;     // Minus went down in the lobby; 0 when it is up
+  uint64_t pulse_until = 0; // a synthetic button press still being emitted
+  uint16_t pulse_bit = 0;   // kX/kLeftShoulder after a hold, kBack after a short press
+};
+std::array<LobbyMinus, kMaxUsers> g_lobby_minus;
+
+bool FilterLobbyMinus(uint32_t slot, uint8_t* gamepad, bool minus_down, bool drums) {
+  LobbyMinus& s = g_lobby_minus[slot];
+  const bool lobby = g_in_lobby.load(std::memory_order_relaxed);
+  if (!lobby && !s.held_ns && !s.pulse_until) return false;
+  const uint64_t now = NowNs();
+  const uint16_t in = uint16_t(gamepad[0] << 8 | gamepad[1]);
+  const uint16_t shortcut = drums ? kLeftShoulder : kX;
+  uint16_t out = in;
+  if (s.held_ns) {
+    if (minus_down) {
+      if (now - s.held_ns >= kLobbyHoldNs && s.pulse_bit != shortcut) {
+        s.pulse_bit = shortcut;
+        s.pulse_until = now + kLobbyPulseNs;
+      }
+    } else {
+      if (s.pulse_bit != shortcut) {  // short: the No Fail toggle, as before
+        s.pulse_bit = kBack;
+        s.pulse_until = now + kLobbyPulseNs;
+      } else if (!s.pulse_until) {
+        s.pulse_bit = 0;
+      }
+      s.held_ns = 0;
+    }
+    out &= ~(kBack | shortcut);
+  } else if (lobby) {
+    out &= ~shortcut;  // no plain button: only a held Minus opens the instruments
+    if (minus_down) {
+      s.held_ns = now;
+      s.pulse_bit = 0;
+      s.pulse_until = 0;
+      out &= ~kBack;
+    }
+  }
+  if (s.pulse_until) {
+    if (now < s.pulse_until) {
+      out = (out & ~shortcut) | s.pulse_bit;
+    } else {
+      s.pulse_until = 0;
+      out &= ~shortcut;
+      if (!s.held_ns) s.pulse_bit = 0;
+    }
+  }
+  gamepad[0] = uint8_t(out >> 8);
+  gamepad[1] = uint8_t(out);
+  return true;  // rewritten: the game needs a new packet number
+}
+
 // r3 = user index, r4 = flags, r5 = X_INPUT_STATE* (packet number, then X_INPUT_GAMEPAD)
 REX_EXTERN(__wrap___imp__XamInputGetState) {
   const uint32_t user_index = ctx.r3.u32;
@@ -1083,28 +1173,33 @@ REX_EXTERN(__wrap___imp__XamInputGetState) {
     ctx.r3.u64 = 0x48F;  // ERROR_DEVICE_NOT_CONNECTED
     return;
   }
-  RecordPress(slot, base + state_ptr + 4);
-  if (CaptureStep(base + state_ptr + 4, slot)) return;
+  uint8_t* gamepad = base + state_ptr + 4;
+  RecordPress(slot, gamepad);
+  if (CaptureStep(gamepad, slot)) return;
   const uint8_t sub_type = SubTypeOf(slot);
+  const bool minus_down = (SwitchButtonsOf(gamepad) & kSwMinus) != 0;
+  bool rewritten = false;
   if (sub_type == 0x08) {  // drums
-    if (!ApplyDrums(base + state_ptr + 4, slot) && !has_usb) return;
-  } else if (sub_type != 0x06 && sub_type != 0x0B) {
-    return;  // a plain gamepad (vocals): as the SDK made it
-  } else {
-    ApplyGuitar(base + state_ptr + 4, slot);
+    rewritten = ApplyDrums(gamepad, slot);
+  } else if (sub_type == 0x06 || sub_type == 0x0B) {  // guitar or bass
+    ApplyGuitar(gamepad, slot);
+    rewritten = true;
   }
+  // A plain gamepad (vocals) is left as the SDK made it, except for the band lobby's shortcut.
   if (has_usb) {
     // On top of the controller's buttons, as the real guitar or kit sends them.
     if (rex::ui::GameInputBlocked()) usb = {};  // the debug menu has the controls
-    uint8_t* g = base + state_ptr + 4;
-    const uint16_t out = uint16_t(uint16_t(g[0] << 8 | g[1]) | usb.buttons);
-    g[0] = uint8_t(out >> 8);
-    g[1] = uint8_t(out);
+    const uint16_t out = uint16_t(uint16_t(gamepad[0] << 8 | gamepad[1]) | usb.buttons);
+    gamepad[0] = uint8_t(out >> 8);
+    gamepad[1] = uint8_t(out);
     if (sub_type != 0x08) {
-      StoreI16(g + 8, std::max(LoadI16(g + 8), usb.whammy));
-      if (usb.tilt) StoreI16(g + 10, usb.tilt);
+      StoreI16(gamepad + 8, std::max(LoadI16(gamepad + 8), usb.whammy));
+      if (usb.tilt) StoreI16(gamepad + 10, usb.tilt);
     }
+    rewritten = true;
   }
+  if (FilterLobbyMinus(slot, gamepad, minus_down, sub_type == 0x08)) rewritten = true;
+  if (!rewritten) return;
   // The SDK only changes dwPacketNumber when the Switch buttons change, and the game ignores a read
   // whose packet number did not change. The auto strum turns the strum on and off between button
   // changes, so in 0.0.10 (strum 25 ms after the press) the game almost never saw it; in 0.0.9 it
