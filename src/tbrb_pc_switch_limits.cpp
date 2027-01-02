@@ -115,7 +115,7 @@ extern "C" int pthread_tryjoin_np(pthread_t thread, void** result) {
 }
 
 // pthread_exit: newlib's just ends the thread. glibc's unwinds its stack first, which runs the
-// destructors of everything on it, so a leak the console has can be missing on the PC (1.2.1:
+// destructors of everything on it, so a leak the console has can be missing on the PC (1.2.0:
 // every guest thread that ended kept its XThread, held by a local of XThread::Exit).
 extern "C" void pthread_exit(void* result) {
   using Fn = void (*)(void*);

@@ -1,13 +1,12 @@
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.2.2
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.2.1
 
 English below, español más abajo.
 
-## What changed in 1.2.2
+## What changed in 1.2.1
 
 One fix, for freezes with many songs installed: a song that stayed on its first scene for ever, or a
 console that stopped responding until it was turned off with the power button. It happened with any song
-(custom, downloadable or from the disc), when playing and in Theater Mode. 1.2.1, never published, had
-only the first half of it.
+(custom, downloadable or from the disc), when playing and in Theater Mode.
 
 - **The cause.** For every package installed, the game asks the system to run a short task or two, each in a
   thread of its own. The port's SDK never let go of them when they ended, and two small pools of the Switch ran out:
@@ -22,11 +21,11 @@ only the first half of it.
   (`patches/sdk-rexglue-f5337cdc.diff`: `threading_posix.cpp`, `xthread.cpp`, `xam_task.cpp`, `xam_info.cpp`).
 - **Checked on the PC build**, with the songs, song cache and save of the console that froze (97 packages, 122 songs), its
   limit of 96 threads, and threads that end as the Switch's do. `tools/checks/hos_blocks` replays the memory calls of the
-  session through the SDK's own Switch code, over an emulated kernel: 1.2.1
-  needed 1401 page tables and 1.2.2 needs 269, 8 more than before any package is opened.
+  session through the SDK's own Switch code, over an emulated kernel: giving
+  back only the threads, it needed 1401 page tables; now it needs 269, 8 more than before any package is opened.
   `tools/checks/thread_join_check.cpp` makes 12,000 threads from four at once: 19 at most at a time, none lost.
 - **New line in the log**, every 15 seconds: `diag: kernel memory`, with the blocks and page tables in use.
-- **Not checked yet:** 1.2.2 on a console.
+- **Not checked yet:** 1.2.1 on a console.
 
 ## What changed in 1.2.0
 
@@ -941,14 +940,13 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ---
 
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.2.2
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.2.1
 
-## Cambios en la 1.2.2
+## Cambios en la 1.2.1
 
 Un arreglo, para las congelaciones con muchas canciones instaladas: una canción que se quedaba para siempre en
 su primera escena, o una consola que dejaba de responder hasta apagarla con el botón de encendido. Pasaba con
-cualquier canción (personalizada, descargable o del disco), al tocar y en el Modo Cine. La 1.2.1, que no se publicó,
-solo tenía la primera mitad.
+cualquier canción (personalizada, descargable o del disco), al tocar y en el Modo Cine.
 
 - **La causa.** Por cada paquete instalado, el juego le pide al sistema una o dos tareas cortas, cada una en un hilo
   propio. El SDK del port nunca las soltaba al terminar, y se agotaban dos reservas pequeñas de la Switch:
@@ -965,12 +963,12 @@ solo tenía la primera mitad.
   `xam_info.cpp`).
 - **Comprobado en la versión para PC**, con las canciones, la caché y la partida de la consola que se congelaba (97
   paquetes, 122 canciones), su límite de 96 hilos, e hilos que terminan como los de la Switch. `tools/checks/hos_blocks`
-  repite las llamadas de memoria de la sesión con el propio código de Switch del SDK, sobre un kernel emulado: la 1.2.1
-  necesitaba 1401 tablas de páginas y la 1.2.2 necesita 269, 8 más que antes de abrir ningún paquete.
+  repite las llamadas de memoria de la sesión con el propio código de Switch del SDK, sobre un kernel emulado: devolviendo
+  solo los hilos, necesitaba 1401 tablas de páginas; ahora necesita 269, 8 más que antes de abrir ningún paquete.
   `tools/checks/thread_join_check.cpp` crea 12.000 hilos desde cuatro a la vez: 19 como máximo al mismo tiempo, ninguno
   perdido.
 - **Línea nueva en el log**, cada 15 segundos: `diag: kernel memory`, con los bloques y tablas de páginas en uso.
-- **Sin comprobar todavía:** la 1.2.2 en una consola.
+- **Sin comprobar todavía:** la 1.2.1 en una consola.
 
 ## Cambios en la 1.2.0
 

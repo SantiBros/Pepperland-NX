@@ -2,7 +2,7 @@
 //
 // Horizon describes a process's memory with blocks (one per run of pages with the same state) from a
 // pool of 20,000 for the application. With the pool empty every call that maps memory fails with
-// 2001-0103 (0xCE01), the graphics driver's too, and the console ends up frozen: 1.2.0 and 1.2.1 with
+// 2001-0103 (0xCE01), the graphics driver's too, and the console ends up frozen: 1.2.0 with
 // about a hundred song packages.
 //
 // This runs the SDK's real guest_memory_switch.cpp on a PC over an emulated block table, with the
@@ -13,8 +13,9 @@
 //     tools/checks/hos_blocks/guest_memory_check.cpp -o /tmp/gmc && /tmp/gmc SESSION.trace
 //
 // The trace is what the PC test build writes with REX_GM_TRACE=SESSION.trace. Run it with
-// TBRB_TEST_THREAD_LIMIT=95 too, so its threads end as the console's do. With 97 packages 1.2.1 needed
-// 1401 page tables; from 1.2.2 on it is 269, 8 more than before any package is opened.
+// TBRB_TEST_THREAD_LIMIT=95 too, so its threads end as the console's do. With 97 packages it took
+// 1401 page tables when only the ended threads were given back; since 1.2.1 it is 269, 8 more than
+// before any package is opened.
 //
 // A trace line: "<seconds> <op> <window address> <length> <access> <offset>", hexadecimal; op is V
 // (view), C (commit), R (reserve), D (decommit), P (protect).

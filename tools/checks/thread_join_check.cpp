@@ -1,4 +1,4 @@
-// thread_join_check.cpp: the SDK's threads give their place back when they end (1.2.2).
+// thread_join_check.cpp: the SDK's threads give their place back when they end (1.2.1).
 //
 // Horizon gives an application 96 threads, and one that has ended counts until it is joined. This
 // makes thousands of short rex::thread::Thread, as the game does for every song package it opens,

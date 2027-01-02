@@ -133,7 +133,7 @@ struct GpuLoad {
 
 // What this program takes of two small kernel pools: memory blocks (20,000 for an application) and
 // page tables (a few thousand, for every program of the console). When either runs out, every call
-// that maps memory fails with 2001-0103, the driver's too, and the console freezes: 1.2.1 and before,
+// that maps memory fails with 2001-0103, the driver's too, and the console freezes: 1.2.0 and before,
 // with many song packages. The page tables are worked out from the blocks: one for each 2 MB region
 // that isn't mapped whole by one block.
 void LogKernelMemory() {

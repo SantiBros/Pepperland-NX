@@ -3,14 +3,14 @@
 The full notes of the recent versions, with what was measured and what was not, are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
-## 1.2.2
+## 1.2.1
 
 - Fixed: with many songs installed (custom ones, downloadable content or both), songs froze on their first
   scene, or the whole console stopped responding, in normal play and in Theater Mode, whatever song was
   chosen. The game runs a short task or two for every package, and the port never let go of them when they
   ended: each kept a thread, of the 96 an application can have, and several small pieces of memory, which used up
   the system's own tables for describing memory. Both are now given back. Nothing else changes, except a line in
-  the log with how much of those tables is in use. (1.2.1, never published, only gave back the threads.)
+  the log with how much of those tables is in use.
 
 ## 1.2.0
 

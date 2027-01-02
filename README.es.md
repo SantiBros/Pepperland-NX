@@ -663,7 +663,7 @@ Más detalles y mediciones en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Estado
 
-La 1.2.2 arregla que las canciones, o la consola entera, se congelaran con muchas canciones personalizadas o contenido
+La 1.2.1 arregla que las canciones, o la consola entera, se congelaran con muchas canciones personalizadas o contenido
 descargable instalados. Se reprodujo y se comprobó en un PC con los límites de la Switch y una colección de 97
 paquetes; todavía no se ha probado en una consola.
 
