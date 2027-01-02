@@ -663,6 +663,10 @@ Más detalles y mediciones en [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Estado
 
+La 1.2.1 arregla que las canciones, o la consola entera, se congelaran con muchas canciones personalizadas o contenido
+descargable instalados. Se reprodujo y se comprobó en un PC con el límite de hilos de la Switch y una colección de 97
+paquetes; todavía no se ha probado en una consola.
+
 La 1.2.0 añade guitarras y baterías reales y una carpeta para canciones personalizadas, y arregla canciones que no
 empezaban, escenarios de canciones anteriores que se quedaban, un cierre en los menús y al cargar, y congelaciones en
 las canciones. Se comprobó en una versión para PC del mismo port: los instrumentos, simulados, tocando pasajes enteros

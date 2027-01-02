@@ -1,6 +1,28 @@
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.2.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.2.1
 
 English below, español más abajo.
+
+## What changed in 1.2.1
+
+One fix, for freezes with many songs installed: a song that stayed on its first scene for ever, or a
+console that stopped responding until it was turned off with the power button. It happened with any song
+(custom, downloadable or from the disc), when playing and in Theater Mode.
+
+- **The cause.** The Switch lets an application have 96 threads, and one that has ended still counts until
+  the program gives it back. The game starts a short thread or two for each package it opens, and the port's
+  SDK never gave back the ones that ended, each with 16 MB of stack. With 97 packages installed, the console
+  logs show the limit reached before the song list opened. From then on the game could not start the threads
+  that play a song's audio, and the song's clock never moved; in the last of those sessions the graphics
+  driver could not get memory from the system either.
+- **The fix.** Ended threads are given back when the next one is made, once each, without waiting for any
+  (`patches/sdk-rexglue-f5337cdc.diff`, `src/core/threading_posix.cpp`).
+- **Checked on the PC build, with the console's limit of 96 set** (`TBRB_TEST_THREAD_LIMIT`) and the same
+  97 packages, 122 songs: 1.2.0 stops at the first scene as on the console, its clock at 0.00 s, and without
+  the limit it gathers 234 threads. 1.2.1 never has more than 44. Custom songs, downloadable ones and ones
+  from the disc played to their end one after another in a setlist, and in Theater Mode.
+  `tools/checks/thread_join_check.cpp` makes 12,000 threads from four at once: 18 at most at a time, none
+  lost.
+- **Not checked yet:** 1.2.1 on a console.
 
 ## What changed in 1.2.0
 
@@ -915,7 +937,29 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ---
 
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.2.0
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.2.1
+
+## Cambios en la 1.2.1
+
+Un arreglo, para las congelaciones con muchas canciones instaladas: una canción que se quedaba para siempre en
+su primera escena, o una consola que dejaba de responder hasta apagarla con el botón de encendido. Pasaba con
+cualquier canción (personalizada, descargable o del disco), al tocar y en el Modo Cine.
+
+- **La causa.** La Switch deja tener 96 hilos a una aplicación, y uno que ya terminó sigue contando hasta que
+  el programa lo devuelve. El juego inicia uno o dos hilos cortos por cada paquete que abre, y el SDK del port
+  nunca devolvía los que terminaban, cada uno con 16 MB de pila. Con 97 paquetes instalados, los logs de la
+  consola muestran que se llegaba al límite antes de abrirse la lista de canciones. Desde ahí el juego no podía
+  iniciar los hilos que reproducen el audio, y el reloj de la canción no avanzaba; en la última de esas
+  sesiones, el controlador gráfico tampoco pudo obtener memoria del sistema.
+- **El arreglo.** Los hilos terminados se devuelven al crear el siguiente, una sola vez cada uno y sin esperar a
+  ninguno (`patches/sdk-rexglue-f5337cdc.diff`, `src/core/threading_posix.cpp`).
+- **Comprobado en la versión para PC, con el límite de 96 de la consola** (`TBRB_TEST_THREAD_LIMIT`) y los mismos
+  97 paquetes, 122 canciones: la 1.2.0 se queda en la primera escena igual que en la consola, con el reloj en
+  0.00 s, y sin el límite acumula 234 hilos. La 1.2.1 nunca pasa de 44. Canciones personalizadas, descargables
+  y del disco sonaron hasta el final una tras otra en una lista, y en el Modo Cine.
+  `tools/checks/thread_join_check.cpp` crea 12.000 hilos desde cuatro a la vez: 18 como máximo al mismo tiempo,
+  ninguno perdido.
+- **Sin comprobar todavía:** la 1.2.1 en una consola.
 
 ## Cambios en la 1.2.0
 

@@ -3,6 +3,15 @@
 The full notes of the recent versions, with what was measured and what was not, are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
+## 1.2.1
+
+- Fixed: with many songs installed (custom ones, downloadable content or both), songs froze on their first
+  scene, or the whole console stopped responding, in normal play and in Theater Mode, whatever song was
+  chosen. The Switch lets an application have 96 threads. The game starts a short one or two for every
+  package it opens, and when they ended the port never gave them back: a few dozen packages used
+  them all up, and the game could not start the threads that play a song. Ended threads are now given back,
+  with the memory they held. Nothing else changes.
+
 ## 1.2.0
 
 - Real guitars and drums. Over USB (the dock, or a USB-C OTG adapter in handheld): Guitar Hero and Rock
