@@ -1,28 +1,32 @@
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.2.1
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) for Nintendo Switch — 1.2.2
 
 English below, español más abajo.
 
-## What changed in 1.2.1
+## What changed in 1.2.2
 
 One fix, for freezes with many songs installed: a song that stayed on its first scene for ever, or a
 console that stopped responding until it was turned off with the power button. It happened with any song
-(custom, downloadable or from the disc), when playing and in Theater Mode.
+(custom, downloadable or from the disc), when playing and in Theater Mode. 1.2.1, never published, had
+only the first half of it.
 
-- **The cause.** The Switch lets an application have 96 threads, and one that has ended still counts until
-  the program gives it back. The game starts a short thread or two for each package it opens, and the port's
-  SDK never gave back the ones that ended, each with 16 MB of stack. With 97 packages installed, the console
-  logs show the limit reached before the song list opened. From then on the game could not start the threads
-  that play a song's audio, and the song's clock never moved; in the last of those sessions the graphics
-  driver could not get memory from the system either.
-- **The fix.** Ended threads are given back when the next one is made, once each, without waiting for any
-  (`patches/sdk-rexglue-f5337cdc.diff`, `src/core/threading_posix.cpp`).
-- **Checked on the PC build, with the console's limit of 96 set** (`TBRB_TEST_THREAD_LIMIT`) and the same
-  97 packages, 122 songs: 1.2.0 stops at the first scene as on the console, its clock at 0.00 s, and without
-  the limit it gathers 234 threads. 1.2.1 never has more than 44. Custom songs, downloadable ones and ones
-  from the disc played to their end one after another in a setlist, and in Theater Mode.
-  `tools/checks/thread_join_check.cpp` makes 12,000 threads from four at once: 18 at most at a time, none
-  lost.
-- **Not checked yet:** 1.2.1 on a console.
+- **The cause.** For every package installed, the game asks the system to run a short task or two, each in a
+  thread of its own. The port's SDK never let go of them when they ended, and two small pools of the Switch ran out:
+  - Threads. An application can have 96, and one that has ended counts until the program gives it back. 1.2.0 ran
+    out with 97 packages, and the game could not start the threads that play a song.
+  - Kernel memory for describing memory. Each task left six or seven separate 4 KB pieces of the game's memory, and
+    each piece takes a page table from a pool that every program of the console shares. With those gone, nothing could
+    map memory, the graphics driver included, and the whole console froze (2001-0103, `0xCE01` in the log).
+- **The fix.** A thread that ends is given back when the next one is made, once, and its object goes with it: the task's
+  handle, which the game never receives, is closed, and the last reference goes once the thread is really out (newlib's
+  `pthread_exit` runs no destructors). The small blocks the game's library asks for share pages
+  (`patches/sdk-rexglue-f5337cdc.diff`: `threading_posix.cpp`, `xthread.cpp`, `xam_task.cpp`, `xam_info.cpp`).
+- **Checked on the PC build**, with the songs, song cache and save of the console that froze (97 packages, 122 songs), its
+  limit of 96 threads, and threads that end as the Switch's do. `tools/checks/hos_blocks` replays the memory calls of the
+  session through the SDK's own Switch code, over an emulated kernel: 1.2.1
+  needed 1401 page tables and 1.2.2 needs 269, 8 more than before any package is opened.
+  `tools/checks/thread_join_check.cpp` makes 12,000 threads from four at once: 19 at most at a time, none lost.
+- **New line in the log**, every 15 seconds: `diag: kernel memory`, with the blocks and page tables in use.
+- **Not checked yet:** 1.2.2 on a console.
 
 ## What changed in 1.2.0
 
@@ -937,29 +941,36 @@ is in `logs/rex/`, delete it unless asked for it: it turns on stack sampling, wh
 
 ---
 
-# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.2.1
+# Pepperland NX: The Beatles: Rock Band (Xbox 360) para Nintendo Switch — 1.2.2
 
-## Cambios en la 1.2.1
+## Cambios en la 1.2.2
 
 Un arreglo, para las congelaciones con muchas canciones instaladas: una canción que se quedaba para siempre en
 su primera escena, o una consola que dejaba de responder hasta apagarla con el botón de encendido. Pasaba con
-cualquier canción (personalizada, descargable o del disco), al tocar y en el Modo Cine.
+cualquier canción (personalizada, descargable o del disco), al tocar y en el Modo Cine. La 1.2.1, que no se publicó,
+solo tenía la primera mitad.
 
-- **La causa.** La Switch deja tener 96 hilos a una aplicación, y uno que ya terminó sigue contando hasta que
-  el programa lo devuelve. El juego inicia uno o dos hilos cortos por cada paquete que abre, y el SDK del port
-  nunca devolvía los que terminaban, cada uno con 16 MB de pila. Con 97 paquetes instalados, los logs de la
-  consola muestran que se llegaba al límite antes de abrirse la lista de canciones. Desde ahí el juego no podía
-  iniciar los hilos que reproducen el audio, y el reloj de la canción no avanzaba; en la última de esas
-  sesiones, el controlador gráfico tampoco pudo obtener memoria del sistema.
-- **El arreglo.** Los hilos terminados se devuelven al crear el siguiente, una sola vez cada uno y sin esperar a
-  ninguno (`patches/sdk-rexglue-f5337cdc.diff`, `src/core/threading_posix.cpp`).
-- **Comprobado en la versión para PC, con el límite de 96 de la consola** (`TBRB_TEST_THREAD_LIMIT`) y los mismos
-  97 paquetes, 122 canciones: la 1.2.0 se queda en la primera escena igual que en la consola, con el reloj en
-  0.00 s, y sin el límite acumula 234 hilos. La 1.2.1 nunca pasa de 44. Canciones personalizadas, descargables
-  y del disco sonaron hasta el final una tras otra en una lista, y en el Modo Cine.
-  `tools/checks/thread_join_check.cpp` crea 12.000 hilos desde cuatro a la vez: 18 como máximo al mismo tiempo,
-  ninguno perdido.
-- **Sin comprobar todavía:** la 1.2.1 en una consola.
+- **La causa.** Por cada paquete instalado, el juego le pide al sistema una o dos tareas cortas, cada una en un hilo
+  propio. El SDK del port nunca las soltaba al terminar, y se agotaban dos reservas pequeñas de la Switch:
+  - Los hilos. Una aplicación puede tener 96, y uno que ya terminó cuenta hasta que el programa lo devuelve. La 1.2.0 los
+    agotaba con 97 paquetes, y el juego no podía iniciar los hilos que reproducen una canción.
+  - La memoria del kernel para describir la memoria. Cada tarea dejaba seis o siete trozos sueltos de 4 KB de la memoria
+    del juego, y cada trozo gasta una tabla de páginas de una reserva que comparten todos los programas de la consola. Sin
+    ellas nada podía asignar memoria, tampoco el controlador gráfico, y se congelaba la consola entera (2001-0103,
+    `0xCE01` en el log).
+- **El arreglo.** Un hilo que termina se devuelve al crear el siguiente, una sola vez, y su objeto se va con él: se cierra
+  el identificador de la tarea, que el juego nunca recibe, y la última referencia se suelta cuando el hilo ya ha salido
+  del todo (el `pthread_exit` de newlib no ejecuta destructores). Los bloques pequeños que pide la biblioteca del juego
+  comparten páginas (`patches/sdk-rexglue-f5337cdc.diff`: `threading_posix.cpp`, `xthread.cpp`, `xam_task.cpp`,
+  `xam_info.cpp`).
+- **Comprobado en la versión para PC**, con las canciones, la caché y la partida de la consola que se congelaba (97
+  paquetes, 122 canciones), su límite de 96 hilos, e hilos que terminan como los de la Switch. `tools/checks/hos_blocks`
+  repite las llamadas de memoria de la sesión con el propio código de Switch del SDK, sobre un kernel emulado: la 1.2.1
+  necesitaba 1401 tablas de páginas y la 1.2.2 necesita 269, 8 más que antes de abrir ningún paquete.
+  `tools/checks/thread_join_check.cpp` crea 12.000 hilos desde cuatro a la vez: 19 como máximo al mismo tiempo, ninguno
+  perdido.
+- **Línea nueva en el log**, cada 15 segundos: `diag: kernel memory`, con los bloques y tablas de páginas en uso.
+- **Sin comprobar todavía:** la 1.2.2 en una consola.
 
 ## Cambios en la 1.2.0
 

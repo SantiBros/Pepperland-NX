@@ -3,14 +3,14 @@
 The full notes of the recent versions, with what was measured and what was not, are in
 [docs/INSTALL.md](docs/INSTALL.md).
 
-## 1.2.1
+## 1.2.2
 
 - Fixed: with many songs installed (custom ones, downloadable content or both), songs froze on their first
   scene, or the whole console stopped responding, in normal play and in Theater Mode, whatever song was
-  chosen. The Switch lets an application have 96 threads. The game starts a short one or two for every
-  package it opens, and when they ended the port never gave them back: a few dozen packages used
-  them all up, and the game could not start the threads that play a song. Ended threads are now given back,
-  with the memory they held. Nothing else changes.
+  chosen. The game runs a short task or two for every package, and the port never let go of them when they
+  ended: each kept a thread, of the 96 an application can have, and several small pieces of memory, which used up
+  the system's own tables for describing memory. Both are now given back. Nothing else changes, except a line in
+  the log with how much of those tables is in use. (1.2.1, never published, only gave back the threads.)
 
 ## 1.2.0
 

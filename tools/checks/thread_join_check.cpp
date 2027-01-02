@@ -1,4 +1,4 @@
-// thread_join_check.cpp: the SDK's threads give their place back when they end (1.2.1).
+// thread_join_check.cpp: the SDK's threads give their place back when they end (1.2.2).
 //
 // Horizon gives an application 96 threads, and one that has ended counts until it is joined. This
 // makes thousands of short rex::thread::Thread, as the game does for every song package it opens,
@@ -26,6 +26,7 @@
 #include <vector>
 
 #include <rex/thread.h>
+#include <rex/thread/when_ended.h>
 
 namespace {
 constexpr size_t kLimit = 96;
@@ -34,6 +35,7 @@ std::set<pthread_t>& Open() {  // a library can make a thread before this file's
   static auto* open = new std::set<pthread_t>;
   return *open;
 }
+std::atomic<size_t> g_actions{0};  // rex::thread::RunWhenEnded
 size_t g_peak = 0, g_made = 0, g_refused = 0, g_bad_joins = 0;
 }  // namespace
 
@@ -79,6 +81,8 @@ int main() {
       p.create_suspended = kind == 2 || kind == 5;
       auto t = Thread::Create(p, [&ran, kind] {
         ++ran;
+        // What a guest thread leaves for later: its own object (XThread::Exit).
+        if (kind == 1 || kind == 4) rex::thread::RunWhenEnded([] { ++g_actions; });
         if (kind == 1 || kind == 4) Thread::Exit(7);
       });
       if (!t) { ++failed; continue; }
@@ -110,10 +114,11 @@ int main() {
   auto last = Thread::Create(p, [] {});  // joins what is left
   rex::thread::Wait(last.get(), false);
   std::lock_guard<std::mutex> lock(g_mutex);
-  const bool ok = ran == kMakers * kRounds && !failed && !g_bad_joins && Open() == before;
+  const bool ok = ran == kMakers * kRounds && !failed && !g_bad_joins && Open() == before &&
+                  g_actions == size_t(kMakers * kRounds / 3);
   std::printf("%zu threads made, peak %zu of %zu, %zu refused and tried again, %d failed, %zu joined twice, "
-              "%zu left (%zu of them from before the test): %s\n", g_made, g_peak, kLimit, g_refused, failed.load(), g_bad_joins, Open().size(),
-              before.size(), ok ? "PASS" : "FAIL");
+              "%zu left (%zu of them from before the test), %zu of %d things left run: %s\n", g_made, g_peak, kLimit, g_refused, failed.load(), g_bad_joins, Open().size(),
+              before.size(), g_actions.load(), kMakers * kRounds / 3, ok ? "PASS" : "FAIL");
   std::fflush(stdout);
   _exit(ok ? 0 : 1);
 }

@@ -2789,6 +2789,28 @@ index 352af674..bae1eb68 100644
  #elif REX_PLATFORM_LINUX || REX_PLATFORM_MAC
    ucontext_t context_{};
    std::vector<uint8_t> stack_;
+diff --git a/include/rex/thread/when_ended.h b/include/rex/thread/when_ended.h
+new file mode 100644
+index 00000000..e13f1cb3
+--- /dev/null
++++ b/include/rex/thread/when_ended.h
+@@ -0,0 +1,16 @@
++/**
++ * Work left for after a thread has ended.
++ */
++#pragma once
++
++#include <functional>
++
++namespace rex::thread {
++
++// Has `action` run once the calling thread has ended completely, on whichever thread
++// joins it (see threading_posix.cpp). For what the thread itself can't let go of while
++// it still runs: Thread::Exit() calls no destructors, so a reference held by a local
++// variable would stay for ever. False where it isn't supported.
++bool RunWhenEnded(std::function<void()> action);
++
++}  // namespace rex::thread
 diff --git a/include/rex/ui/guest_frame_paint_pacer.h b/include/rex/ui/guest_frame_paint_pacer.h
 new file mode 100644
 index 00000000..ee35b15d
@@ -7952,6 +7974,58 @@ index 00000000..8055b409
 +}  // namespace rex::memory
 +
 +#endif  // REX_PLATFORM_SWITCH
+diff --git a/src/core/memory_posix.cpp b/src/core/memory_posix.cpp
+index b52bf39c..848ae56c 100644
+--- a/src/core/memory_posix.cpp
++++ b/src/core/memory_posix.cpp
+@@ -237,12 +237,23 @@ static PageAccess PermsToPageAccess(const char perms[5]) {
+ }  // namespace
+ #endif  // REX_PLATFORM_LINUX
+ 
++// REX_GM_TRACE=<file>: writes down every call that changes the guest's memory, for
++// replaying it over an emulated Horizon kernel (Pepperland NX, tools/checks/hos_blocks).
++// Nothing without it.
++static void GmTrace(const char* op, void* a, size_t n, int x, size_t off = 0) {
++  static FILE* f = [] { const char* e = getenv("REX_GM_TRACE"); return e ? fopen(e, "w") : nullptr; }();
++  if (!f) return;
++  timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
++  fprintf(f, "%ld.%03ld %s %zx %zx %d %zx\n", long(t.tv_sec), t.tv_nsec / 1000000, op, size_t(a), n, x, off);
++  fflush(f);
++}
+ void* AllocFixed(void* base_address, size_t length, AllocationType allocation_type,
+                  PageAccess access) {
+   // Emulates Windows VirtualAlloc behavior:
+   // - Reserve: create PROT_NONE mapping to hold address space
+   // - Commit on existing reservation: mprotect to enable access (EEXIST path)
+   // - New allocation: mmap with MAP_FIXED_NOREPLACE (never silently replace)
++  GmTrace(allocation_type == AllocationType::kReserve ? "R" : "C", base_address, length, int(access));
+   const uint32_t prot_requested = ToPosixProtectFlags(access);
+ 
+   // Determine initial protection based on allocation type
+@@ -317,6 +328,7 @@ void* AllocFixed(void* base_address, size_t length, AllocationType allocation_ty
+ }
+ 
+ bool DeallocFixed(void* base_address, size_t length, DeallocationType deallocation_type) {
++  GmTrace("D", base_address, length, 0);
+   switch (deallocation_type) {
+     case DeallocationType::kDecommit: {
+       // Decommit: remove access first, then release physical pages
+@@ -339,6 +351,7 @@ bool DeallocFixed(void* base_address, size_t length, DeallocationType deallocati
+ }
+ 
+ bool Protect(void* base_address, size_t length, PageAccess access, PageAccess* out_old_access) {
++  GmTrace("P", base_address, length, int(access));
+   if (out_old_access) {
+     *out_old_access = PageAccess::kNoAccess;
+   }
+@@ -497,6 +510,7 @@ void CloseFileMappingHandle(FileMappingHandle handle, const std::filesystem::pat
+ 
+ void* MapFileView(FileMappingHandle handle, void* base_address, size_t length, PageAccess access,
+                   size_t file_offset) {
++  GmTrace("V", base_address, length, 0, file_offset);
+   // file_offset must be page-aligned
+   const size_t page = page_size();
+   if (file_offset % page != 0) {
 diff --git a/src/core/memory_switch.cpp b/src/core/memory_switch.cpp
 new file mode 100644
 index 00000000..da1643f1
@@ -9267,7 +9341,7 @@ index 00000000..84c45ea0
 +    return 0;
 +}
 diff --git a/src/core/threading_posix.cpp b/src/core/threading_posix.cpp
-index 9ac8d15f..00c22711 100644
+index 9ac8d15f..d4607af9 100644
 --- a/src/core/threading_posix.cpp
 +++ b/src/core/threading_posix.cpp
 @@ -21,6 +21,9 @@ static_assert(REX_PLATFORM_LINUX || REX_PLATFORM_MAC, "This file is POSIX-only")
@@ -9294,7 +9368,15 @@ index 9ac8d15f..00c22711 100644
  #include <sys/time.h>
  #include <sys/types.h>
  #include <unistd.h>
-@@ -115,7 +124,7 @@ enum class SignalType {
+@@ -39,6 +48,7 @@ static_assert(REX_PLATFORM_LINUX || REX_PLATFORM_MAC, "This file is POSIX-only")
+ #include <rex/chrono/chrono_steady_cast.h>
+ #include <rex/logging.h>
+ #include <rex/thread/timer_queue.h>
++#include <rex/thread/when_ended.h>
+ 
+ #include <sched.h>
+ 
+@@ -115,7 +125,7 @@ enum class SignalType {
  };
  
  int GetSystemSignal(SignalType num) {
@@ -9303,7 +9385,7 @@ index 9ac8d15f..00c22711 100644
    // macOS has no realtime signals (SIGRTMIN..SIGRTMAX); map the runtime's
    // signals onto the two user-defined signals.
    switch (num) {
-@@ -135,7 +144,7 @@ int GetSystemSignal(SignalType num) {
+@@ -135,7 +145,7 @@ int GetSystemSignal(SignalType num) {
  }
  
  SignalType GetSystemSignalType(int num) {
@@ -9312,7 +9394,7 @@ index 9ac8d15f..00c22711 100644
    switch (num) {
      case SIGUSR1:
        return SignalType::kThreadSuspend;
-@@ -156,6 +165,15 @@ std::array<std::atomic<bool>, static_cast<size_t>(SignalType::k_Count)> signal_h
+@@ -156,6 +166,15 @@ std::array<std::atomic<bool>, static_cast<size_t>(SignalType::k_Count)> signal_h
  static void signal_handler(int signal, siginfo_t* info, void* context);
  
  void install_signal_handler(SignalType type) {
@@ -9328,7 +9410,7 @@ index 9ac8d15f..00c22711 100644
    bool expected = false;
    if (!signal_handler_installed[static_cast<size_t>(type)].compare_exchange_strong(expected,
                                                                                     true)) {
-@@ -168,6 +186,7 @@ void install_signal_handler(SignalType type) {
+@@ -168,6 +187,7 @@ void install_signal_handler(SignalType type) {
    if (sigaction(GetSystemSignal(type), &action, nullptr) != 0) {
      signal_handler_installed[static_cast<size_t>(type)] = false;
    }
@@ -9336,7 +9418,7 @@ index 9ac8d15f..00c22711 100644
  }
  
  // TODO(dougvj)
-@@ -178,6 +197,8 @@ void EnableAffinityConfiguration() {}
+@@ -178,6 +198,8 @@ void EnableAffinityConfiguration() {}
  uint32_t current_thread_system_id() {
  #if defined(__APPLE__)
    return static_cast<uint32_t>(pthread_mach_thread_np(pthread_self()));
@@ -9345,7 +9427,7 @@ index 9ac8d15f..00c22711 100644
  #else
    return static_cast<uint32_t>(syscall(SYS_gettid));
  #endif
-@@ -192,6 +213,14 @@ void SyncMemory() {
+@@ -192,6 +214,14 @@ void SyncMemory() {
    __sync_synchronize();
  }
  
@@ -9360,7 +9442,7 @@ index 9ac8d15f..00c22711 100644
  void Sleep(std::chrono::microseconds duration) {
    timespec rqtp = DurationToTimeSpec(duration);
    timespec rmtp = {};
-@@ -290,7 +319,27 @@ class PosixConditionBase {
+@@ -290,7 +320,27 @@ class PosixConditionBase {
    WaitResult Wait(std::chrono::milliseconds timeout) {
      bool executed;
      auto predicate = [this] { return this->signaled(); };
@@ -9389,7 +9471,7 @@ index 9ac8d15f..00c22711 100644
      auto native_mutex = static_cast<pthread_mutex_t*>(mutex_.native_handle());
      int lock_result = pthread_mutex_lock(native_mutex);
      if (lock_result == EOWNERDEAD) {
-@@ -309,7 +358,12 @@ class PosixConditionBase {
+@@ -309,7 +359,12 @@ class PosixConditionBase {
          cond_.wait(lock, predicate);
          executed = true;  // Did not time out;
        } else {
@@ -9402,7 +9484,7 @@ index 9ac8d15f..00c22711 100644
        }
      }
      if (executed) {
-@@ -335,14 +389,14 @@ class PosixConditionBase {
+@@ -335,14 +390,14 @@ class PosixConditionBase {
                          ? std::chrono::steady_clock::time_point::max()
                          : start_time + timeout;
  
@@ -9420,7 +9502,7 @@ index 9ac8d15f..00c22711 100644
        for (size_t i = 0; i < handles.size(); ++i) {
  #if REX_PLATFORM_LINUX
          auto native_mutex = static_cast<pthread_mutex_t*>(handles[i]->mutex_.native_handle());
-@@ -367,7 +421,25 @@ class PosixConditionBase {
+@@ -367,7 +422,25 @@ class PosixConditionBase {
  
        if (!all_locked) {
          locks.clear();
@@ -9446,7 +9528,7 @@ index 9ac8d15f..00c22711 100644
          continue;
        }
  
-@@ -414,9 +486,14 @@ class PosixConditionBase {
+@@ -414,9 +487,14 @@ class PosixConditionBase {
        if (timeout == std::chrono::milliseconds::max()) {
          std::this_thread::sleep_for(std::chrono::milliseconds(1));
        } else {
@@ -9464,7 +9546,7 @@ index 9ac8d15f..00c22711 100644
        }
      }
    }
-@@ -621,6 +698,86 @@ struct ThreadStartData {
+@@ -621,6 +699,112 @@ struct ThreadStartData {
    Thread* thread_obj;
  };
  
@@ -9477,11 +9559,17 @@ index 9ac8d15f..00c22711 100644
 +// some fifty packages, and then could not create its audio threads.
 +//
 +// Each thread leaves its entry here as the last thing it does, and the next
-+// Thread::Create joins the ones that are out. `joined` is shared with the condition,
-+// whose post_execution() also joins: whoever sets it first does, once.
++// Thread::Create joins the ones that are out. `join` is shared with the condition,
++// whose post_execution() also joins: whoever claims it first does, once.
++struct ThreadJoin {
++  std::atomic<bool> claimed{false};
++  std::atomic<bool> done{false};
++};
++
 +struct EndedThread {
 +  pthread_t thread;
-+  std::shared_ptr<std::atomic<bool>> joined;
++  std::shared_ptr<ThreadJoin> join;
++  std::function<void()> action;  // RunWhenEnded
 +#if defined(__SWITCH__)
 +  RexSwitchHandle handle;
 +#endif
@@ -9503,18 +9591,22 @@ index 9ac8d15f..00c22711 100644
 +#define REX_JOIN_ENDED_THREADS 0
 +#endif
 +
++thread_local std::function<void()> when_ended_;
++
 +// Called by the thread that is ending, on itself.
-+void NoteThreadEnding(const std::shared_ptr<std::atomic<bool>>& joined) {
++void NoteThreadEnding(const std::shared_ptr<ThreadJoin>& join) {
 +#if REX_JOIN_ENDED_THREADS
 +  auto& ended = ended_threads();
 +  std::lock_guard<std::mutex> lock(ended.mutex);
 +#if defined(__SWITCH__)
-+  ended.list.push_back({pthread_self(), joined, RexSwitchHandleFor(pthread_self())});
++  ended.list.push_back(
++      {pthread_self(), join, std::move(when_ended_), RexSwitchHandleFor(pthread_self())});
 +#else
-+  ended.list.push_back({pthread_self(), joined});
++  ended.list.push_back({pthread_self(), join, std::move(when_ended_)});
 +#endif
++  when_ended_ = nullptr;
 +#else
-+  (void)joined;
++  (void)join;
 +#endif
 +}
 +
@@ -9522,28 +9614,44 @@ index 9ac8d15f..00c22711 100644
 +size_t JoinEndedThreads() {
 +  size_t count = 0;
 +#if REX_JOIN_ENDED_THREADS
++  std::vector<std::function<void()>> actions;
 +  auto& ended = ended_threads();
-+  std::lock_guard<std::mutex> lock(ended.mutex);
-+  std::erase_if(ended.list, [&count](EndedThread& t) {
-+    if (t.joined->exchange(true)) {
-+      return true;  // joined by whoever waited on it
++  std::unique_lock<std::mutex> lock(ended.mutex);
++  std::erase_if(ended.list, [&count, &actions](EndedThread& t) {
++    if (t.join->claimed.exchange(true)) {
++      if (!t.join->done) {
++        return false;  // whoever waited on it is joining it now
++      }
++      if (t.action) {
++        actions.push_back(std::move(t.action));
++      }
++      return true;
 +    }
 +#if defined(__SWITCH__)
 +    // Out of its last instruction? Then pthread_join returns at once.
 +    if (!RexSwitchThreadHasExited(t.handle)) {
-+      t.joined->store(false);
++      t.join->claimed = false;
 +      return false;
 +    }
 +    pthread_join(t.thread, nullptr);
 +#else
 +    if (pthread_tryjoin_np(t.thread, nullptr) != 0) {
-+      t.joined->store(false);
++      t.join->claimed = false;
 +      return false;
 +    }
 +#endif
++    t.join->done = true;
++    if (t.action) {
++      actions.push_back(std::move(t.action));
++    }
 +    ++count;
 +    return true;
 +  });
++  // With the list free: an action can end up here again.
++  lock.unlock();
++  for (auto& action : actions) {
++    action();
++  }
 +#endif
 +  return count;
 +}
@@ -9551,7 +9659,7 @@ index 9ac8d15f..00c22711 100644
  template <>
  class PosixCondition<Thread> : public PosixConditionBase {
    enum class State {
-@@ -667,7 +824,16 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -667,7 +851,16 @@ class PosixCondition<Thread> : public PosixConditionBase {
          return false;
        }
      }
@@ -9569,7 +9677,7 @@ index 9ac8d15f..00c22711 100644
        pthread_attr_destroy(&attr);
        return false;
      }
-@@ -758,6 +924,11 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -758,6 +951,11 @@ class PosixCondition<Thread> : public PosixConditionBase {
  
  #if defined(__APPLE__)
    uint32_t system_id() const { return static_cast<uint32_t>(pthread_mach_thread_np(thread_)); }
@@ -9581,7 +9689,7 @@ index 9ac8d15f..00c22711 100644
  #else
    uint32_t system_id() const { return static_cast<uint32_t>(thread_); }
  #endif
-@@ -774,6 +945,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -774,6 +972,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
      return (uint64_t(1) << cpu_count) - 1;
  #else
      cpu_set_t cpu_set;
@@ -9592,7 +9700,7 @@ index 9ac8d15f..00c22711 100644
  #if REX_PLATFORM_ANDROID
      if (sched_getaffinity(pthread_gettid_np(thread_), sizeof(cpu_set_t), &cpu_set) != 0) {
        assert_always();
-@@ -807,6 +982,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -807,6 +1009,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
          CPU_SET(i, &cpu_set);
        }
      }
@@ -9603,7 +9711,7 @@ index 9ac8d15f..00c22711 100644
  #if REX_PLATFORM_ANDROID
      if (sched_setaffinity(pthread_gettid_np(thread_), sizeof(cpu_set_t), &cpu_set) != 0) {
        assert_always();
-@@ -823,6 +1002,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -823,6 +1029,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
      WaitStarted();
      int policy;
      sched_param param{};
@@ -9614,7 +9722,7 @@ index 9ac8d15f..00c22711 100644
      int ret = pthread_getschedparam(thread_, &policy, &param);
      if (ret != 0) {
        return -1;
-@@ -835,6 +1018,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -835,6 +1045,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
      WaitStarted();
      sched_param param{};
      param.sched_priority = new_priority;
@@ -9625,7 +9733,7 @@ index 9ac8d15f..00c22711 100644
      int result = pthread_setschedparam(thread_, SCHED_FIFO, &param);
      if (result != 0) {
        switch (result) {
-@@ -853,6 +1040,11 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -853,6 +1067,11 @@ class PosixCondition<Thread> : public PosixConditionBase {
  
    void QueueUserCallback(std::function<void()> callback) {
      WaitStarted();
@@ -9637,7 +9745,7 @@ index 9ac8d15f..00c22711 100644
      {
        std::unique_lock<std::mutex> lock(callback_mutex_);
        user_callbacks_.push_back(std::move(callback));
-@@ -862,13 +1054,24 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -862,13 +1081,24 @@ class PosixCondition<Thread> : public PosixConditionBase {
      // If the callback is queued on the current thread, don't self-signal.
      // Alertable waits drain this queue in normal thread context.
      if (pthread_equal(thread_, pthread_self())) {
@@ -9663,7 +9771,7 @@ index 9ac8d15f..00c22711 100644
      // macOS has no sigqueue/pthread_sigqueue; pthread_kill delivers the signal
      // without the sigval payload.
      int result = pthread_kill(thread_, GetSystemSignal(SignalType::kThreadUserCallback));
-@@ -924,6 +1127,15 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -924,6 +1154,15 @@ class PosixCondition<Thread> : public PosixConditionBase {
      --suspend_count_;
      if (suspend_count_ == 0 && state_ == State::kSuspended) {
        state_ = State::kRunning;
@@ -9679,7 +9787,7 @@ index 9ac8d15f..00c22711 100644
        // Async-signal-safe wakeup for WaitSuspended() from signal handler path.
        sem_post(suspend_sem_ptr());
      }
-@@ -939,6 +1151,9 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -939,6 +1178,9 @@ class PosixCondition<Thread> : public PosixConditionBase {
      bool is_current_thread = pthread_self() == thread_;
      {
        std::unique_lock<std::mutex> lock(state_mutex_);
@@ -9689,7 +9797,7 @@ index 9ac8d15f..00c22711 100644
        if (out_previous_suspend_count) {
          *out_previous_suspend_count = suspend_count_;
        }
-@@ -951,8 +1166,21 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -951,8 +1193,21 @@ class PosixCondition<Thread> : public PosixConditionBase {
        return true;
      }
  
@@ -9711,36 +9819,38 @@ index 9ac8d15f..00c22711 100644
    }
  
    void Terminate(int exit_code) {
-@@ -981,6 +1209,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -981,6 +1236,10 @@ class PosixCondition<Thread> : public PosixConditionBase {
        cond_.notify_all();
      }
      if (is_current_thread) {
-+      NoteThreadEnding(joined_);
++      NoteThreadEnding(join_);
 +#if defined(__SWITCH__)
 +      RexSwitchUnregisterCurrentThread();
 +#endif
        pthread_exit(reinterpret_cast<void*>(exit_code));
      } else {
  #if REX_PLATFORM_ANDROID
-@@ -1014,7 +1246,7 @@ class PosixCondition<Thread> : public PosixConditionBase {
+@@ -1014,8 +1273,9 @@ class PosixCondition<Thread> : public PosixConditionBase {
    static void* ThreadStartRoutine(void* parameter);
    inline bool signaled() const override { return signaled_; }
    inline void post_execution() override {
 -    if (thread_) {
-+    if (thread_ && !joined_->exchange(true)) {
++    if (thread_ && !join_->claimed.exchange(true)) {
        pthread_join(thread_, nullptr);
++      join_->done = true;
      }
  #if defined(__APPLE__)
-@@ -1027,6 +1259,8 @@ class PosixCondition<Thread> : public PosixConditionBase {
+     if (suspend_sem_ != SEM_FAILED) {
+@@ -1027,6 +1287,8 @@ class PosixCondition<Thread> : public PosixConditionBase {
  #endif
    }
    pthread_t thread_;
 +  // Whether thread_ has been joined (see EndedThread).
-+  std::shared_ptr<std::atomic<bool>> joined_ = std::make_shared<std::atomic<bool>>(false);
++  std::shared_ptr<ThreadJoin> join_ = std::make_shared<ThreadJoin>();
    bool signaled_;
    int exit_code_;
    State state_;             // Protected by state_mutex_
-@@ -1106,11 +1340,16 @@ std::chrono::milliseconds ComputeAlertableWaitTimeout(
+@@ -1106,11 +1368,16 @@ std::chrono::milliseconds ComputeAlertableWaitTimeout(
    if (deadline == std::chrono::steady_clock::time_point::max()) {
      return kAlertablePollSlice;
    }
@@ -9760,7 +9870,7 @@ index 9ac8d15f..00c22711 100644
    return std::min(remaining, kAlertablePollSlice);
  }
  
-@@ -1170,13 +1409,14 @@ WaitResult Wait(WaitHandle* wait_handle, bool is_alertable, std::chrono::millise
+@@ -1170,13 +1437,14 @@ WaitResult Wait(WaitHandle* wait_handle, bool is_alertable, std::chrono::millise
      if (DispatchCurrentThreadUserCallback()) {
        return WaitResult::kUserCallback;
      }
@@ -9778,7 +9888,7 @@ index 9ac8d15f..00c22711 100644
    }
  }
  
-@@ -1202,13 +1442,13 @@ WaitResult SignalAndWait(WaitHandle* wait_handle_to_signal, WaitHandle* wait_han
+@@ -1202,13 +1470,13 @@ WaitResult SignalAndWait(WaitHandle* wait_handle_to_signal, WaitHandle* wait_han
      if (DispatchCurrentThreadUserCallback()) {
        return WaitResult::kUserCallback;
      }
@@ -9795,7 +9905,7 @@ index 9ac8d15f..00c22711 100644
    }
  }
  
-@@ -1234,14 +1474,14 @@ std::pair<WaitResult, size_t> WaitMultiple(WaitHandle* wait_handles[], size_t wa
+@@ -1234,14 +1502,14 @@ std::pair<WaitResult, size_t> WaitMultiple(WaitHandle* wait_handles[], size_t wa
      if (DispatchCurrentThreadUserCallback()) {
        return std::make_pair(WaitResult::kUserCallback, 0);
      }
@@ -9813,7 +9923,7 @@ index 9ac8d15f..00c22711 100644
    }
  }
  
-@@ -1405,6 +1645,13 @@ void* PosixCondition<Thread>::ThreadStartRoutine(void* parameter) {
+@@ -1405,6 +1673,13 @@ void* PosixCondition<Thread>::ThreadStartRoutine(void* parameter) {
    }
  #endif
    set_current_thread_name("");
@@ -9827,25 +9937,45 @@ index 9ac8d15f..00c22711 100644
  
    auto start_data = static_cast<ThreadStartData*>(parameter);
    assert_not_null(start_data);
-@@ -1437,6 +1684,7 @@ void* PosixCondition<Thread>::ThreadStartRoutine(void* parameter) {
+@@ -1437,6 +1712,7 @@ void* PosixCondition<Thread>::ThreadStartRoutine(void* parameter) {
                                         [thread] { return thread->handle_.suspend_count_ == 0; });
    }
  
-+  const auto joined = thread->handle_.joined_;  // the object can go before this thread does
++  const auto join = thread->handle_.join_;  // the object can go before this thread does
    start_routine();
  
    {
-@@ -1453,6 +1701,10 @@ void* PosixCondition<Thread>::ThreadStartRoutine(void* parameter) {
+@@ -1453,6 +1729,10 @@ void* PosixCondition<Thread>::ThreadStartRoutine(void* parameter) {
  
    current_thread_ = nullptr;
    current_thread_condition_ = nullptr;
-+  NoteThreadEnding(joined);
++  NoteThreadEnding(join);
 +#if defined(__SWITCH__)
 +  RexSwitchUnregisterCurrentThread();
 +#endif
    return nullptr;
  }
  
+@@ -1497,6 +1777,19 @@ Thread* Thread::GetCurrentThread() {
+   return current_thread_;
+ }
+ 
++bool RunWhenEnded(std::function<void()> action) {
++#if REX_JOIN_ENDED_THREADS
++  if (!current_thread_) {
++    return false;  // not one of ours: nobody notes its end
++  }
++  when_ended_ = std::move(action);
++  return true;
++#else
++  (void)action;
++  return false;
++#endif
++}
++
+ void Thread::Exit(int exit_code) {
+   if (current_thread_) {
+     current_thread_->Terminate(exit_code);
 diff --git a/src/core/threading_switch.cpp b/src/core/threading_switch.cpp
 new file mode 100644
 index 00000000..4a2d998e
@@ -10494,10 +10624,18 @@ index 00000000..ef9f0110
 +
 +#endif  /* __SWITCH__ */
 diff --git a/src/core/threading_win.cpp b/src/core/threading_win.cpp
-index 896dfec4..71a5a43b 100644
+index 896dfec4..04a64746 100644
 --- a/src/core/threading_win.cpp
 +++ b/src/core/threading_win.cpp
-@@ -97,10 +97,43 @@ void Sleep(std::chrono::microseconds duration) {
+@@ -8,6 +8,7 @@
+ 
+ #include <rex/platform.h>
+ #include <rex/thread.h>
++#include <rex/thread/when_ended.h>
+ 
+ static_assert(REX_PLATFORM_WIN32, "This file is Windows-only");
+ 
+@@ -97,10 +98,43 @@ void Sleep(std::chrono::microseconds duration) {
    if (duration.count() < 100) {
      MaybeYield();
    } else {
@@ -10542,6 +10680,18 @@ index 896dfec4..71a5a43b 100644
  SleepResult AlertableSleep(std::chrono::microseconds duration) {
    if (SleepEx(static_cast<DWORD>(duration.count() / 1000), TRUE) == WAIT_IO_COMPLETION) {
      return SleepResult::kAlerted;
+@@ -479,6 +513,11 @@ Thread* Thread::GetCurrentThread() {
+   return current_thread_.get();
+ }
+ 
++bool RunWhenEnded(std::function<void()> action) {
++  (void)action;
++  return false;
++}
++
+ void Thread::Exit(int exit_code) {
+   ExitThread(exit_code);
+ }
 diff --git a/src/core/timer_queue.cpp b/src/core/timer_queue.cpp
 index 5cfea058..72bc6bf4 100644
 --- a/src/core/timer_queue.cpp
@@ -21243,10 +21393,21 @@ index 9dcab94e..ba383ae1 100644
    } else {
      assert_always();
 diff --git a/src/kernel/xam/xam_info.cpp b/src/kernel/xam/xam_info.cpp
-index 1fda0536..4d413810 100644
+index 1fda0536..982fbd53 100644
 --- a/src/kernel/xam/xam_info.cpp
 +++ b/src/kernel/xam/xam_info.cpp
-@@ -28,6 +28,8 @@
+@@ -9,6 +9,10 @@
+  * @modified    Tom Clay, 2026 - Adapted for ReXGlue runtime
+  */
+ 
++#include <mutex>
++#include <unordered_set>
++#include <vector>
++
+ #include <rex/kernel/xam/module.h>
+ #include <rex/kernel/xam/private.h>
+ #include <rex/logging.h>
+@@ -28,6 +32,8 @@
  #include <fmt/format.h>
  #include <fmt/xchar.h>
  
@@ -21255,7 +21416,7 @@ index 1fda0536..4d413810 100644
  namespace rex {
  namespace kernel {
  namespace xam {
-@@ -182,20 +184,15 @@ u32 XGetGameRegion_entry() {
+@@ -182,20 +188,15 @@ u32 XGetGameRegion_entry() {
    return xeXGetGameRegion();
  }
  
@@ -21283,6 +21444,87 @@ index 1fda0536..4d413810 100644
  }
  
  u32 XamGetCurrentTitleId_entry() {
+@@ -293,19 +294,77 @@ void XamLoaderTerminateTitle_entry() {
+   REX_KERNEL_STATE()->TerminateTitle();
+ }
+ 
++namespace {
++
++// XamAlloc's small blocks share their pages. The system heap gives every request pages of
++// its own, and the library code of the games asks for 48 bytes for each XamTaskSchedule and
++// leaves them to the system: with a hundred packages, two hundred 4 KB pieces that on the
++// Switch take kernel memory blocks and a page table each. They are still kept, as they were
++// (when the console frees them isn't known), but dozens to a page.
++class XamSmallBlocks {
++ public:
++  static XamSmallBlocks& Get() {
++    static XamSmallBlocks* blocks = new XamSmallBlocks;
++    return *blocks;
++  }
++
++  uint32_t Alloc(uint32_t size) {
++    auto* memory = REX_KERNEL_MEMORY();
++    if (size > kBlock) {
++      return memory->SystemHeapAlloc(size);
++    }
++    std::lock_guard<std::mutex> lock(mutex_);
++    if (free_.empty()) {
++      const uint32_t page = memory->SystemHeapAlloc(kPage);
++      if (!page) {
++        return 0;
++      }
++      for (uint32_t offset = kPage; offset; offset -= kBlock) {
++        free_.push_back(page + offset - kBlock);
++      }
++    }
++    const uint32_t block = free_.back();
++    free_.pop_back();
++    used_.insert(block);
++    memory->Zero(block, kBlock);
++    return block;
++  }
++
++  // False: not one of these.
++  bool Free(uint32_t address) {
++    std::lock_guard<std::mutex> lock(mutex_);
++    if (!used_.erase(address)) {
++      return false;
++    }
++    free_.push_back(address);
++    return true;
++  }
++
++ private:
++  static constexpr uint32_t kPage = 0x1000;
++  static constexpr uint32_t kBlock = 0x80;
++
++  std::mutex mutex_;
++  std::vector<uint32_t> free_;
++  std::unordered_set<uint32_t> used_;
++};
++
++}  // namespace
++
+ u32 XamAlloc_entry(u32 unk, u32 size, mapped_u32 out_ptr) {
+   assert_true(unk == 0);
+ 
+   // Allocate from the heap. Not sure why XAM does this specially, perhaps
+   // it keeps stuff in a separate heap?
+-  uint32_t ptr = REX_KERNEL_MEMORY()->SystemHeapAlloc(size);
+-  *out_ptr = ptr;
++  *out_ptr = XamSmallBlocks::Get().Alloc(size);
+ 
+   return X_ERROR_SUCCESS;
+ }
+ 
+ u32 XamFree_entry(mapped_u32 ptr) {
+-  REX_KERNEL_MEMORY()->SystemHeapFree(ptr.guest_address());
++  if (!XamSmallBlocks::Get().Free(ptr.guest_address())) {
++    REX_KERNEL_MEMORY()->SystemHeapFree(ptr.guest_address());
++  }
+ 
+   return X_ERROR_SUCCESS;
+ }
 diff --git a/src/kernel/xam/xam_net.cpp b/src/kernel/xam/xam_net.cpp
 index 58e36a4b..9bcd4451 100644
 --- a/src/kernel/xam/xam_net.cpp
@@ -21324,6 +21566,22 @@ index 58e36a4b..9bcd4451 100644
    return 0;
  }
  
+diff --git a/src/kernel/xam/xam_task.cpp b/src/kernel/xam/xam_task.cpp
+index e0e7dab3..e190d002 100644
+--- a/src/kernel/xam/xam_task.cpp
++++ b/src/kernel/xam/xam_task.cpp
+@@ -60,6 +60,11 @@ u32 XamTaskSchedule_entry(mapped_void callback, ppc_ptr_t<XTASK_MESSAGE> message
+ 
+   X_STATUS result = thread->Create();
+ 
++  // The handle the object was made with. The game never gets it (above), so nobody would
++  // ever close it, and the thread's object, with five or six 4 KB pieces of guest memory,
++  // stayed for good after every task. The thread keeps a handle of its own while it runs.
++  thread->ReleaseHandle();
++
+   if (XFAILED(result)) {
+     // Failed!
+     REXKRNL_ERROR("XAM task creation failed: {:08X}", result);
 diff --git a/src/kernel/xboxkrnl/xboxkrnl_io.cpp b/src/kernel/xboxkrnl/xboxkrnl_io.cpp
 index 3f1a8520..421cac08 100644
 --- a/src/kernel/xboxkrnl/xboxkrnl_io.cpp
@@ -22691,11 +22949,14 @@ index d358f399..b57775a6 100644
      return object_ref<XObject>(object);
    }
 diff --git a/src/system/xthread.cpp b/src/system/xthread.cpp
-index 77bce256..d49addbf 100644
+index 77bce256..ef1b9a6c 100644
 --- a/src/system/xthread.cpp
 +++ b/src/system/xthread.cpp
-@@ -37,12 +37,27 @@
+@@ -35,14 +35,30 @@
+ #include <rex/system/xmutant.h>
+ #include <rex/system/xthread.h>
  #include <rex/thread.h>
++#include <rex/thread/when_ended.h>
  #include <rex/vec128.h>
  
 +#if REX_PLATFORM_SWITCH
@@ -22722,7 +22983,7 @@ index 77bce256..d49addbf 100644
  namespace rex::system {
  
  const uint32_t XAPC::kSize;
-@@ -326,7 +341,91 @@ void XThread::FreeStack() {
+@@ -326,7 +342,91 @@ void XThread::FreeStack() {
    }
  }
  
@@ -22814,7 +23075,7 @@ index 77bce256..d49addbf 100644
    // Thread kernel object.
    if (!CreateNative<X_KTHREAD>()) {
      REXSYS_WARN("Unable to allocate thread object");
-@@ -434,6 +533,11 @@ X_STATUS XThread::Create() {
+@@ -434,6 +534,11 @@ X_STATUS XThread::Create() {
    params.create_suspended = true;
    thread_ = rex::thread::Thread::Create(params, [this]() {
      rex::initialize_seh_thread();
@@ -22826,7 +23087,7 @@ index 77bce256..d49addbf 100644
      runtime::ThreadState::Bind(thread_state_.get());
  
      // Set thread ID override. This is used by logging.
-@@ -470,9 +574,13 @@ X_STATUS XThread::Create() {
+@@ -470,9 +575,13 @@ X_STATUS XThread::Create() {
      set_name(fmt::format("XThread{:04X}", thread_->system_id()));
    }
  
@@ -22840,7 +23101,55 @@ index 77bce256..d49addbf 100644
  
    // Assign the newly created thread to the logical processor, and also set up
    // the current CPU in KPCR and KTHREAD.
-@@ -853,9 +961,20 @@ void XThread::SetPriority(int32_t increment) {
+@@ -488,6 +597,31 @@ X_STATUS XThread::Create() {
+   return X_STATUS_SUCCESS;
+ }
+ 
++namespace {
++
++// For a thread about to end: its last reference to its own object goes once the host
++// thread is out, on the thread that joins it. Left to the local variable that held it,
++// it only went where pthread_exit unwinds the stack (glibc). newlib's doesn't, so on
++// the Switch every thread that ended kept its XThread for ever, and with it five or six
++// separate 4 KB pieces of guest memory (the TLS block, the PCR, the KTHREAD...). Each of
++// those takes kernel memory blocks and a page table: a game that runs a short task per
++// package it finds left the kernel with none (2001-0103 from every call that maps memory,
++// the graphics driver's too) with about a hundred packages.
++void LetGoWhenEnded(object_ref<XThread>& self) {
++  XThread* thread = self.get();
++  if (!rex::thread::RunWhenEnded([thread]() { thread->Release(); })) {
++    return;  // not supported there: the caller's variable keeps it, as before
++  }
++  static_cast<void>(self.release());
++  // This thread's own fiber, which the destructor would take for its caller's.
++  if (rex::thread::Fiber* fiber = thread->main_fiber()) {
++    fiber->Destroy();
++    thread->set_main_fiber(nullptr);
++  }
++}
++
++}  // namespace
++
+ X_STATUS XThread::Exit(int exit_code) {
+   // This may only be called on the thread itself.
+   assert_true(XThread::GetCurrentThread() == this);
+@@ -535,6 +669,7 @@ X_STATUS XThread::Exit(int exit_code) {
+ 
+   running_ = false;
+   ReleaseHandle();
++  LetGoWhenEnded(self);
+ 
+   // NOTE: this does not return!
+   rex::thread::Thread::Exit(exit_code);
+@@ -558,6 +693,7 @@ X_STATUS XThread::Terminate(int exit_code) {
+     auto self = retain_object(this);
+     FreeStack();
+     ReleaseHandle();
++    LetGoWhenEnded(self);
+     rex::thread::Thread::Exit(exit_code);
+   } else {
+     thread_->Terminate(exit_code);
+@@ -853,9 +989,20 @@ void XThread::SetPriority(int32_t increment) {
    } else {
      target_priority = rex::thread::ThreadPriority::kNormal;
    }
@@ -22861,7 +23170,7 @@ index 77bce256..d49addbf 100644
  }
  
  void XThread::SetAffinity(uint32_t affinity) {
-@@ -899,7 +1018,13 @@ void XThread::SetActiveCpu(uint8_t cpu_index) {
+@@ -899,7 +1046,13 @@ void XThread::SetActiveCpu(uint8_t cpu_index) {
        thread_->set_affinity_mask(uint64_t(1) << cpu_index);
      }
    } else {
@@ -22876,7 +23185,7 @@ index 77bce256..d49addbf 100644
    }
  }
  
-@@ -983,6 +1108,14 @@ X_STATUS XThread::Suspend(uint32_t* out_suspend_count) {
+@@ -983,6 +1136,14 @@ X_STATUS XThread::Suspend(uint32_t* out_suspend_count) {
    if (guest_thread->suspend_count == 0) {
      return X_STATUS_SUCCESS;
    }

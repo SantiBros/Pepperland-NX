@@ -17,6 +17,8 @@
 
 #include <dlfcn.h>
 #include <pthread.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 
 #include <cerrno>
 #include <cstdio>
@@ -110,6 +112,19 @@ extern "C" int pthread_tryjoin_np(pthread_t thread, void** result) {
   const int rc = real(thread, result);
   if (rc == 0) Threads().erase(thread);
   return rc;
+}
+
+// pthread_exit: newlib's just ends the thread. glibc's unwinds its stack first, which runs the
+// destructors of everything on it, so a leak the console has can be missing on the PC (1.2.1:
+// every guest thread that ended kept its XThread, held by a local of XThread::Exit).
+extern "C" void pthread_exit(void* result) {
+  using Fn = void (*)(void*);
+  static const Fn real = reinterpret_cast<Fn>(dlsym(RTLD_NEXT, "pthread_exit"));
+  if (ThreadLimit()) {
+    syscall(SYS_exit, 0);
+  }
+  real(result);
+  __builtin_unreachable();
 }
 
 #endif

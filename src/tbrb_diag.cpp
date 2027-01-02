@@ -130,6 +130,36 @@ struct GpuLoad {
     open = false;
   }
 };
+
+// What this program takes of two small kernel pools: memory blocks (20,000 for an application) and
+// page tables (a few thousand, for every program of the console). When either runs out, every call
+// that maps memory fails with 2001-0103, the driver's too, and the console freezes: 1.2.1 and before,
+// with many song packages. The page tables are worked out from the blocks: one for each 2 MB region
+// that isn't mapped whole by one block.
+void LogKernelMemory() {
+  const u64 begin = armGetSystemTick();
+  size_t blocks = 0, tables = 0;
+  u64 last_region = ~u64(0);
+  for (u64 address = 0; blocks < 100000;) {
+    MemoryInfo info{};
+    u32 page_info = 0;
+    if (R_FAILED(svcQueryMemory(&info, &page_info, address))) break;
+    if (info.type == MemType_Reserved || info.size == 0 || info.addr + info.size <= address) break;
+    ++blocks;
+    if (info.type != MemType_Unmapped) {
+      constexpr u64 kBig = 0x200000;
+      const u64 end = info.addr + info.size;
+      // Only a block's first and last region can be partly its own.
+      for (const u64 region : {info.addr & ~(kBig - 1), (end - 1) & ~(kBig - 1)}) {
+        const bool whole = info.addr <= region && end >= region + kBig;
+        if (!whole && region != last_region) ++tables, last_region = region;
+      }
+    }
+    address = info.addr + info.size;
+  }
+  REXLOG_INFO("diag: kernel memory: {} blocks, about {} page tables (counted in {:.1f} ms)", blocks,
+              tables, double(armTicksToNs(armGetSystemTick() - begin)) / 1e6);
+}
 #endif
 
 void Heartbeat() {
@@ -156,6 +186,7 @@ void Heartbeat() {
     uint64_t yields = 0, sleeps = 0, polls = 0, strums = 0;
     TbrbSpinCounts(&yields, &sleeps);
     TbrbInputCounts(&polls, &strums);
+    if (seconds % 15 == 0) LogKernelMemory();
     REXLOG_INFO("diag: t+{} s, game frames {} (+{} in 5 s){}, files opened {}, guest memory {} "
                 "MB committed / {} MB mapped, spin waits +{} yields +{} sleeps, pad reads +{}, "
                 "auto strums +{}",
