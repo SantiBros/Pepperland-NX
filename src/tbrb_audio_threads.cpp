@@ -721,7 +721,12 @@ std::atomic<uint64_t> g_song_speed_at{0};
 // since, at most 100 ms more (a paused song stops moving); -1 when no song set one in the last 0.5 s.
 std::atomic<double> g_song_now_s{-1.0};
 std::atomic<uint64_t> g_song_now_at{0};
+std::atomic<uint32_t> g_song_rewinds{0};
 }  // namespace
+
+// How many times the song's time has gone back: a restart from the pause menu (the song's screen
+// stays open through it, so nothing else says so), a practice section again, or a new song.
+uint32_t TbrbSongRewinds() { return g_song_rewinds.load(std::memory_order_acquire); }
 
 double TbrbSongNowMs() {
   const uint64_t at = g_song_now_at.load(std::memory_order_acquire);
@@ -748,6 +753,7 @@ REX_HOOK_RAW(sub_823B2660) {
   if (uint32_t(ctx.lr) == 0x82254F2Cu) {
     const double song = ctx.f1.f64;
     const uint64_t now = MonoNs();
+    if (song < g_song_clock_last - 0.25) g_song_rewinds.fetch_add(1, std::memory_order_release);
     g_song_now_s.store(song, std::memory_order_relaxed);
     g_song_now_at.store(now, std::memory_order_release);
     if (g_song_clock_since == 0 || song < g_song_clock_last || song - g_song_clock_last > 5.0) {

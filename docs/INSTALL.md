@@ -25,7 +25,18 @@ console that stopped responding until it was turned off with the power button. I
   back only the threads, it needed 1401 page tables; now it needs 269, 8 more than before any package is opened.
   `tools/checks/thread_join_check.cpp` makes 12,000 threads from four at once: 19 at most at a time, none lost.
 - **New line in the log**, every 15 seconds: `diag: kernel memory`, with the blocks and page tables in use.
-- **Not checked yet:** 1.2.1 on a console.
+- **Checked on a console** (SantiBros's, with that same collection): custom songs, downloadable ones and the disc's play.
+
+A second fix, for the buttons after a restart: with the Smart Auto Strum, after RESTART in the pause menu the song
+played but pressing the frets did nothing.
+
+- **The cause.** So that one press never strums the same note twice, the port remembers the last note it strummed. It forgot
+  it when a song's screen opened, and a restart doesn't open it again: every note up to where the song had been stayed as
+  already strummed (since 1.1.0). The console's log shows it: 14 presses in five seconds, no strum.
+- **The fix.** When the song's time goes back, its notes count again (`tbrb_song_chart.cpp`, `tbrb_audio_threads.cpp`).
+- **Checked on the PC build**, with a simulated player on the buttons, on Hard and Expert: before, no note hit after a
+  restart; now, restarts one after another in custom, downloadable and disc songs with every fret, no miss. Pausing and resuming, and CHANGE
+  DIFFICULTY, work as before. Not checked yet on a console.
 
 ## What changed in 1.2.0
 
@@ -968,7 +979,20 @@ cualquier canción (personalizada, descargable o del disco), al tocar y en el Mo
   `tools/checks/thread_join_check.cpp` crea 12.000 hilos desde cuatro a la vez: 19 como máximo al mismo tiempo, ninguno
   perdido.
 - **Línea nueva en el log**, cada 15 segundos: `diag: kernel memory`, con los bloques y tablas de páginas en uso.
-- **Sin comprobar todavía:** la 1.2.1 en una consola.
+- **Comprobado en una consola** (la de SantiBros, con esa misma colección): suenan las canciones personalizadas, las
+  descargables y las del disco.
+
+Un segundo arreglo, para los botones tras reiniciar: con el Rasgueo automático inteligente, después de REINICIAR en el menú de
+pausa la canción sonaba pero pulsar los trastes no hacía nada.
+
+- **La causa.** Para que una pulsación no rasguee dos veces la misma nota, el port recuerda la última que rasgueó. La olvidaba
+  al abrirse la pantalla de una canción, y un reinicio no la vuelve a abrir: todas las notas hasta donde había llegado la canción
+  seguían como ya rasgueadas (desde la 1.1.0). El log de la consola lo muestra: 14 pulsaciones en cinco segundos, ningún rasgueo.
+- **El arreglo.** Cuando el tiempo de la canción retrocede, sus notas vuelven a contar (`tbrb_song_chart.cpp`,
+  `tbrb_audio_threads.cpp`).
+- **Comprobado en la versión para PC**, con un jugador simulado en los botones, en Difícil y Experto: antes, ninguna nota acertada tras
+  reiniciar; ahora, un reinicio tras otro en canciones personalizadas, descargables y del disco con todos los trastes, sin fallos.
+  Pausar y seguir, y cambiar la dificultad, funcionan como antes. Sin comprobar todavía en una consola.
 
 ## Cambios en la 1.2.0
 

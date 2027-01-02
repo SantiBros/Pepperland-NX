@@ -47,6 +47,7 @@ REXCVAR_DEFINE_UINT32(tbrb_chord_limit_ms, 90, "TBRB/Gameplay",
     .range(30, 200);
 
 double TbrbSongNowMs();  // tbrb_audio_threads.cpp
+uint32_t TbrbSongRewinds();  // tbrb_audio_threads.cpp
 bool TbrbDlcFindSong(const std::string& song, std::filesystem::path* package, std::string* base);
 
 namespace {
@@ -70,6 +71,7 @@ struct PadChart {
   std::vector<tbrb::chart::Gem> gems;
   std::string what;    // "guitar expert", for the log
   int last = -1;       // the last note strummed
+  uint32_t rewinds = 0;  // TbrbSongRewinds() when `last` was good
   // The last strum, for the game's hit or miss that follows it (the log).
   uint64_t strum_ns = 0;
   double strum_song_ms = 0.0;
@@ -411,9 +413,20 @@ tbrb::strum::Target TbrbChartTarget(int pad, uint32_t frets) {
     return t;
   }
   std::lock_guard<std::mutex> lock(g_mutex);
-  const PadChart& p = g_pads[pad];
+  PadChart& p = g_pads[pad];
   if (p.gems.empty()) return t;
   t.chart = true;
+  // The song went back (RESTART): its notes are to be played again. Up to 1.2.0 they stayed
+  // "already strummed" up to where the song had been, and no press strummed until it got there.
+  if (const uint32_t rewinds = TbrbSongRewinds(); rewinds != p.rewinds) {
+    p.rewinds = rewinds;
+    if (p.last >= 0) {
+      REXLOG_INFO("chart strum: pad {}: the song went back to {:.1f} s, its notes count again", pad,
+                  song / 1000.0);
+    }
+    p.last = -1;
+    p.strum_index = -1;
+  }
   // The song's time is the chart's: the game scrolls and judges the notes by it. (1.1.0's first
   // final build learned an offset from the hits; on a console it was the player's own timing, -13
   // to +40 ms, and with strums timed to the notes it would only chase itself.)

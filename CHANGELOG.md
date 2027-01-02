@@ -11,6 +11,9 @@ The full notes of the recent versions, with what was measured and what was not, 
   ended: each kept a thread, of the 96 an application can have, and several small pieces of memory, which used up
   the system's own tables for describing memory. Both are now given back. Nothing else changes, except a line in
   the log with how much of those tables is in use.
+- Fixed: after RESTART in the pause menu, with the Smart Auto Strum, the fret buttons did nothing until the
+  song got back to where it had been. The port kept those notes as already strummed; they now count again
+  whenever the song goes back.
 
 ## 1.2.0
 

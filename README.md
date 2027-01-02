@@ -638,9 +638,8 @@ and measurements are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Status
 
-1.2.1 fixes songs, or the whole console, freezing when many custom songs or downloadable packages are installed. It was
-reproduced and checked on a PC with the Switch's limits and a collection of 97 packages; it has not been tried on
-a console yet.
+1.2.1 fixes songs, or the whole console, freezing when many custom songs or downloadable packages are installed (checked
+on a console with 97 packages), and the fret buttons doing nothing after restarting a song (checked on a PC).
 
 1.2.0 adds real guitars and drums and a folder for custom songs, and fixes songs that did not start, scenery left from
 earlier songs, a crash in the menus and while loading, and freezes in songs. The port has been tested
